@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Basilisk — daily-paper-read</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+(function () {
+  var saved = localStorage.getItem('dpr-theme');
+  if (saved === 'light' || saved === 'dark') {
+    document.documentElement.setAttribute('data-theme', saved);
+  }
+})();
+function toggleTheme() {
+  var cur = document.documentElement.getAttribute('data-theme');
+  var isDark = cur ? cur === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+  var next = isDark ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  localStorage.setItem('dpr-theme', next);
+}
+</script>
+</head>
+<body>
+  <div class="wrap wrap-article">
+    
+<header class="topbar">
+  <a class="site-title" href="../../index.html">daily-paper-read</a>
+  <nav class="nav-right">
+    <span>2026-12-20</span>
+    <button class="theme-btn" onclick="toggleTheme()" aria-label="Theme">◐</button>
+  </nav>
+</header>
+<article>
+  <div class="article-header">
+    <div class="card-meta"><span class="badge">OSDI &#x27;25</span><span class="badge">Best Paper</span><span class="badge badge-fundamental">Fundamental</span><span class="badge">Systems</span><span class="badge">Verification</span><span class="badge">Distributed</span></div>
+    <h1 class="article-title">Basilisk: Using Provenance Invariants to Automate Proofs of Undecidable Protocols</h1>
+    <p class="article-sub">Tony Nuda Zhang, Keshav Singh, Tej Chajed, Manos Kapritsos, Bryan Parno (UMich, UW–Madison, CMU) · Full text (18p, Sec 1–8 + Appendix A)</p>
+    <div class="article-links"><a href="https://www.usenix.org/system/files/osdi25-zhang-tony.pdf" target="_blank" rel="noopener">PDF</a><a href="https://www.usenix.org/conference/osdi25/presentation/zhang-tony" target="_blank" rel="noopener">Source</a><span class="article-local">papers/2026-12-20/03_basilisk_osdi2025.pdf</span></div>
+  </div>
+  <div class="tldr-box"><strong>一句话：</strong>在不可判定逻辑（Dafny）下引入天然可归纳的 Provenance Invariants 与静态 Atomic Sharding 算法，把复杂分布式协议（含 Multi-Paxos）的手动跨节点不变量从数十条清零（0 条），生成耗时 &lt;2 秒。</div>
+  <div class="article-body">
+    <h2>判断：Fundamental</h2>
+<p>虽基于 Kondo（OSDI '24）扩展了约 2,000 LoC C#，但其核心洞察扭转了不可判定分布式协议形式化验证的范式：将此前依赖人类直觉反复试错的跨节点/节点内 <strong>Protocol Invariants</strong> 彻底消解为局部、天然可归纳（trivially inductive）的 <strong>Provenance Invariants</strong>，并提出 <strong>Atomic Sharding</strong> 静态自动提取，把开发者从痛苦的 “invariant-proof loop” 中解放出来。</p>
+<h2>背景与动机</h2>
+<ul><li><strong>安全性验证的经典僵局</strong>：安全性性质 <code>φ</code>（如“两节点不同时持锁”）通常本身不是归纳的，必须补出更强的<strong>归纳不变量 <code>I</code></strong>（<code>Init → I</code>、<code>I ∧ Next → I&#x27;</code>、<code>I → φ</code>）。</li><li><strong>EPR 枷锁 vs 人工地狱</strong>：Ivy、I4、DistAI、DuoAI 等自动推断工具把协议强塞进可判定片段 <strong>EPR</strong>（禁止 <code>∀∃</code> 量词交替与算术），现实协议极难表达；而放开到不可判定逻辑（Dafny/IronFleet）后，寻找 Multi-Paxos 归纳不变量据称耗费<strong>数月</strong>。</li><li><strong>Kondo（OSDI '24）的遗留瓶颈</strong>：能自动生成部分 <code>Monotonicity</code>/<code>Ownership</code>/<code>Send</code> 不变量，但对接收步需人工 witness、不支持纯本地计算步、禁止单步同时收发消息，且把核心难点的跨节点 Protocol Invariants 全留给人工（如 Paxos 仍需手写 <strong>20 条</strong>，据轶事耗约两周人天）。</li></ul>
+<h2>问题定义</h2>
+<ul><li><strong>输入</strong>：Dafny 编写的 IronFleet 风格异步协议状态机模型（允许单步同时 recv+send 或纯本地计算）、轻量单调/所有权标注（仅 4 个锁/分片协议用所有权），以及安全性规约 <code>φ(h)</code>。全部 16 个评测协议及其不变量<strong>均不在 EPR 内</strong>，面向 crash-fault-tolerant <strong>safety</strong>（不涵盖 liveness 与拜占庭故障）。</li><li><strong>输出</strong>：自动生成 history-preserving 异步协议 <code>Ph</code>（状态记录只增不可变的历史快照序列 <code>history: seq&lt;Hosts&gt;</code>）、纯 Regular Invariants 合取组成的归纳不变量 <code>I</code> 及其机械归纳性证明；开发者只需在 Step 4 写引理完成 <code>I ∧ φh</code> 的安全性推演。</li></ul>
+<h2>核心方法与创新点</h2>
+<div class="diagram"><pre>  [1] User: Dafny Protocol       [2] Basilisk: Ph           [3] Basilisk: I + Proof
+  (Host state, Init, steps  --&gt;  History-preserving    --&gt;  Static AST analysis on
+   incl. recv+send,               GS(history, network)       v&#x27; = v.(Z := X) syntax
+   Mono/Ownership annots)                                    + Atomic Sharding
+                                                             + Monotonicity/Ownership
+                                                             =&gt; Regular Invariant I
+       +&lt;-- (Rare) hint if I too weak --+                       (&lt; 2s generation)
+       |    (only 6 / 64 needed hints)  |                              |
+                                        +--------&gt; [4] User: Safety Proof (Ob1, Ob2)
+                                                   (no invariant-proof loop)</pre></div>
+<blockquote><p><strong>实现澄清</strong>：Basilisk <strong>未使用</strong> Z3/SMT CEGIS 合成循环，而是在 Dafny 4.2.0 前端新增约 2,000 LoC C#，通过<strong>静态语法分析</strong>更新表达式直接生成 <code>I</code> 与证明（<strong>&lt; 2 秒</strong>），再交 Dafny 验证器检查。</p></blockquote>
+<ol><li><strong>Provenance Invariants（天然可归纳）</strong>：由于历史序列只追加、不可变，任何“当前状态或网络消息必源自历史上某一步 <code>T1 ∨ ... ∨ Tj</code>”的断言一旦成立永不被后续转移推翻。</li></ol>
+<ul><li><strong>Network-Provenance</strong>：每条在网消息 <code>m</code> 必源自某发包步。</li><li><strong>Host-Provenance</strong>：覆盖收包步与<strong>纯本地计算步</strong>——若节点谓词 <code>q</code> 在初态恒假，则当前满足 <code>q</code> 必源自某个使 <code>q</code> 从假变真的历史步。</li></ul>
+<ol><li><strong>用因果链消解跨节点/本地复杂不变量</strong>：接收端 Host-Provenance（<code>β(r, m)</code>）拼接发送端 Network-Provenance（<code>α(s, m)</code>），再结合单调性即可无痛推出如 2PC 的跨节点一致性；本地计算步溯源可直接推导协调者 <code>Commit → |yesVotes| = numParticipants</code>。</li><li><strong>Atomic Shard Principle 与三阶段 Atomic Sharding 算法</strong>：</li></ol>
+<ul><li>把节点内总是一起被修改的局部变量组定义为 <strong>atomic shard</strong> <code>σ</code>（保留跨变量联合来自同一条消息的关联）。</li><li>三阶段：① 静态估计各步写集 footprint（允许过近似，严禁欠近似）；② 维恩图划分求<strong>极大原子分片</strong>；③ 为集合/映射类型额外生成独立非极大分片，避免多元素来源“折叠”。</li></ul>
+<h2>与前人工作对比（定性）</h2>
+<div class="table-wrap"><table><thead><tr><th>工具</th><th>逻辑类别</th><th>人工不变量负担</th><th>关键差异 / 限制</th></tr></thead><tbody><tr><td><strong>Basilisk (OSDI '25)</strong></td><td>不可判定 FOL (Dafny)</td><td><strong>0 条手动不变量</strong>（偶需 prov hints + 手写 <code>I → φ</code>）</td><td>免同步协议、支持 recv+send、生成 &lt;2s；不证实现精化与 liveness</td></tr><tr><td><strong>Kondo (OSDI '24)</strong></td><td>不可判定 FOL (Dafny)</td><td>需手写全部跨节点/本地不变量（Paxos 20 条）</td><td>禁单步 recv+send，须另写同步版协议</td></tr><tr><td><strong>IronFleet / Verdi</strong></td><td>不可判定逻辑</td><td>全手动构造并证明不变量（数月）</td><td>支持连接到可执行实现（Basilisk 未覆盖）</td></tr><tr><td><strong>Ivy / I4 / DistAI / DuoAI</strong></td><td>可判定片段 <strong>EPR</strong></td><td>自动或交互式推断</td><td>禁 <code>∀∃</code> 与算术，复杂协议极难改写进 EPR</td></tr></tbody></table></div>
+<h2>定量实验结果与消融</h2>
+<ul><li><strong>实验环境</strong>：Apple M3 MacBook Pro，Dafny 4.2.0；<strong>16 个协议全部成功验证、零超时</strong>（仅与 Kondo 在 10 个协议上定量对比，因适配 Kondo 禁 recv+send 限制工作量大）。</li><li><strong>核心数字（Table 1）</strong>：</li><li><strong>手动不变量 <code>User invs</code></strong>：Basilisk 在全部 <strong>16/16 协议上为 0</strong>（Kondo 在 Paxos/Flexible Paxos 为 <strong>20</strong>、2PC 为 <strong>4</strong>、Simple LE 为 <strong>3</strong>）。</li><li><strong>手动 <code>Prov hints</code></strong>：64 条 Host-Provenance 中仅 <strong>6 条（9.4%）</strong> 需人工提示，且全部因同一原因——跨 epoch 重置集合变量（<code>Paxos-Dynamic</code>: 2、<code>Raft LE</code>: 2、<code>Multi-Paxos</code>: 2）。</li><li><strong>协议定义与证明行数</strong>：全部 10 个对比协议定义更短（Paxos <code>418 vs 631</code>，少 33.8%）。复杂协议证明明显精简：Flexible Paxos Safety 引理少 <strong>21%</strong>（<code>441 vs 559</code>）、Total 少 <strong>38%</strong>（<code>483 vs 780</code>）；Paxos Total <code>486 vs 777</code>；2PC Total <code>139 vs 186</code>（简单协议如 Ring/Echo 上 Kondo 更短）。</li><li><strong>生成与验证耗时</strong>：不变量生成均 <strong>&lt; 2 s</strong>；Dafny 验证最慢为 Multi-Paxos <strong>61.5 s</strong>；Flexible Paxos 为 <strong>22.8 s vs Kondo 49.4 s</strong>（且未计入 Kondo 同步版验证耗时）。</li><li>论文<strong>未提供</strong>原子分片各设计组件的独立消融表。</li></ul>
+<h2>优缺点与 Taste 评判</h2>
+<ul><li><strong>为什么是 Best-Paper 级好品味</strong>：没有去堆重型 ML/LLM 猜不变量或复杂 SMT 启发式，而是追问“为何不变量总难写”并换对视角——状态是由历史动作因果生成的。加一层不可变 history 后，问题从横截面猜谜瞬间化简为局部静态溯源，理论干净、工程仅 ~2k LoC C#，是极具美感的系统化繁为简。</li><li><strong>短板与隐含假设</strong>：</li><li>复杂性<strong>转移而非消失</strong>：Multi-Paxos 的 Safety 证明仍需 <strong>522 行</strong>手写 Dafny 引理，缺 user study 量化真实省下多少人天。</li><li><strong>仅协议抽象模型 + CFT safety</strong>：不含 liveness、拜占庭故障及可执行实现精化。</li><li><strong>语法与模式限制</strong>：原型仅接受显式赋值 <code>v&#x27; = v.(Z := X)</code>、不支持同一步内不同条件更新、每步限收 1 发 1，且未在理论上刻画 Kondo Protocol Invariants 与 Basilisk Regular Invariants 的完备性边界。</li><li><strong>评测缺口</strong>：未与 Kondo 在 Multi-Paxos/Raft/3PC 上正面对比，也缺 Atomic Sharding 各阶段的消融。</li></ul>
+<h2>必备知识科普</h2>
+<ul><li><strong>Inductive Invariant</strong>：安全性 <code>φ</code> 往往无法单步自保（反例可能是不可达状态），须构造更强的过近似 <code>I</code> 满足起始成立、单步封闭、蕴含 <code>φ</code>。</li><li><strong>EPR 与不可判定 FOL</strong>：EPR 是禁止函数符号、算术与 <code>∀∃</code> 循环依赖的可判定逻辑片段，求解器可自动判真假；现实分布式协议带自增任期号、求和与集合，普遍落在不可判定逻辑内。</li><li><strong>Safety vs Liveness</strong>：Safety 断言“坏事永不发生”（如不会双主），Liveness 断言“好事终将发生”（如最终达成共识，通常需额外公平性与部分同步假设）。</li><li><strong>SMT Solver（如 Z3）</strong>：Dafny 底层将验证条件编码为带算术/集合理论的逻辑公式交由求解器自动检证；不可判定片段下量化实例化可能超时，因此良好的不变量结构至关重要。</li></ul>
+  </div>
+  <footer class="article-footer">
+    <div><a href="tvm-osdi2018.html">← TVM</a></div>
+    <div><a href="patterns-behind-chaos-isca2026.html">Patterns behind Chaos →</a></div>
+  </footer>
+</article>
+
+  </div>
+  
+</body>
+</html>

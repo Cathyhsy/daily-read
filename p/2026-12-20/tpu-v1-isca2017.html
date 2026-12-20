@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TPU v1 — daily-paper-read</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+(function () {
+  var saved = localStorage.getItem('dpr-theme');
+  if (saved === 'light' || saved === 'dark') {
+    document.documentElement.setAttribute('data-theme', saved);
+  }
+})();
+function toggleTheme() {
+  var cur = document.documentElement.getAttribute('data-theme');
+  var isDark = cur ? cur === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+  var next = isDark ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  localStorage.setItem('dpr-theme', next);
+}
+</script>
+</head>
+<body>
+  <div class="wrap wrap-article">
+    
+<header class="topbar">
+  <a class="site-title" href="../../index.html">daily-paper-read</a>
+  <nav class="nav-right">
+    <span>2026-12-20</span>
+    <button class="theme-btn" onclick="toggleTheme()" aria-label="Theme">◐</button>
+  </nav>
+</header>
+<article>
+  <div class="article-header">
+    <div class="card-meta"><span class="badge">ISCA &#x27;17</span><span class="badge">Classic</span><span class="badge badge-fundamental">Fundamental</span><span class="badge">Architecture</span><span class="badge">Systolic Array</span><span class="badge">DSA</span></div>
+    <h1 class="article-title">In-Datacenter Performance Analysis of a Tensor Processing Unit</h1>
+    <p class="article-sub">Norman P. Jouppi, Cliff Young, Nishant Patil, David Patterson, et al. (Google) · Full text (17p, Sec 1–10)</p>
+    <div class="article-links"><a href="https://arxiv.org/pdf/1704.04760" target="_blank" rel="noopener">PDF</a><a href="https://arxiv.org/abs/1704.04760" target="_blank" rel="noopener">Source</a><span class="article-local">papers/2026-12-20/01_tpu_v1_isca2017.pdf</span></div>
+  </div>
+  <div class="tldr-box"><strong>一句话：</strong>Google 用 15 个月做出单线程确定性推理 ASIC（256×256 8-bit 脉动阵列 + 28 MiB 片上 SRAM），在 7 ms 尾延迟约束下相对 Haswell/K80 取得 15×–30× 加速与 30×–80× 能效比，确立现代 DSA 工业范式。</div>
+  <div class="article-body">
+    <h2>判断：Fundamental</h2>
+<p>虽然脉动阵列、量化与 Decoupled Access/Execute 均源自经典体系结构，但这是首次在超大规模生产数据中心、真实 <strong>99th-percentile 尾延迟 SLA</strong> 约束下给出 NN ASIC 全系统定量剖析，直接推翻了当时学术界只盯 CNN 与平均吞吐的认知偏差，并提出影响深远的 <strong>Cornucopia Corollary</strong>。</p>
+<h2>背景与动机</h2>
+<ul><li><strong>2013 年的标志性算账</strong>：Google 估算，如果用户每天只使用 <strong>3 分钟</strong>语音搜索 DNN，纯靠通用 CPU 算力将迫使<strong>数据中心规模翻倍</strong>。因此立项决定：<strong>商用 GPU 做训练，自研 ASIC 做推理</strong>，目标相对 GPU 提升 10× cost-performance，并在 <strong>15 个月</strong>内完成流片与部署（2015 年上线）。</li><li><strong>硬尾延迟（Motivating Example）</strong>：在线推理嵌入数千至数百万行 C++ 用户服务中，偏好延迟而非平均吞吐。例如 MLP0 的 99th-percentile 响应上限为 <strong>7 ms</strong>，LSTM1 在 2015/2016 移植到 TPU 后也收紧至 <strong>7 ms</strong>。</li><li><strong>真实负载与学术界错位</strong>：ISCA 2016 中 9 篇（15%）论文研究 NN 加速器，几乎全聚焦 CNN；而 Google 2016 年 7 月生产部署的 TPU 推理负载（占总量 95%）中：<strong>MLP 占 61%、LSTM 占 29%、CNN 仅占 5%</strong>。</li><li><strong>量化的硬件红利</strong>：引用 Dally 数据，8-bit 整数乘相比 FP16 乘节能 <strong>6×</strong>、省面积 <strong>6×</strong>；整数加相比 FP16 加节能 <strong>13×</strong>、省面积 <strong>38×</strong>。</li></ul>
+<h2>问题定义</h2>
+<p>在 2015 年既有数据中心服务器约束下（PCIe Gen3 x16 协处理器、SATA 盘位尺寸、片内 SRAM 与片外 DRAM 均需 <strong>SECDED ECC</strong>、兼容 TensorFlow 无需手写 Verilog、15 个月工期），端到端执行 quantized NN inference，在严格 99th% 延迟约束下最大化有效吞吐（IPS）与 <strong>Perf/TCO</strong>（因价格保密，以 TDP 口径的 <strong>Perf/Watt</strong> 代理）。</p>
+<p>覆盖 6 个真实生产负载（Table 1）：<code>MLP0/MLP1</code>（FC 4–5 层，20M/5M 权重，batch 200/168）、<code>LSTM0/LSTM1</code>（58/56 层，52M/34M 权重，batch 64/96）、<code>CNN0/CNN1</code>（16/89 层，8M/100M 权重，batch 8/32；其一源自 Inception V2，另一为 AlphaGo）。</p>
+<h2>核心方法与创新点</h2>
+<div class="diagram"><pre>  +------------------- Host CPU Server (x86) -------------------+
+  |  TensorFlow -&gt; User-Space Driver -&gt; Kernel Driver           |
+  |         Host DRAM  &lt;====&gt;  Instruction Stream (CISC)        |
+  +--------------+----------------------------+-----------------+
+                 | PCIe Gen3 x16 (DMA)        | PCIe Gen3 x16
+                 v                            v
+  +--------------+----------------------------+-----------------+
+  |  TPU v1 Die (28nm, 700MHz, 75W TDP / 40W busy, &lt;=331 mm²)   |
+  |                                                             |
+  |  [PCIe/DMA]   [Instr Buffer] -&gt; [4-stage CISC Control (2%)] |
+  |       |                                                     |
+  |       v (256B-wide)                                         |
+  |  +----------------------+   weights   +------------------+  |
+  |  | Unified Buffer (UB)  |  (top-in)   |   Weight FIFO    |  |
+  |  |   24 MiB SRAM (act)  |     +-----&gt; |  4 tiles (64KiB) |  |
+  |  +----------+-----------+     |       +--------+---------+  |
+  |             | 256B/cycle      |                ^ 34 GB/s    |
+  |             | (left-in)       v                |            |
+  |             |        +------------------+  [8 GiB DDR3]     |
+  |             +------&gt; |  MMU (Systolic)  |  (Weight DRAM)    |
+  |                      | 256×256 8b MACs  |                   |
+  |                      | (92 TOPS, dense) |  diagonal flow    |
+  |                      +--------+---------+                   |
+  |                               | 256×32b partial sums/cycle  |
+  |                               v                             |
+  |                      +------------------+                   |
+  |                      | Accumulators 4MiB|                   |
+  |                      +--------+---------+                   |
+  |                               v                             |
+  |  [Activation Unit: ReLU / Sigmoid / tanh / Pooling] -&gt; UB   |
+  +-------------------------------------------------------------+</pre></div>
+<ul><li><strong>极致精简的确定性单线程微架构</strong>：剔除 Cache、分支预测、乱序执行、多线程、投机预取与地址合并等通用微架构特性，把控制逻辑压至 <strong>2% die 面积</strong>（片上存储占 37%、计算单元占 30%、I/O 占 10%）。</li><li><strong>256×256 Weight-Stationary 脉动阵列（MMU）</strong>：65,536 个 8-bit 稠密 MAC，700 MHz 下峰值 <strong>92 TOPS</strong>（8b×16b 半速，16b×16b 四分之一速）。内置 1 个 64 KiB 权重 tile + 1 个双缓冲副本以隐藏 256 周期移入开销。权重固定在阵列中，激活自左向右、累加沿对角波前推进，软件功能语义不感知脉动细节。</li><li><strong>28 MiB 软件管理片上存储</strong>：<strong>24 MiB Unified Buffer (UB)</strong> 存放激活值，常规推理不向 DRAM 溢出；<strong>4 MiB Accumulators</strong>（4096×256×32-bit）依据 Roofline 拐点取整并翻倍用于双缓冲。片外仅配 8 GiB 只读 <strong>DDR3</strong> 存权重（<strong>34 GB/s</strong>）。</li><li><strong>12 条 CISC 指令 + Decoupled Access/Execute</strong>：指令经慢速 PCIe 下发，带 <code>repeat</code> 字段，平均 <strong>CPI 10–20</strong>。核心 5 条为 <code>Read_Host_Memory</code>、<code>Read_Weights</code>（解耦执行）、<code>MatrixMultiply/Convolve</code>（12 B 定长）、<code>Activate</code>、<code>Write_Host_Memory</code>。全模型卸载进 TPU 执行，摊薄 host 通信；内置 <strong>106 个性能计数器</strong>。</li></ul>
+<h2>与前人工作对比（定性）</h2>
+<div class="table-wrap"><table><thead><tr><th>维度</th><th>Haswell E5-2699 v3</th><th>NVIDIA K80 (单 die)</th><th>Catapult V1 FPGA</th><th>学术 ASIC (DianNao/Eyeriss 等)</th><th>TPU v1</th></tr></thead><tbody><tr><td><strong>定位 / 工艺</strong></td><td>22 nm, 18 核, 662 mm²</td><td>28 nm, 561 mm², 560 MHz (禁 Boost)</td><td>Stratix V 28 nm, 200 MHz</td><td>多为研究原型/未大规模部署</td><td>28 nm, ≤331 mm², 700 MHz</td></tr><tr><td><strong>算力 / 精度</strong></td><td>2.6T (8b) / 1.3T (FP)</td><td>2.8 TFLOPS (FP32, 无 INT8)</td><td>3,926 × 18b MAC</td><td>16b 或稀疏跳过小阵列</td><td><strong>65,536 × 8b dense (92 TOPS)</strong></td></tr><tr><td><strong>片上存储 / BW</strong></td><td>51 MiB / 51 GB/s</td><td>8 MiB / 160 GB/s</td><td>5 MiB / 11 GB/s</td><td>通常较小（DaDianNao 36 MiB eDRAM）</td><td><strong>28 MiB / 34 GB/s (DDR3)</strong></td></tr><tr><td><strong>TDP / 实测忙功耗</strong></td><td>145 W / 145 W</td><td>150 W / 98 W (4卡8 die 整机 1838/991 W)</td><td>25 W</td><td>~0.5 W (估算)</td><td><strong>75 W / 40 W</strong> (4 die 整机 861/384 W)</td></tr><tr><td><strong>7 ms 下峰值保持率</strong></td><td>42%</td><td>37%</td><td>—</td><td>少讨论尾延迟 SLA</td><td><strong>80%</strong></td></tr><tr><td><strong>编程接口</strong></td><td>C++ / TF</td><td>CUDA / TF</td><td>Verilog</td><td>定制指令/工具</td><td><strong>TensorFlow</strong></td></tr></tbody></table></div>
+<h2>定量实验结果与消融</h2>
+<ul><li><strong>Roofline 与瓶颈</strong>：TPU 拐点高达 <strong>1,350</strong>（Haswell = 13，K80 = 9；论文口径约为各自 <code>Peak/BW</code> 的一半）。<strong>4/6 负载（全部 MLP/LSTM）撞在 DDR3 带宽斜线上</strong>；<code>CNN0</code> 达 <strong>86.0 TOPS</strong>，<code>CNN1</code> 仅 <strong>14.1 TOPS</strong>（15.3% 峰值，浅层通道浪费 + 4 个 FC 层 OI=32）。</li><li><strong>性能计数器均值（Table 3）</strong>：阵列活跃周期 <strong>28%</strong>（有效 MAC 占峰值 <strong>23%</strong>、无效 <strong>5%</strong>），权重等待 <strong>43%</strong>，权重移位 <strong>12%</strong>，非矩阵指令 <strong>20%</strong>，重叠统计中 RAW stall <strong>11%</strong>、PCIe 输入 stall <strong>4%</strong>；平均实测 <strong>21.4 TOPS</strong>。</li><li><strong>7 ms 尾延迟（MLP0, Table 4）</strong>：CPU batch=16 时 <strong>5,482 IPS</strong>（42% 峰值）；GPU batch=16 时 <strong>13,461 IPS</strong>（37% 峰值）；TPU batch=200 时 <strong>225,000 IPS</strong>（<strong>80% 峰值</strong>）。</li><li><strong>端到端相对加速（Table 6，Per-Die 含 host 开销）</strong>：</li><li>TPU / CPU：<strong>14.5× (GM) / 29.2× (WM)</strong>（CNN0 40.3×、CNN1 71.0×、MLP0 41.0×、LSTM1 1.2×）。</li><li>TPU / GPU：<strong>13.2× (GM) / 15.3× (WM)</strong>（MLP1 60.0×、CNN1 26.3×、CNN0 25.4×、LSTM1 1.0×）。</li><li><strong>Perf/Watt（TDP 口径）</strong>：含 host 整机相对 Haswell <strong>17×–34×</strong>、K80 <strong>14×–16×</strong>；扣除 host 的 incremental 口径相对 Haswell <strong>41×–83×</strong>、K80 <strong>25×–29×</strong>。能量比例较差：10% 负载下仍消耗满载功耗的 <strong>88%–94%</strong>（Haswell 47%–56%）。</li><li><strong>参数缩放与假设升级 TPU'（Fig 11 / Sec 7）</strong>：</li><li><strong>内存带宽 ×4</strong> 带来最大增益（WM 约 <strong>3×</strong>）；<strong>主频 ×4</strong> 对 MLP/LSTM 几乎无收益。</li><li><strong>阵列扩到 512×512 平均性能反而下降</strong>（如 LSTM1 的 600×600 矩阵：256 阵列 9 步 18 µs，512 阵列 4 步 32 µs，二维内部碎片）。</li><li>优化分配器后 UB 峰值仅需 <strong>13.9 MiB</strong>（→ 14 MiB），省下的 ~10% 面积恰好抵消 4 通道 GDDR5 的面积增加。</li><li><strong>假想 TPU'</strong>（28 nm + GDDR5，带宽 &gt;5×、拐点降至 250）：性能再升 <strong>2.6× GM / 3.9× WM</strong>（计入 host 开销后 <strong>1.9× GM / 3.2× WM</strong>）；incremental Perf/Watt 达 Haswell <strong>69×–196×</strong>、K80 <strong>42×–68×</strong>。</li><li><strong>公平性敏感性（Sec 8）</strong>：K80 开 Boost（仅 LSTM1）perf/W 仅 +1.1×；Haswell 若用 AVX2 INT8（测 1 个 DNN）提速约 <strong>~3.5×</strong>，会把 TPU 相对 CPU 的 incremental perf/W 优势从 41–83× 压缩至 <strong>12×–24×</strong>。</li></ul>
+<h2>优缺点与 Taste 评判</h2>
+<ul><li><strong>为什么是传世经典</strong>：① 用真实生产占比和尾延迟重塑 AI 硬件评价体系；② 毫不掩饰 28% 活跃率、43% 权重等待和 88%–94% 怠速功耗，用 106 个计数器讲透“为什么妥协、下一代该改什么”——教科书级坦诚；③ 全栈落地证明 DSA 不只是乘加阵列，更是软件栈、驱动、ECC 与 ISA 的协同。</li><li><strong>真实局限与盲区</strong>：</li><li>仅支持 <strong>dense inference</strong>（无训练、无稀疏）。</li><li><strong>对比公平性张力</strong>：2017 年发表时 NVIDIA 已有 INT8 P40（47 TOPS），而主对比仍用 2015 年同代 FP32 K80（禁 Boost）与未启用 AVX2 INT8 的 Haswell，且未定量披露 8-bit 量化精度损失。</li><li><strong>Host/PCIe 隐忧</strong>：MLP1 上 PCIe 交互占 TPU 执行时间的 <strong>76%</strong>、CNN0 占 <strong>51%</strong>，直接压制了 TPU' 的实际收益。</li><li>15 个月工期导致 DDR3 严重拖后腿，缺乏动态功耗门控；实际美元 TCO 未披露。</li></ul>
+<h2>必备知识科普</h2>
+<ul><li><strong>Roofline 与 Operational Intensity</strong>：横轴是每从片外 DRAM 搬运 1 Byte 权重所能执行的运算数（OI），纵轴是实测算力。低 OI 区贴着 <code>BW × OI</code> 斜线（访存受限），高 OI 区撞到峰值算力水平线（计算受限），交点为 <strong>Ridge Point</strong>。TPU v1 算力猛但 DDR3 太慢，拐点高达 1,350。</li><li><strong>Systolic Array（Weight-Stationary）</strong>：权重预先驻留在 256×256 网格寄存器中，激活从左流入、部分和沿对角波前累加传递，消除每次 MAC 读写中心大 SRAM 的高能耗。</li><li><strong>加速器的 CISC 哲学</strong>：CPU 用定长精简 RISC 是因为片上取指便宜且分支多；TPU 指令跨慢速 PCIe 从 host 下发，故回归 CISC——一条 12 字节指令驱动硬件干几千个周期。</li><li><strong>TDP / TCO / Energy Proportionality</strong>：<strong>TDP</strong> 决定机房供电制冷基建成本（CapEx），<strong>TCO</strong> 综合采购、基建与电费；<strong>能量比例</strong>衡量 10% 低负载时是否能相应降耗（TPU v1 几乎恒定高功耗，说明缺细粒度时钟/电源门控）。</li></ul>
+  </div>
+  <footer class="article-footer">
+    <div></div>
+    <div><a href="tvm-osdi2018.html">TVM →</a></div>
+  </footer>
+</article>
+
+  </div>
+  
+</body>
+</html>

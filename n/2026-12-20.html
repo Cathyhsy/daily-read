@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>News 2026-12-20 — daily-paper-read</title>
+  <link rel="stylesheet" href="../assets/style.css">
+  <script>
+(function () {
+  var saved = localStorage.getItem('dpr-theme');
+  if (saved === 'light' || saved === 'dark') {
+    document.documentElement.setAttribute('data-theme', saved);
+  }
+})();
+function toggleTheme() {
+  var cur = document.documentElement.getAttribute('data-theme');
+  var isDark = cur ? cur === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+  var next = isDark ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  localStorage.setItem('dpr-theme', next);
+}
+</script>
+</head>
+<body>
+  <div class="wrap wrap-article">
+    
+<header class="topbar">
+  <a class="site-title" href="../index.html">daily-paper-read</a>
+  <nav class="nav-right">
+    <span>2026-12-20</span>
+    <button class="theme-btn" onclick="toggleTheme()" aria-label="Theme">◐</button>
+  </nav>
+</header>
+<article>
+  <div class="article-header">
+    <div class="card-meta"><span class="badge badge-news">News</span><span class="badge">4 items</span></div>
+    <h1 class="article-title">2026-12-20 领域动态</h1>
+  </div>
+  <div class="article-body">
+    
+<section class="news-item">
+  <div class="news-meta"><span class="badge">Compiler</span><span class="badge">Spatial</span><span class="badge">NPU</span><span>2026-12</span><a href="https://github.com/Xilinx/mlir-aie/releases" target="_blank" rel="noopener">Xilinx/mlir-aie Releases</a></div>
+  <h3>AMD 发布 MLIR-AIE v1.5：早期支持 NPU3 (AIE4) 与灵活 ObjectFIFO Lowering</h3>
+  <p>AMD 面向 Ryzen AI NPU 栈发布 MLIR-AIE 1.5，新增对下一代 NPU3（AIE4，面向 Zen 6 客户端平台）的早期编译与 IRON JIT 运行时支持；扩展 AIEVec lowering（BF16/BFP16），并改进 ObjectFIFO lowering 以支持乱序包管理与共享 DMA 通道。</p>
+  <p><strong>要点 / 判断：</strong>空间数据流编译器的工程演进正从“静态规则搬运”向“共享 DMA + 动态/乱序数据流”推进，MLIR-AIE 是目前观察工业界空间加速器编译栈的极佳开源样本。</p>
+</section>
+
+<section class="news-item">
+  <div class="news-meta"><span class="badge">Crypto</span><span class="badge">AI Safety</span><span class="badge">Formal</span><span>2026-11-30 ~ 2026-12-05</span><a href="https://www.anthropic.com" target="_blank" rel="noopener">Anthropic / Cloudflare</a></div>
+  <h3>Anthropic AI 发现格密码量子算法论文（含 Lean 4 证明）与 PQC 迁移提速</h3>
+  <p>Anthropic 发布 4 篇附带 Lean 4 机检证明的理论论文，展示了内部模型发现的针对幂次 2 分圆环结构化格问题（ML-KEM/ML-DSA 数学底座）的量子算法。12 月 5 日 OpenAI 与 Anthropic 另发联合声明，披露各自在未公开模型测试中发现了某些传统互联网密码学的独立数学弱点，推动多方及 Cloudflare 将 PQC 迁移时间表提前至 2027 年上半年。</p>
+  <p><strong>要点 / 判断：</strong>热度很高，但别被标题党吓到：密码学界（含 NCSC、Cloudflare 等）核查确认，该格密码算法属“galactic algorithm”——在 ML-KEM-512 真实参数下需远超 2¹⁰⁰⁰ 次量子操作，现有 PQC 标准并未被攻破。真正值得关注的是信号本身：前沿模型已能做原创密码分析并配合 Lean 4 自动输出可机检证明。</p>
+</section>
+
+<section class="news-item">
+  <div class="news-meta"><span class="badge">LLM</span><span class="badge">Agent</span><span class="badge">Multimodal</span><span>2026-12-11 ~ 2026-12-18</span><a href="https://openai.com" target="_blank" rel="noopener">OpenAI</a></div>
+  <h3>OpenAI 连发 GPT-6.3 Astra 与 GPT-Live-1.2；Google 推 Gemini Helium；Anthropic 披露 Model 7</h3>
+  <p>OpenAI 12 月 11 日发布旗舰 GPT-6.3 Astra（主打重型工程、agentic coding 与原生音视频理解），18 日发布原生全双工视频语音模型 GPT-Live-1.2；Google 18 日推出高吞吐低成本档 Gemini Helium（$1.50/$7.50 per 1M tokens，定位并行子智能体与规模化代码编辑）；Anthropic 本月无新公开商用模型，重点发布未公开内部系统 Model 7 风险报告，披露无显式 CoT 推理与自动化 AI R&amp;D 能力跃升并收紧预训练自研限制。</p>
+  <p><strong>要点 / 判断：</strong>大厂模型格局正明显分层为“重型旗舰 + 低成本高速子智能体执行档 + 实时全双工模态”；对系统方向而言，低成本并行 subagent 与长程 agentic coding 的推理吞吐/KV 成本优化会继续成为热点。</p>
+</section>
+
+<section class="news-item">
+  <div class="news-meta"><span class="badge">Architecture</span><span class="badge">Systems</span><span class="badge">GPU</span><span>2026-12</span><a href="https://www.amd.com" target="_blank" rel="noopener">AMD / Mesa / Industry Reports</a></div>
+  <h3>算力竞争全面转向机柜级系统：AMD Helios 部署推进、Mesa 27.0 泄露 RDNA 5 缓存变化</h3>
+  <p>AMD 结合 MI455X、EPYC Venice 与 Pensando 网络的 Helios 机柜方案进入头部云厂商部署阶段，与 NVIDIA Blackwell Ultra (GB300 NVL72) 及 Vera Rubin 路线形成系统级正面对抗；同时开源 Mesa 27.0 分支的提交显示 AMD 下一代 RDNA 5 (GFX13) 可能大幅调整缓存层次（偏离前代传统 Infinity Cache/MALL 布局）并加大 compute shader 资源配置。</p>
+  <p><strong>要点 / 判断：</strong>竞争维度已彻底脱离单芯片峰值 FLOPS，转入机柜供电、HBM4 容量、互联拓扑和 ROCm/CUDA 集群级编译栈的系统战争。</p>
+</section>
+
+  </div>
+</article>
+
+  </div>
+  
+</body>
+</html>

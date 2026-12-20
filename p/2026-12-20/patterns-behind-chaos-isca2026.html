@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Patterns behind Chaos — daily-paper-read</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+(function () {
+  var saved = localStorage.getItem('dpr-theme');
+  if (saved === 'light' || saved === 'dark') {
+    document.documentElement.setAttribute('data-theme', saved);
+  }
+})();
+function toggleTheme() {
+  var cur = document.documentElement.getAttribute('data-theme');
+  var isDark = cur ? cur === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+  var next = isDark ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  localStorage.setItem('dpr-theme', next);
+}
+</script>
+</head>
+<body>
+  <div class="wrap wrap-article">
+    
+<header class="topbar">
+  <a class="site-title" href="../../index.html">daily-paper-read</a>
+  <nav class="nav-right">
+    <span>2026-12-20</span>
+    <button class="theme-btn" onclick="toggleTheme()" aria-label="Theme">◐</button>
+  </nav>
+</header>
+<article>
+  <div class="article-header">
+    <div class="card-meta"><span class="badge">ISCA &#x27;26</span><span class="badge">Best Paper</span><span class="badge badge-fundamental">Fundamental</span><span class="badge">Architecture</span><span class="badge">MoE</span><span class="badge">Wafer-Scale</span></div>
+    <h1 class="article-title">Patterns behind Chaos: Forecasting Data Movement for Efficient Large-Scale MoE LLM Inference</h1>
+    <p class="article-sub">Zhongkai Yu, Yue Guan, Zihao Yu, Chenyang Zhou, Zhengding Hu, Shuyi Pei, Yangwook Kang, Yufei Ding, Po-An Tsai (UCSD, IU, Columbia, Samsung, NVIDIA) · Full text (17p, Sec I–IX + AE Appendix)</p>
+    <div class="article-links"><a href="https://arxiv.org/pdf/2510.05497" target="_blank" rel="noopener">PDF</a><a href="https://arxiv.org/abs/2510.05497" target="_blank" rel="noopener">Source</a><span class="article-local">papers/2026-12-20/04_patterns_behind_chaos_isca2026.pdf</span></div>
+  </div>
+  <div class="tldr-box"><strong>一句话：</strong>在 235B–1000B 四个前沿 MoE 模型上采集 &gt;70,000 条系统无关路由 trace，揭示 5 条时空规律与 6 条设计洞察；据此做轻量晶圆级 GPU 改动平均加速 6.63×，在 8×H100 集群上做 prefill 引导专家放置加速最高 1.25×。</div>
+  <div class="article-body">
+    <h2>判断：Fundamental</h2>
+<p>将视角从传统的“system-centric 局部平台打补丁”反转为“model-centric、system-agnostic 规律刻画”，在 200B–1000B 前沿 MoE 规模上建立了首个全景时空路由图谱并开源 &gt;150 GB trace。两个 Case Study 属轻量验证，但核心 characterization 贡献跨越多代硬件平台（晶圆级 GPU、多机集群、CXL/SSD offloading、PIM），具备奠基价值。</p>
+<h2>背景与动机</h2>
+<ul><li><strong>数据搬运主宰前沿 MoE 延迟（Motivating Breakdown, Fig 2）</strong>：DeepSeek-V3（4K 序列）在 SGLang 16×H20、72×H100 与 Default 256×H800 配置下，<strong>MoE 相关数据搬运（All-to-All + MoE Weight）占总延迟的 60%–90%</strong>，远超 Attention 与 KV Cache。</li><li><strong>“混沌”的规模压力</strong>：DeepSeek-V3 专家数达 Mixtral 8×7B 的 <strong>32×</strong>、参数 <strong>15×</strong>，单层选 8/256 专家有 C(256, 8) ≈ 4.43×10⁹ 种组合——时间上难以预取缓存，空间上请求负载剧烈偏斜。</li><li><strong>研究空白</strong>：以往剖析仅覆盖 1–2 个小模型或绑定单一系统；本文耗费 <strong>&gt;2,000 GPU 小时</strong>采集 4 个前沿模型（DeepSeek-V3 671B、Llama4-Maverick 402B、Qwen3-235B、Kimi-K2 1000B），每模型 <strong>&gt;24,000 请求</strong>。</li></ul>
+<h2>问题定义</h2>
+<p>在系统无关前提下刻画两类动态数据搬运关系：<strong>时间维度</strong>（跨层 <code>N→N+1</code> 短复用、跨 token <code>t→t+1</code> 长复用、Prefill-Decode 一致性）与 <strong>空间维度</strong>（单专家偏斜与跨任务/跨语言差异、专家对共激活亲和性）。并落到两个验证目标：</p>
+<ol><li><strong>目标 A（未来 Wafer-Scale Multi-Chiplet GPU）</strong>：single-GPU-like 编程模型，本地 vs 远端 HBM 访问代价差 <strong>15×</strong>，优化 decode MoE 跨 die 调度与硬件托管本地 HBM 缓存。</li><li><strong>目标 B（现有 8×H100 集群）</strong>：补足 EPLB 需每 <strong>3000+ steps</strong> 才触发、导致初始 <strong>~1000 decode tokens</strong> 缺乏历史数据的冷启动空白。</li></ol>
+<h2>核心方法与创新点</h2>
+<h3>5 个实证观察（Ob1–Ob5）与 6 条 Insights</h3>
+<ul><li><strong>Ob1（跨层相关性）</strong>：top 20% 下一层候选专家覆盖累积概率 mass：<strong>50%</strong>（DS-V3）、<strong>65%</strong>（Qwen3）、<strong>77%</strong>（Llama4）、<strong>56%</strong>（Kimi-K2）。</li><li><strong>Ob2（跨 token 相关性）</strong>：高层（layer 17, 43）出现明显<strong>对角亮线</strong>（相邻 token 复用同专家）；top 20% 候选覆盖 <strong>47%</strong>（DS-V3）、<strong>62%</strong>（Qwen3）、<strong>80%</strong>（Llama4）、<strong>53%</strong>（Kimi-K2）。</li><li><strong>Ob3（Prefill-Decode 一致性）</strong>：多数层 Spearman <code>|ρ| ≥ 0.7</code>；Qwen3 热点重合度 top-5 ≈ <strong>60%</strong>、top-10 ≈ <strong>75%</strong>、top-20 ≈ <strong>90%</strong>。</li><li><strong>Ob4（单专家偏斜与语言敏感）</strong>：Llama4 layer 7 热点超均值 <strong>16×</strong>；英文 MMLU 与同题中文 MMLU-Pro 各有 5–6 个通用热点，但<strong>仅 2 个重合</strong>。</li><li><strong>Ob5（专家对共激活）</strong>：部分专家对共激活频次达随机基准 <strong>20–40×</strong>，top 10% 专家对占总激活 <strong>60%–80%</strong>。</li></ul>
+<p>据此提炼 <strong>6 条 Insights</strong>：① 用 Prefill trace 预测 Decode（冷启动与 PD 分离）；② 短复用距离（跨层）管快/小存储，长复用距离（跨 token）管大/慢存储；③ 感知物理放置的任务分配；④ 分散/复制热点专家；⑤ 分离高共激活专家对；⑥ 利用任务/语言元数据做 workload-aware 预迁移。</p>
+<h3>预测 + 预取/放置流水线</h3>
+<div class="diagram"><pre>  [Offline / Prefill Phase]
+   MoE Routing Traces -&gt; Cross-Token Heatmap &amp; Expert Freq f_{l,e}
+                                  |
+             +--------------------+--------------------+
+             v                                         v
+  [Wafer-Scale GPU (Per Kernel)]           [8×H100 Cluster (Pre-Decode)]
+   Global CP (A76-like)                     Alg.2 (Roofline Cost Model)
+    - Dist Table + 0.5MB Heatmap Cache       - Remap: greedy balance (E/G)
+    - Alg.1 Task Alloc (dis=1, blk=50)       - Dup: +R extra slots, min max L
+    - Top-n next-token pred -&gt; cp_en                   |
+             |                                         v
+             v                             SGLang init_expert_location
+   Local CP (per die, A72-like) -&gt; D2D     + DeepEP dynamic dispatch
+   Ctrl (ATU 4.25KB + PDU 128B):
+    - non-dup read: fetch + cache + set ATU
+    - dup read: ATU redirect to local HBM (0 D2D)</pre></div>
+<ul><li><strong>Case Study 1</strong>：两级分层 Command Processor（Global CP + Local CP）接管任务分配与预测，避免 Host CPU 经 PCIe 同步的严重开销；D2D 控制器增设 <strong>ATU</strong>（本地缓存地址重定向）与 <strong>PDU</strong>（记录 <code>cp_en</code>/<code>is_local</code>）。</li><li><strong>Case Study 2</strong>：基于 Roofline 代价模型的 <strong>Remap</strong> 与 <strong>Dup</strong>（每卡多留 <code>R=1</code> 槽位）贪心放置算法，直接接入 SGLang + DeepEP 零硬件改动落地。</li></ul>
+<h2>与前人工作对比（定性）</h2>
+<div class="table-wrap"><table><thead><tr><th>类别 / 代表工作</th><th>优化视角</th><th>与本文的核心差异</th></tr></thead><tbody><tr><td><strong>Klotski / eMoE / Lexi</strong></td><td>1–2 个小模型 + 绑定特定系统</td><td>本文跨 4 个 235B–1000B 前沿模型做系统无关双维量化</td></tr><tr><td><strong>MoE-Lightning / Fiddler / CoServe</strong></td><td>CPU-GPU offloading (system-centric)</td><td>本文给出跨存储层级的通用复用距离映射原则</td></tr><tr><td><strong>Pre-gated MoE / Sida / LYNX</strong></td><td>额外预测网络 / 动态剪枝</td><td>本文零模型改动、无损精度，直接利用固有路由统计</td></tr><tr><td><strong>EPLB / SmartMoE / Tutel</strong></td><td>周期性集群负载均衡（3000+ steps）</td><td>本文补足前 ~1000 decode token 冷启动空白</td></tr><tr><td><strong>WaferLLM / MoEntwine</strong></td><td>multi-GPU 模型 / 静态 EP</td><td>本文面向 single-GPU-like 晶圆级模型，大 batch 胜出静态 EP</td></tr></tbody></table></div>
+<h2>定量实验结果与消融</h2>
+<ul><li><strong>Case Study 1（Wafer-Scale GPU 仿真，误差 &lt; 5% vs 8×H100 实测）</strong>：</li><li>相对 Base 的 Decode MoE 吞吐平均加速 <strong>6.63×</strong>（Kimi-K2 <strong>8.2×</strong>、Llama4 <strong>7.3×</strong>、DS-V3 <strong>7.0×</strong>、Qwen3 <strong>4.1×</strong>）；Dojo 5×5 平均 <strong>6.0×</strong>，TSMC-SoW 8×3 平均 <strong>7.5×</strong>（8×3 Kimi-K2 BS=4096 峰值 <strong>10.5×</strong>）。</li><li>BS=16,384 时相对静态 EP 仍加速 <strong>1.44×</strong>。</li><li><strong>消融（Manhattan 跳数削减 &amp; 吞吐）</strong>：<code>Pred Only</code> 跳数 ↓<strong>4.5×</strong>（吞吐 <strong>3.0×</strong>）→ <code>Allo Only</code> ↓<strong>142×</strong>（<strong>6.3×</strong>）→ <code>Allo+Pred</code> ↓<strong>&gt;213×</strong>（<strong>6.63×</strong>），表明跨 die 分配已消除绝大部分通信。</li><li><strong>Host CPU 调度开销对比</strong>：Dojo 下 <strong>5.2%–14.2%</strong>；Dojo-Enhanced（类 B300）下飙升至 <strong>19.3%–51.6%</strong>，凸显片上 Global CP 的必要性。</li><li><strong>硬件开销（5 nm, Table II）</strong>：相对 25-die 晶圆总面积与功耗均约 <strong>~0.04%</strong>（总功耗 <strong>8.59 W</strong>；正文总面积报 <strong>6.13 mm²</strong>，注：分项直接相加为 8.63 mm²，疑似表内 Local CP 录入与总计存在 2.5 mm² 不一致）。</li><li><strong>Case Study 2（8×H100 NVLink 真机, Qwen3-235B, 仅计 MoE 三层线性计算）</strong>：</li><li>相对 Default 连续放置：<code>Remap</code> 平均 <strong>+15.5%</strong>（BS=4K 达 <strong>1.25×</strong>）、<code>Dup (R=1)</code> 平均 <strong>+12.5%</strong>（BS=4K 达 <strong>1.22×</strong>），距 Oracle Best 在 10% 以内，超 Oracle Worst <strong>&gt;2×</strong>。</li></ul>
+<h2>优缺点与 Taste 评判</h2>
+<ul><li><strong>为什么是 ISCA 顶会标杆</strong>：选题敏锐且方法论极正——200B–1000B MoE 成为主流后用系统无关数据回答领域真问题，慷慨开源 &gt;150 GB trace 与双 AE，并以 0.04% 面积改动和 SGLang 真机实验形成优雅闭环；Dojo-Enhanced 下 Host CPU 开销高达 51.6% 的分析极具架构洞见。</li><li><strong>审稿级保留意见</strong>：</li><li><strong>Insights 落地不均</strong>：Insight 2 的跨层 LLC 管理、Insight 5（专家对分离）、Insight 6（按语言动态切换）均未定量验证。</li><li><strong>仿真假设与现实差距</strong>：Python 仿真仅验证到双卡 P2P，未建模 25-die 真实网络拥塞、一致性协议与长上下文（&gt;4K–1M）变化；Case Study 2 仅测 EP8 单机 Qwen3 且未计 Attention/All-to-All 端到端 TTFT/TPOT。</li><li><strong>透明性与小瑕疵</strong>：未直接汇报 predictor 命中率百分比；原文 Kimi-K2 专家数出现 256 vs 384 不一致，Table II 面积列求和（8.63 mm²）与总计（6.13 mm²）不符。</li></ul>
+<h2>必备知识科普</h2>
+<ul><li><strong>MoE 路由与 All-to-All</strong>：Gating 为每个 token 动态挑选 Top-K 个专家；专家分散在多卡时需经 <code>All-to-All Dispatch</code> 发往目标卡，算完再 <code>Combine</code> 回传，偏斜负载会卡死慢卡。</li><li><strong>EP / TP / DP</strong>：DP 复制模型跑不同请求；TP 切分单层矩阵高频 All-Reduce；EP 把不同专家放不同卡，是千亿 MoE 主流方案但极易负载不均。</li><li><strong>Prefill vs Decode 与 PD 分离</strong>：Prefill 并行算完 prompt（compute-bound），Decode 逐 token 自回归生成（memory-bound），PD 分离将两者拆到独立集群池。</li><li><strong>Wafer-Scale Multi-Chiplet GPU</strong>：把数十颗计算 die 与 HBM 封装在同一晶圆并靠高速 2D D2D mesh 互联，但本地 vs 跨跳远端 HBM 仍有 ~15× NUMA 差距。</li></ul>
+  </div>
+  <footer class="article-footer">
+    <div><a href="basilisk-osdi2025.html">← Basilisk</a></div>
+    <div><a href="linear-layouts-asplos2026.html">Linear Layouts →</a></div>
+  </footer>
+</article>
+
+  </div>
+  
+</body>
+</html>

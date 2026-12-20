@@ -1,0 +1,44 @@
+[
+  {
+    "date": "2026-12-20",
+    "slug": "tpu-v1-isca2017",
+    "title": "In-Datacenter Performance Analysis of a Tensor Processing Unit",
+    "venue": "ISCA '17",
+    "id": "arXiv:1704.04760"
+  },
+  {
+    "date": "2026-12-20",
+    "slug": "tvm-osdi2018",
+    "title": "TVM: An Automated End-to-End Optimizing Compiler for Deep Learning",
+    "venue": "OSDI '18",
+    "id": "arXiv:1802.04799"
+  },
+  {
+    "date": "2026-12-20",
+    "slug": "basilisk-osdi2025",
+    "title": "Basilisk: Using Provenance Invariants to Automate Proofs of Undecidable Protocols",
+    "venue": "OSDI '25",
+    "id": "OSDI25-zhang-tony"
+  },
+  {
+    "date": "2026-12-20",
+    "slug": "patterns-behind-chaos-isca2026",
+    "title": "Patterns behind Chaos: Forecasting Data Movement for Efficient Large-Scale MoE LLM Inference",
+    "venue": "ISCA '26",
+    "id": "arXiv:2510.05497"
+  },
+  {
+    "date": "2026-12-20",
+    "slug": "linear-layouts-asplos2026",
+    "title": "Linear Layouts: Robust Code Generation of Efficient Tensor Computation Using F2",
+    "venue": "ASPLOS '26",
+    "id": "arXiv:2505.23819"
+  },
+  {
+    "date": "2026-12-20",
+    "slug": "maco-cgra-llm-arxiv2025",
+    "title": "MACO: A Multi-Agent LLM Framework for Automated CGRA Hardware/Software Co-Design",
+    "venue": "arXiv '25",
+    "id": "arXiv:2509.13557"
+  }
+]

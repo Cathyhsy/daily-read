@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>daily-paper-read</title>
+  <link rel="stylesheet" href="assets/style.css">
+  <script>
+(function () {
+  var saved = localStorage.getItem('dpr-theme');
+  if (saved === 'light' || saved === 'dark') {
+    document.documentElement.setAttribute('data-theme', saved);
+  }
+})();
+function toggleTheme() {
+  var cur = document.documentElement.getAttribute('data-theme');
+  var isDark = cur ? cur === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+  var next = isDark ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  localStorage.setItem('dpr-theme', next);
+}
+</script>
+</head>
+<body>
+  <div class="wrap">
+    
+<header class="topbar">
+  <a class="site-title" href="index.html">daily-paper-read</a>
+  <nav class="nav-right">
+    <button class="filter-btn active" onclick="setFilter('all', this)">All</button>
+    <button class="filter-btn" onclick="setFilter('paper', this)">Papers</button>
+    <button class="filter-btn" onclick="setFilter('news', this)">News</button>
+    <button class="theme-btn" onclick="toggleTheme()" aria-label="Theme">◐</button>
+  </nav>
+</header>
+<main>
+  
+<section class="day-group">
+  <h2 class="day-label">2026-12-20</h2>
+  <div class="card-list">
+<a class="card" data-kind="paper" href="p/2026-12-20/tpu-v1-isca2017.html">
+  <div class="card-meta"><span class="badge">ISCA &#x27;17</span><span class="badge">Classic</span><span class="badge badge-fundamental">Fundamental</span></div>
+  <div class="card-title">In-Datacenter Performance Analysis of a Tensor Processing Unit</div>
+  <p class="card-summary">Google 用 15 个月做出单线程确定性推理 ASIC（256×256 8-bit 脉动阵列 + 28 MiB 片上 SRAM），在 7 ms 尾延迟约束下相对 Haswell/K80 取得 15×–30× 加速与 30×–80× 能效比，确立现代 DSA 工业范式。</p>
+</a>
+
+<a class="card" data-kind="paper" href="p/2026-12-20/tvm-osdi2018.html">
+  <div class="card-meta"><span class="badge">OSDI &#x27;18</span><span class="badge">Classic</span><span class="badge badge-fundamental">Fundamental</span></div>
+  <div class="card-title">TVM: An Automated End-to-End Optimizing Compiler for Deep Learning</div>
+  <p class="card-summary">将高层计算图重写、扩展自 Halide 的计算/调度解耦原语（含 Tensorization 与 DAE 虚拟线程延迟隐藏）以及基于排序目标的 XGBoost 代价模型打通，摆脱厂商手写算子库，跨 GPU/ARM/FPGA 端到端加速 1.2×–3.8×。</p>
+</a>
+
+<a class="card" data-kind="paper" href="p/2026-12-20/basilisk-osdi2025.html">
+  <div class="card-meta"><span class="badge">OSDI &#x27;25</span><span class="badge">Best Paper</span><span class="badge badge-fundamental">Fundamental</span></div>
+  <div class="card-title">Basilisk: Using Provenance Invariants to Automate Proofs of Undecidable Protocols</div>
+  <p class="card-summary">在不可判定逻辑（Dafny）下引入天然可归纳的 Provenance Invariants 与静态 Atomic Sharding 算法，把复杂分布式协议（含 Multi-Paxos）的手动跨节点不变量从数十条清零（0 条），生成耗时 &lt;2 秒。</p>
+</a>
+
+<a class="card" data-kind="paper" href="p/2026-12-20/patterns-behind-chaos-isca2026.html">
+  <div class="card-meta"><span class="badge">ISCA &#x27;26</span><span class="badge">Best Paper</span><span class="badge badge-fundamental">Fundamental</span></div>
+  <div class="card-title">Patterns behind Chaos: Forecasting Data Movement for Efficient Large-Scale MoE LLM Inference</div>
+  <p class="card-summary">在 235B–1000B 四个前沿 MoE 模型上采集 &gt;70,000 条系统无关路由 trace，揭示 5 条时空规律与 6 条设计洞察；据此做轻量晶圆级 GPU 改动平均加速 6.63×，在 8×H100 集群上做 prefill 引导专家放置加速最高 1.25×。</p>
+</a>
+
+<a class="card" data-kind="paper" href="p/2026-12-20/linear-layouts-asplos2026.html">
+  <div class="card-meta"><span class="badge">ASPLOS &#x27;26</span><span class="badge">Best Paper HM</span><span class="badge badge-fundamental">Fundamental</span></div>
+  <div class="card-title">Linear Layouts: Robust Code Generation of Efficient Tensor Computation Using F2</div>
+  <p class="card-summary">将 GPU 上全部常见张量布局与 XOR swizzling 统一建模为有限域 𝔽₂ 上的二进制线性矩阵，用矩阵乘/右逆/左除消除 O(N²) 转换爆炸并落地 Triton，广播测试通过率 60%→100%、warp-shuffle gather 最高加速 14.20×。</p>
+</a>
+
+<a class="card" data-kind="paper" href="p/2026-12-20/maco-cgra-llm-arxiv2025.html">
+  <div class="card-meta"><span class="badge">arXiv &#x27;25</span><span class="badge">Spatial · Agent</span><span class="badge badge-incremental">Incremental</span></div>
+  <div class="card-title">MACO: A Multi-Agent LLM Framework for Automated CGRA Hardware/Software Co-Design</div>
+  <p class="card-summary">在 OpenCGRA + Synopsys DC 外层包裹 4 阶段 training-free 多智能体 LLM 闭环（衰减 ε-greedy + 错误修复库 + 置信度自适应裁判），提升小模型合法配置率并加速 DSE，但基线与消融存在明显短板。</p>
+</a>
+
+<a class="card card-news" data-kind="news" href="n/2026-12-20.html">
+  <div class="card-meta"><span class="badge badge-news">News</span><span class="badge">4 items</span></div>
+  <div class="card-title">2026-12-20 领域动态</div>
+  <p class="card-summary">AMD MLIR-AIE 1.5 引入 AIE4/NPU3 与灵活 ObjectFIFO；Anthropic 格密码 Lean 4 论文辨析；OpenAI/Google 12 月新模型与机柜级系统演进。</p>
+</a>
+</div>
+</section>
+
+</main>
+
+  </div>
+  <script>
+function setFilter(kind, btn) {
+  document.querySelectorAll('.filter-btn').forEach(function (b) { b.classList.remove('active'); });
+  btn.classList.add('active');
+  document.querySelectorAll('.card').forEach(function (c) {
+    c.style.display = (kind === 'all' || c.getAttribute('data-kind') === kind) ? '' : 'none';
+  });
+  document.querySelectorAll('.day-group').forEach(function (g) {
+    var visible = Array.from(g.querySelectorAll('.card')).some(function (c) { return c.style.display !== 'none'; });
+    g.style.display = visible ? '' : 'none';
+  });
+}
+</script>
+</body>
+</html>

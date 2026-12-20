@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Linear Layouts — daily-paper-read</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+(function () {
+  var saved = localStorage.getItem('dpr-theme');
+  if (saved === 'light' || saved === 'dark') {
+    document.documentElement.setAttribute('data-theme', saved);
+  }
+})();
+function toggleTheme() {
+  var cur = document.documentElement.getAttribute('data-theme');
+  var isDark = cur ? cur === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+  var next = isDark ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  localStorage.setItem('dpr-theme', next);
+}
+</script>
+</head>
+<body>
+  <div class="wrap wrap-article">
+    
+<header class="topbar">
+  <a class="site-title" href="../../index.html">daily-paper-read</a>
+  <nav class="nav-right">
+    <span>2026-12-20</span>
+    <button class="theme-btn" onclick="toggleTheme()" aria-label="Theme">◐</button>
+  </nav>
+</header>
+<article>
+  <div class="article-header">
+    <div class="card-meta"><span class="badge">ASPLOS &#x27;26</span><span class="badge">Best Paper HM</span><span class="badge badge-fundamental">Fundamental</span><span class="badge">Compiler</span><span class="badge">GPU</span><span class="badge">Algebra</span></div>
+    <h1 class="article-title">Linear Layouts: Robust Code Generation of Efficient Tensor Computation Using F2</h1>
+    <p class="article-sub">Keren Zhou, Mario Lezcano-Casado, Adam P. Goucher, Akhmed Rakhmati, Jeff Niu, Justin Lebar, Pawel Szczerbuk, Peter Bell, Phil Tillet, Thomas Raoux, Zahi Moudallal (GMU &amp; OpenAI) · Full text (18p, Sec 1–8 + Appendix 9.1–9.2)</p>
+    <div class="article-links"><a href="https://arxiv.org/pdf/2505.23819" target="_blank" rel="noopener">PDF</a><a href="https://arxiv.org/abs/2505.23819" target="_blank" rel="noopener">Source</a><span class="article-local">papers/2026-12-20/05_linear_layouts_asplos2026.pdf</span></div>
+  </div>
+  <div class="tldr-box"><strong>一句话：</strong>将 GPU 上全部常见张量布局与 XOR swizzling 统一建模为有限域 𝔽₂ 上的二进制线性矩阵，用矩阵乘/右逆/左除消除 O(N²) 转换爆炸并落地 Triton，广播测试通过率 60%→100%、warp-shuffle gather 最高加速 14.20×。</div>
+  <div class="article-body">
+    <h2>判断：Fundamental</h2>
+<p>教科书级的编译器抽象突破：没有做局部 kernel trick，而是放弃 ℤ 上沉重的多面体 ILP，抓住 GPU 维度天然是 2 的幂、swizzling 天生是按位 XOR 的本质，用 <strong>𝔽₂ 线性代数</strong>把原本脆弱的 6 类布局属性和 O(N²) 转换代码收束为一个二进制矩阵与 4 个标准代数操作，并在生产级 Triton 编译器完整落地且附严格定理证明。</p>
+<h2>背景与动机</h2>
+<ul><li><strong>硬件布局冲突不断加剧</strong>：NVIDIA <code>mma</code>/<code>wgmma</code>/Blackwell TMEM、AMD <code>mfma</code>、Intel XMX 以及 FP8/INT4/MXFP4 等低精度格式对操作数分布要求各异，与全局访存 coalescing 矛盾，必须频繁插入 layout conversion。</li><li><strong>Legacy Triton 的二次方爆炸与高 bug 率</strong>：将布局硬编码为互不兼容的属性（<code>Blocked</code>/<code>Sliced</code>/<code>MMA</code>/<code>MMAInput</code>/<code>Swizzled</code>），每增一种布局就要两两手写转换与辅助方法，甚至连 MMA 转置都无法表示。论文统计 Triton GitHub 上 <strong>12%</strong> 的已报 bug 与 layout 相关。</li><li><strong>优化天花板</strong>：转换几乎全走共享内存、依赖 padding 启发式，无法通用生成绕过 SMEM 的 warp shuffle，也难以高效支持 MXFP4×BF16 等混合精度 pre-shuffle。</li></ul>
+<h2>问题定义</h2>
+<p>设逻辑张量各维长度为 2 的幂，按位展开为 𝔽₂ 向量空间 <code>V = 𝔽₂^{d₁} × ... × 𝔽₂^{dᵣ}</code>。定义两类带维度标签的线性映射：</p>
+<ul><li><strong>Distributed Layout</strong>：<code>L: Reg × Thr × Wrp → V</code>（寄存器/线程/warp bit → 逻辑坐标）。</li><li><strong>Memory Layout</strong>：<code>M: Off → V</code>（细化为 <code>Vec × Bank × Seg → V</code>）。</li></ul>
+<p>目标：统一支持布局组合/传播、任意源→目标转换 <code>B⁻¹ ∘ A</code>、硬件 SIMD/MMA 原语自动匹配 lowering，以及双端最大化向量化且最小化 bank conflict 的 swizzling 合成。</p>
+<h2>核心方法与创新点</h2>
+<div class="diagram"><pre>  Hardware Coords (L1)          Logical Tensor          Hardware Coords (L2)
+  u = (Reg, Thr, Wrp)           w = (i, j)              u&#x27; = (Reg&#x27;, Thr&#x27;, Wrp&#x27;)
+          |                              ^                        ^
+          |  L1(u) = A1 · u (mod 2)      |                        |
+          +-----------------------------&gt;|                        |
+                                         |  L2⁻¹(w) = A2⁻¹ · w (F2 Gauss)
+                                         +------------------------+
+
+  Basis-Matrix View (Sec 4.1, 16×16 tensor, rows = j[0:3], i[0:3]):
+         [ r0 r1 | t0 t1 t2 t3 t4 | w0 ]  &lt;-- columns = basis bit images
+     j0  [  1  0 |  0  0  0  0  0 |  0 ]
+     j1  [  0  0 |  1  0  0  0  0 |  0 ]   w = A · v (XOR active columns)
+     j2  [  0  0 |  0  1  0  0  0 |  0 ]   zero col  ==&gt; broadcast/dup!
+     j3  [  0  0 |  0  0  1  0  0 |  0 ]
+     i0  [  0  1 |  0  0  0  0  0 |  0 ]   Conversion: L2⁻¹ ∘ L1 = A2⁻¹ · A1
+     i1  [  0  0 |  0  0  0  1  0 |  0 ]     - identity =&gt; no-op
+     i2  [  0  0 |  0  0  0  0  1 |  0 ]     - Wrp=id  =&gt; warp shuffle (0 SMEM)
+     i3  [  0  0 |  0  0  0  0  0 |  1 ]     - else    =&gt; via swizzled SMEM</pre></div>
+<ol><li><strong>统一代数原语</strong>：矩阵乘法实现 <strong>Composition</strong> <code>L₂ ∘ L₁</code>；分块对角阵实现 <strong>Product/Tiling</strong> <code>L₁ × L₂</code>；<strong>Left Division</strong> <code>M /ₗ M₁</code> 判定硬件指令 tile 是否匹配；𝔽₂ 高斯消元求<strong>右逆</strong> <code>M⁻¹</code>。</li><li><strong>完备性与闭包定理（Theorem 4.9 / 9.3）</strong>：Distributed Layout 刻画为每列至多 1 个非零 bit 且非零列互异的满射矩阵（<strong>全零列天然表示广播/复制</strong>！）。证明该族对 <code>trans</code>/<code>reshape</code>/<code>join</code>/<code>split</code>/<code>expand_dims</code>/<code>broadcast</code> 前后向<strong>完全封闭且极小</strong>。</li><li><strong>XOR Swizzling 统一建模</strong>：经典 <code>mma swizzling</code> 中整除/取模 2 的幂提取位段、XOR 是 𝔽₂ 加法，求逆后呈上三角分块阵 <code>[I, C; 0, I]</code>——与分布式布局同构。</li><li><strong>左除匹配硬件原语（Theorem 5.1）</strong>：将 <code>L = A⁻¹ ∘ B</code> 对向量化 <code>ld/st.shared</code> 或 <code>ldmatrix</code>/<code>stmatrix</code> tile <code>T</code> 做左除；若寄存器顺序不对则自动构造置换矩阵 <code>P_Reg</code>（Generalized Vectorization）。</li><li><strong>无 SMEM Warp Shuffle 与可证最优双端 Swizzling</strong>：当 <code>(B⁻¹ ∘ A)_Wrp = I</code> 时，按仿射陪集 <code>R(i) ⊕ span(V ∪ I ∪ G)</code> 分 <code>2^|R|</code> 轮完成线程间寄存器交换。对写布局 <code>A</code> 与读布局 <code>B</code>，利用子空间交集精确衡量 bank conflict（<code>c = |span(S_Vec ∪ S_Idx) ∩ span(L_Thr)|</code>），通过补空间基构造<strong>理论最大无冲突维数</strong>的 <code>M_Seg</code>（Lemma 9.5/9.6），在最大向量化下同时最小化读写冲突。</li><li><strong>混合精度 Pre-shuffle</strong>：<code>mxfp4 × bf16</code> 只需 <strong>5 行 Python</strong>（对比 Machete 数千行 + CUTLASS 依赖）即可由传播引擎自动推导出 scale 布局。</li></ol>
+<h2>与前人工作对比（定性）</h2>
+<div class="table-wrap"><table><thead><tr><th>维度</th><th>Linear Layouts (本文)</th><th>Triton Legacy</th><th>CuTe / CUTLASS</th><th>TVM / TIR</th><th>多面体 (PluTo/Polly)</th></tr></thead><tbody><tr><td><strong>数学基础</strong></td><td>𝔽₂ 线性映射（带 label）</td><td>枚举属性</td><td>嵌套 Shape/Stride 元组</td><td>编译器特定属性</td><td>ℤ 上仿射函数（ILP）</td></tr><tr><td><strong>Layout 转换</strong></td><td>通用 <code>B⁻¹ ∘ A</code>（自动 no-op/shuffle/SMEM）</td><td>逐对硬编码，O(N²)</td><td>缺乏自动转换生成</td><td>多回退 SMEM 启发式</td><td>不针对 warp/MMA 交换</td></tr><tr><td><strong>Swizzling</strong></td><td>内建同一矩阵，可证最优合成</td><td>固定公式 + padding</td><td>独立 <code>Swizzle&lt;B,M,S&gt;</code></td><td>手工或启发式</td><td>不直接建模 XOR/bank</td></tr><tr><td><strong>原语 Lowering</strong></td><td>左除自动匹配 <code>ldmatrix</code>/vec/shuffle</td><td>case-by-case</td><td>手动选 CopyAtom</td><td>需大改后端</td><td>不覆盖 Tensor Core 片段</td></tr></tbody></table></div>
+<h2>定量实验结果与消融</h2>
+<p>评测硬件：NVIDIA <strong>RTX4090</strong>、<strong>GH200</strong>（论文 Table 2 标 80GB HBM2e）、AMD <strong>MI250</strong>（64GB HBM2）；也支持 Blackwell/MI350x/Intel XMX。</p>
+<ul><li><strong>鲁棒性与通过率</strong>：</li><li>广播 / Reduction 微基准（Table 4）：Triton Legacy <strong>60/100</strong>（4 类布局 0/10）→ Triton-Linear <strong>100/100</strong>；共享内存指令大幅下降（Blocked <code>5888→1388</code>, <strong>↓76%</strong>；MMA <strong>↓40%</strong>）。</li><li>混合精度 Matmul 784 用例（Table 5）：Legacy 仅 <strong>46.6% (366/784)</strong> → Triton-Linear <strong>100% (784/784)</strong>。</li><li><strong>微基准加速（GH200）</strong>：</li><li>Load/Store 向量化位宽最高提升 <strong>7×</strong>（<code>[512,2]×f8</code>: <code>16b→128b</code>）。</li><li>FP8 Transpose 最高接近 <strong>~2.0×</strong>；MXFP4×f16 pre-shuffle 达 <strong>1.87×</strong>；Warp-shuffle layout conversion 最高 <strong>3.93×</strong>；Warp-shuffle gather 最高 <strong>14.20×</strong>（维度过大后因多轮 shuffle 回落）。</li><li><strong>真实基准 TritonBench（21 benchmarks, 265 用例）</strong>：</li><li>总体均值 <strong>1.07×</strong>、最高 <strong>1.40×</strong>（GH200: <code>0.96×–1.40×</code>；RTX4090: <code>0.97×–1.37×</code>；MI250: <code>1.00×–1.03×</code>，因缺 <code>ldmatrix</code> 类硬件原语）。</li></ul>
+<h2>优缺点与 Taste 评判</h2>
+<ul><li><strong>为什么是顶配 Taste</strong>：典型的“选对了数学结构，复杂度自行蒸发”。在正确的时候扔掉 ℤ 而选 𝔽₂，不仅理论上证明完备性与最优性，还直接修掉了 Triton 生产编译器最痛的 12% bug 来源并拿到实测加速。</li><li><strong>真实局限</strong>：</li><li><strong>维度必须为 2 的幂</strong>（非 2 的幂只能 pad + mask，浪费未定量评估）。</li><li><strong>无法表达非线性/偏移映射</strong>（翻转、偏移切片需扩展到仿射 <code>y = Ax ⊕ b</code>）、动态 shape、质数/非 XOR 交错及 ragged/sparse/data-dependent 布局（如 MoE 动态路由）。</li><li><strong>缺少代价模型</strong>：何时走 warp shuffle vs SMEM 仍靠启发式（gather 随维数变大性能退化即为例证）。</li><li><strong>透明度缺口</strong>：未披露后端整体 LOC 删减数、编译耗时（大张量 𝔽₂ 高斯消元开销）以及独立分项消融表；Appendix 9.2 有一处 <code>log₅ n</code> 排版笔误（应为 <code>log₂ n</code>）。</li></ul>
+<h2>必备知识科普</h2>
+<ul><li><strong>有限域 𝔽₂ (GF(2))</strong>：只有 <code>{0, 1}</code> 两个元素，加法即 <strong>XOR</strong>（<code>1⊕1=0</code>），乘法即 <strong>AND</strong>；二进制矩阵乘极快且天然对应硬件连线与地址重排。</li><li><strong>GPU 层级与 Warp Shuffle</strong>：<code>Register → Thread → Warp (32 线程, AMD 64) → Warp Group → CTA</code>。同一 warp 内线程可通过 <strong>warp shuffle</strong> 直接互换寄存器，无需绕道共享内存。</li><li><strong>Bank Conflict 与 Swizzling</strong>：Shared Memory 通常分 32 个 4B bank；同 warp 多线程访问同一 bank 的不同 segment 会串行化为 k-way conflict。XOR Swizzling 用行号高位异或列 bank 号，无额外容量开销地打散访问。</li><li><strong>MMA Fragment Layout</strong>：Tensor Core 的 <code>mma</code>/<code>wgmma</code>/<code>mfma</code> 把矩阵块按硬件固定规则散列到各线程寄存器，且随位宽变化；<code>ldmatrix</code>/<code>stmatrix</code> 可直接按此布局搬运。</li></ul>
+  </div>
+  <footer class="article-footer">
+    <div><a href="patterns-behind-chaos-isca2026.html">← Patterns behind Chaos</a></div>
+    <div><a href="maco-cgra-llm-arxiv2025.html">MACO →</a></div>
+  </footer>
+</article>
+
+  </div>
+  
+</body>
+</html>
