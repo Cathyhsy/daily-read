@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-20",
+  "order": 2,
+  "slug": "tvm-osdi2018",
+  "short_title": "TVM",
+  "title": "TVM: An Automated End-to-End Optimizing Compiler for Deep Learning",
+  "authors": "Tianqi Chen, Thierry Moreau, Ziheng Jiang, Lianmin Zheng, Eddie Yan, Haichen Shen, Meghan Cowan, Leyuan Wang, Yuwei Hu, Luis Ceze, Carlos Guestrin, Arvind Krishnamurthy (UW, AWS, SJTU, UC Davis, Cornell)",
+  "venue": "OSDI '18",
+  "bucket": "Classic",
+  "nature": "Fundamental",
+  "tags": ["Compiler", "MLSys", "Scheduling"],
+  "paper_id": "arXiv:1802.04799",
+  "pdf_url": "https://arxiv.org/pdf/1802.04799",
+  "source_url": "https://www.usenix.org/conference/osdi18/presentation/chen",
+  "local_pdf": "papers/2026-12-20/02_tvm_osdi2018.pdf",
+  "read_scope": "Full text (16p, Sec 1–8)",
+  "one_liner": "将高层计算图重写、扩展自 Halide 的计算/调度解耦原语（含 Tensorization 与 DAE 虚拟线程延迟隐藏）以及基于排序目标的 XGBoost 代价模型打通，摆脱厂商手写算子库，跨 GPU/ARM/FPGA 端到端加速 1.2×–3.8×。"
+}

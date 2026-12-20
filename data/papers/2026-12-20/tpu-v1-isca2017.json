@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-20",
+  "order": 1,
+  "slug": "tpu-v1-isca2017",
+  "short_title": "TPU v1",
+  "title": "In-Datacenter Performance Analysis of a Tensor Processing Unit",
+  "authors": "Norman P. Jouppi, Cliff Young, Nishant Patil, David Patterson, et al. (Google)",
+  "venue": "ISCA '17",
+  "bucket": "Classic",
+  "nature": "Fundamental",
+  "tags": ["Architecture", "Systolic Array", "DSA"],
+  "paper_id": "arXiv:1704.04760",
+  "pdf_url": "https://arxiv.org/pdf/1704.04760",
+  "source_url": "https://arxiv.org/abs/1704.04760",
+  "local_pdf": "papers/2026-12-20/01_tpu_v1_isca2017.pdf",
+  "read_scope": "Full text (17p, Sec 1–10)",
+  "one_liner": "Google 用 15 个月做出单线程确定性推理 ASIC（256×256 8-bit 脉动阵列 + 28 MiB 片上 SRAM），在 7 ms 尾延迟约束下相对 Haswell/K80 取得 15×–30× 加速与 30×–80× 能效比，确立现代 DSA 工业范式。"
+}

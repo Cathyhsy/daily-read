@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-20",
+  "order": 5,
+  "slug": "linear-layouts-asplos2026",
+  "short_title": "Linear Layouts",
+  "title": "Linear Layouts: Robust Code Generation of Efficient Tensor Computation Using F2",
+  "authors": "Keren Zhou, Mario Lezcano-Casado, Adam P. Goucher, Akhmed Rakhmati, Jeff Niu, Justin Lebar, Pawel Szczerbuk, Peter Bell, Phil Tillet, Thomas Raoux, Zahi Moudallal (GMU & OpenAI)",
+  "venue": "ASPLOS '26",
+  "bucket": "Best Paper HM",
+  "nature": "Fundamental",
+  "tags": ["Compiler", "GPU", "Algebra"],
+  "paper_id": "arXiv:2505.23819",
+  "pdf_url": "https://arxiv.org/pdf/2505.23819",
+  "source_url": "https://arxiv.org/abs/2505.23819",
+  "local_pdf": "papers/2026-12-20/05_linear_layouts_asplos2026.pdf",
+  "read_scope": "Full text (18p, Sec 1–8 + Appendix 9.1–9.2)",
+  "one_liner": "将 GPU 上全部常见张量布局与 XOR swizzling 统一建模为有限域 𝔽₂ 上的二进制线性矩阵，用矩阵乘/右逆/左除消除 O(N²) 转换爆炸并落地 Triton，广播测试通过率 60%→100%、warp-shuffle gather 最高加速 14.20×。"
+}

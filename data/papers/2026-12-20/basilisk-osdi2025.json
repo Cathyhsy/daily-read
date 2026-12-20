@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-20",
+  "order": 3,
+  "slug": "basilisk-osdi2025",
+  "short_title": "Basilisk",
+  "title": "Basilisk: Using Provenance Invariants to Automate Proofs of Undecidable Protocols",
+  "authors": "Tony Nuda Zhang, Keshav Singh, Tej Chajed, Manos Kapritsos, Bryan Parno (UMich, UW–Madison, CMU)",
+  "venue": "OSDI '25",
+  "bucket": "Best Paper",
+  "nature": "Fundamental",
+  "tags": ["Systems", "Verification", "Distributed"],
+  "paper_id": "OSDI25-zhang-tony",
+  "pdf_url": "https://www.usenix.org/system/files/osdi25-zhang-tony.pdf",
+  "source_url": "https://www.usenix.org/conference/osdi25/presentation/zhang-tony",
+  "local_pdf": "papers/2026-12-20/03_basilisk_osdi2025.pdf",
+  "read_scope": "Full text (18p, Sec 1–8 + Appendix A)",
+  "one_liner": "在不可判定逻辑（Dafny）下引入天然可归纳的 Provenance Invariants 与静态 Atomic Sharding 算法，把复杂分布式协议（含 Multi-Paxos）的手动跨节点不变量从数十条清零（0 条），生成耗时 <2 秒。"
+}

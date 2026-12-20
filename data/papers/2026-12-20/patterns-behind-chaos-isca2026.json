@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-20",
+  "order": 4,
+  "slug": "patterns-behind-chaos-isca2026",
+  "short_title": "Patterns behind Chaos",
+  "title": "Patterns behind Chaos: Forecasting Data Movement for Efficient Large-Scale MoE LLM Inference",
+  "authors": "Zhongkai Yu, Yue Guan, Zihao Yu, Chenyang Zhou, Zhengding Hu, Shuyi Pei, Yangwook Kang, Yufei Ding, Po-An Tsai (UCSD, IU, Columbia, Samsung, NVIDIA)",
+  "venue": "ISCA '26",
+  "bucket": "Best Paper",
+  "nature": "Fundamental",
+  "tags": ["Architecture", "MoE", "Wafer-Scale"],
+  "paper_id": "arXiv:2510.05497",
+  "pdf_url": "https://arxiv.org/pdf/2510.05497",
+  "source_url": "https://arxiv.org/abs/2510.05497",
+  "local_pdf": "papers/2026-12-20/04_patterns_behind_chaos_isca2026.pdf",
+  "read_scope": "Full text (17p, Sec I–IX + AE Appendix)",
+  "one_liner": "在 235B–1000B 四个前沿 MoE 模型上采集 >70,000 条系统无关路由 trace，揭示 5 条时空规律与 6 条设计洞察；据此做轻量晶圆级 GPU 改动平均加速 6.63×，在 8×H100 集群上做 prefill 引导专家放置加速最高 1.25×。"
+}

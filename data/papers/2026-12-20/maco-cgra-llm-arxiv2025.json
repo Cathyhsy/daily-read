@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-20",
+  "order": 6,
+  "slug": "maco-cgra-llm-arxiv2025",
+  "short_title": "MACO",
+  "title": "MACO: A Multi-Agent LLM Framework for Automated CGRA Hardware/Software Co-Design",
+  "authors": "Zesong Jiang, Yuqi Sun, Qing Zhong, Mahathi Krishna, Deepak Patil, Cheng Tan, Jeff Zhang (ASU, Google)",
+  "venue": "arXiv '25",
+  "bucket": "Spatial · Agent",
+  "nature": "Incremental",
+  "tags": ["CGRA", "Spatial", "LLM Agent"],
+  "paper_id": "arXiv:2509.13557",
+  "pdf_url": "https://arxiv.org/pdf/2509.13557",
+  "source_url": "https://arxiv.org/abs/2509.13557",
+  "local_pdf": "papers/2026-12-20/06_maco_cgra_llm_arxiv2025.pdf",
+  "read_scope": "Full text (8p, Sec I–V)",
+  "one_liner": "在 OpenCGRA + Synopsys DC 外层包裹 4 阶段 training-free 多智能体 LLM 闭环（衰减 ε-greedy + 错误修复库 + 置信度自适应裁判），提升小模型合法配置率并加速 DSE，但基线与消融存在明显短板。"
+}
