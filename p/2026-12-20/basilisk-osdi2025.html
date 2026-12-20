@@ -40,33 +40,36 @@ function toggleTheme() {
   </div>
   <div class="tldr-box"><strong>一句话：</strong>换了一个视角看分布式协议验证：不再让人硬猜跨节点全局不变量，而是把状态溯源到历史动作，让复杂协议的手动不变量直接清零。</div>
   <div class="article-body">
-    <h2>为什么做</h2>
-<p>给 Paxos、两阶段提交这类分布式协议写形式化安全性证明，一直是个出了名的苦差事。困难的根源在于，你想证明的“安全性”（比如“不会同时选出两个主节点”）本身不够强，没法直接做数学归纳，必须人为想出一大堆更强的<strong>归纳不变量</strong>。</p>
-<p>过去的解决路线基本陷在两头堵的尴尬里。一派（Ivy、I4、DistAI、DuoAI 等）想让工具自动猜不变量，前提是你得把协议硬塞进一阶逻辑的可判定子集（EPR）里，连自增计数器这种最普通的操作都不让用，改写起来极度别扭。另一派（Dafny、IronFleet 等）放开了逻辑表达能力，代价是人得掉进反复“猜不变量 → 证不过 → 改不变量”的死循环，据 IronFleet 作者说光找 Multi-Paxos 的不变量就花了几个月。连上一年的接近工作 Kondo（OSDI '24）虽然能自动补一部分单调性和发送消息的性质，但最难的跨节点不变量还得人一条条写（比如 Paxos 仍要手写 20 条），而且限制很多、不准同一步又收又发消息。</p>
-<p>所以这个问题非常真实——只要你想在不阉割表达力的前提下验证复杂分布式协议，手动构造不变量就是最大的时间黑洞。</p>
-<h2>做了什么、怎么做</h2>
-<p>Basilisk 的妙处在于<strong>退后一步换了个提问方式</strong>。以前大家盯着当前状态横截面硬问“节点 A 和节点 B 的变量之间有什么全局关系？”，Basilisk 说：不如给系统记一份只增不减的不可变历史记录，改问“<strong>节点 A 现在的这个状态、或者网上的这条消息，当初是由哪一步动作产生出来的？</strong>”</p>
-<div class="diagram"><pre>Dafny 异步协议定义 (允许单步同时收发消息)
+    <h2>解决了什么问题</h2>
+<p>本文针对不可判定逻辑下异步分布式协议的形式化安全性（safety）验证高度依赖人工构造归纳不变量的问题，提出了自动化不变量生成与证明工具 Basilisk。其核心 contribution 在于：第一，提出以历史溯源为核心的 <strong>Provenance Invariants</strong>（包含 Network-Provenance 与泛化至本地计算步的 Host-Provenance），将以往必须由人类创造的跨节点与节点内 Protocol Invariants 彻底消解为局部、天然可归纳的 Regular Invariants；第二，提出静态语法分析算法 <strong>Atomic Sharding</strong>，无需重型 SMT 搜索循环即可自动推导 Host-Provenance 不变量；第三，在 Dafny 上实现原型，在包括 Multi-Paxos 在内的 16 个不可判定分布式协议上实现了零条手动不变量验证，并显著减少了复杂协议的证明工作量与验证耗时。</p>
+<h2>为什么会发现这样的问题</h2>
+<p>要形式化验证分布式协议的安全性性质 <code>φ</code>，往往需要构造一个比 <code>φ</code> 更强的归纳不变量 <code>I</code>，使其同时满足初态成立、单步转移封闭且蕴含 <code>φ</code>。然而从 related works 看，已有方法处于表达力与自动化的两难境地。</p>
+<p>一类自动推理工具（Ivy、I4、DistAI、DuoAI 等）要求协议必须编码在可判定逻辑片段 <strong>EPR</strong> 内，禁止算术运算与 <code>∀∃</code> 量词交替；但现实协议普遍包含自增任期号、求和与集合，强行改写进 EPR 极难甚至不可行。另一类工具（IronFleet、Verdi、Aneris 等）放开了逻辑限制，代价是开发者必须陷入痛苦的迭代式 “invariant-proof loop”，例如 IronFleet 中寻找并证明 Multi-Paxos 的归纳不变量据称耗时数月。与本文最接近的前人工作 Kondo（OSDI '24）虽能自动生成部分单调性、所有权与发送消息不变量，但仍要求将单步收发强拆为两步并额外编写同步版协议，对接收步需要人工 witness、不支持纯本地计算步，最核心的跨节点 Protocol Invariants 仍须全部手写（如 Paxos 需手写 20 条）。因此，在不牺牲逻辑表达力的前提下消解手动不变量构造，是形式化系统验证中极具价值的真问题。</p>
+<h2>问题的具体定义</h2>
+<p>输入为 Dafny 编写的 IronFleet 风格异步协议状态机模型（包含各节点类型状态定义、<code>Init</code> 谓词、允许单步同时收发消息或纯本地计算的状态转移关系、少量 <code>Monotonic*</code> 类型及仅锁/分片协议使用的所有权标注）以及待证安全性规约 <code>φ(h)</code>。网络假设为异步不可靠消息传递（单调增长的 <code>network: set&lt;Message&gt;</code>），故障模型为 crash-fault-tolerant（CFT），仅验证 safety（不含 liveness 与拜占庭故障）。所评测全部 16 个协议及其归纳不变量均处于<strong>不可判定一阶逻辑</strong>（超出 EPR）。</p>
+<p>输出包括：自动生成的 history-preserving 异步协议 <code>Ph</code>、完全由 Regular Invariants 合取组成的归纳不变量 <code>I</code> 及其机械归纳性证明；开发者仅需在最后阶段编写 Dafny 引理完成 <code>I ∧ φh</code> 的安全性推演（proof obligations <code>Ob1</code> 与 <code>Ob2</code>），无需再参与归纳不变量猜测循环。</p>
+<h2>采用了什么方法</h2>
+<p>Basilisk 基于 Dafny 4.2.0 与 Kondo 扩展约 2,000 行 C# 代码，其核心洞察是<strong>转换视角</strong>：不再直接横截面式地猜测当前各节点状态间的全局关系，而是给全局状态附加上一个只追加、不可变的历史快照序列 <code>history: seq&lt;Hosts&gt;</code>，转而刻画“当前状态或网络消息究竟由哪一步历史动作产生”。</p>
+<div class="diagram"><pre>[1] 协议模型 (Dafny, 允许单步 recv+send, 轻量单调/所有权标注)
         |
         v
-自动生成带不可变 history 的协议 Ph
+[2] 自动构造 history-preserving 协议 Ph: GS(history: seq&lt;Hosts&gt;, network)
         |
         v
-静态扫描赋值表达式 + Atomic Sharding 算法 (不用重型 SMT 搜索循环)
-        |  (不到 2 秒)
-        v
-自动产出单调性/所有权 + Provenance 不变量 I 及其归纳性证明
+[3] 静态 AST 分析 + Atomic Sharding (&lt; 2s, 无 SMT/Z3 合成循环)
+    ├─ Monotonicity / Ownership (沿用 Kondo)
+    ├─ Network-Provenance (追溯在网消息至发包步)
+    └─ Host-Provenance    (追溯节点状态变化至收包/本地计算步)
+        ==&gt; 自动产出完整不变量 I 与归纳性证明
         |
         v
-开发者只需写最后的引理，证明 I 能推导出目标安全性</pre></div>
-<p>一旦有了不可变的历史，神奇的事情就发生了：像“网上这条消息必出自某个发包步”或者“当前变量偏离初值必出自某个历史更新步”这类<strong>溯源不变量（Provenance Invariants）</strong>，天然就是归纳的——因为历史一旦发生就再也不会被改写。把接收端的溯源和发送端的溯源拼在一起，再顺手搭上单调性（比如协调者一旦拍板 Commit 就不再反悔），以前觉得非靠人类灵光一现不可的跨节点和节点内复杂不变量，就自动拆成了一条直观的“因 → 果”链条。</p>
-<p>为了把这件事真正自动化，Basilisk 并没有去套沉重的 ML 猜测或 SMT 合成循环，而是在 Dafny 前端加了大概两千行 C# 代码，做了一个很干净的静态语法分析，核心叫 <strong>Atomic Sharding</strong>。它扫描每个状态转移步究竟改写了哪些变量，把总是绑在一起同时更新的变量归成一个“原子分片”，再通过维恩图式划分找出极大分片，保证多变量来自同一步的关联不丢失；对于集合、映射这类会“混入不同消息来源”的类型，则单独拆出细粒度分片。这套静态分析生成不变量只需要不到两秒，然后直接交给 Dafny 检查通过。</p>
-<h2>效果和对比</h2>
-<p>在评测覆盖的 16 个分布式协议上（从锁服务、2PC、3PC 一直到 Raft 选主和 Multi-Paxos，全部超出 EPR 表达范围），Basilisk 实现了<strong>零条手动不变量</strong>，并且全部顺利通过验证、没有超时。在和 Kondo 做了正面对比的 10 个协议里，因为不用再把“收+发”拆开写，也不必额外维护一个同步版协议，Basilisk 的协议定义本身就短了一大截，在 Paxos、Flexible Paxos 这类复杂协议上的总体证明行数和验证时间也明显更省。</p>
-<p>当然作者也很老实地报告了例外：在 64 条节点溯源不变量里，有 6 条还是需要人工给一点提示——而且全集中在同一类模式上，就是进入新 epoch 时把选票集合清空重置，跨步关联被截断了。另外在一些很简单的协议上，它的证明代码量反而比 Kondo 略长。</p>
-<h2>评价</h2>
-<p>这是一篇品味非常高的 <strong>Fundamental</strong> Best Paper。它没去卷更重的求解器启发式或者拿大模型硬猜不变量，而是找到了一个极度优雅的结构性洞察：把“横截面猜谜”变成“沿历史溯源”。改动轻、理论干净、结果干脆，是典型的“想通了以后问题自己就塌缩了”的好研究。</p>
-<p>不过也要清醒地看到它的边界：首先，<strong>难活并没有凭空消失，只是从循环猜不变量移到了后面的安全性引理</strong>——Multi-Paxos 最后仍要人手写几百行 Dafny 引理去推演 <code>I → 安全性</code>，而且论文没有做真实的人工耗时对比，省了多少开发时间还停留在定性判断。其次，它只证了抽象协议模型的 crash-fault 安全性，不含 liveness、拜占庭故障，也没有把模型一路验证到可运行的真实代码。最后，原型对协议写法有不少语法约束（比如只接受显式赋值格式、同一步内不能按条件改不同变量），原子分片各步骤也没有单独做消融。但在自动化分布式协议验证这条线上，它无疑迈出了很漂亮的一步。</p>
+[4] 开发者手写引理证明 Ob1 / Ob2 (仅需推导 I ∧ φh 归纳，极少数情况补 provenance witness)</pre></div>
+<p><strong>Provenance Invariants 与因果链消解</strong>：由于 <code>history</code> 不可变，任何“某状态或消息必源自历史上某一步析取 <code>T1 ∨ ... ∨ Tj</code>”的断言一旦成立便不会被后续转移推翻，因此每一条 Provenance Invariant 都是<strong>天然可归纳（trivially inductive）</strong>的。具体而言，Network-Provenance 将每条在网消息追溯到发送方可能发出它的步；Host-Provenance 将节点满足某初态不成立的谓词 <code>q</code> 追溯到使 <code>q</code> 从假变真的那一步（统一覆盖收包与纯本地计算）。验证跨节点性质时，只需将接收端 Host-Provenance 与发送端 Network-Provenance 沿消息拼接成因果链，再结合单调性即可无痛推出全局约束（如 2PC 的一致性或协调者 <code>Commit</code> 蕴含全部 <code>yesVotes</code>），无需人工构造跨节点 Protocol Invariants。</p>
+<p><strong>三阶段 Atomic Sharding 算法</strong>：为避免人工指定 <code>q</code>，Basilisk 基于“原子分片”原理——若某组局部变量 <code>σ</code> 在任何一步中要么同时修改要么都不修改，则其当前联合取值必由关联步集某步原子生成，从而完整保留跨变量来自同一消息的关联。算法分三步静态完成：第一阶段保守估计每步的写集 footprint（基于 <code>v&#x27; = v.(Z := X)</code> 显式赋值语法，允许过近似、严禁欠近似）；第二阶段通过维恩图式集合划分计算极大原子分片；第三阶段为集合/映射等容易“折叠”多来源的变量额外生成独立非极大分片，以便单独追溯每个元素来源。</p>
+<p>需要特别说明，Basilisk 并未使用自定义 SMT/Z3 CEGIS 搜索循环，整个不变量与证明生成过程均由静态语法分析在 2 秒内完成，最后交由 Dafny 验证器检查。</p>
+<h2>优点和缺点</h2>
+<p><strong>优点（定性对比与核心结果）</strong>：相比受限在 EPR 的自动推断工具（Ivy/I4/DistAI/DuoAI），Basilisk 完整保留了不可判定逻辑的表达力；相比 IronFleet/Verdi 的纯手工证明及 Kondo 的部分自动化，Basilisk 在全部 16 个不可判定协议（含 Paxos、Flexible Paxos、Raft LE、3PC、Multi-Paxos）上实现了 <strong>0 条手动不变量</strong>与零超时验证（Multi-Paxos 总验证时间 61.5 s）。在与其定量对比的 10 个协议上，由于无需拆解 recv+send 亦无需维护同步协议，协议定义显著更短（如 Paxos 代码量减少约三分之一），复杂协议如 Flexible Paxos 的 Safety 与总证明行数及验证时间均大幅低于 Kondo。总体而言，Basilisk 用极轻量的工程改动消解了一个长期被视作核心难点的步骤，属于具备鲜明范式突破特征的 <strong>Fundamental</strong> 级 Best Paper。</p>
+<p><strong>缺点与局限</strong>：第一，证明复杂度系<strong>转移而非完全消除</strong>：虽然手动不变量归零，但 Multi-Paxos 的 Step 4 安全性引理仍需 522 行手写 Dafny 代码，且论文缺乏 user study 定量衡量真实节省的开发人天。第二，64 条 Host-Provenance 中仍有 6 条（集中在 <code>Paxos-Dynamic</code>、<code>Raft LE</code>、<code>Multi-Paxos</code>）因跨 epoch 清空重置集合变量而需要人工补充 <code>provenance witness</code>。第三，研究边界限于抽象协议模型的 CFT safety，未涉及 liveness、拜占庭故障及向可执行实现的精化验证。第四，原型对协议语法有较强约束（仅接受显式更新表达式、禁止同一步内不同条件更新、每步限收 1 发 1），且论文既未在理论上刻画其完备性边界，也缺失 Atomic Sharding 各阶段的独立消融及与 Kondo 在 Multi-Paxos 等 6 个新增协议上的正面数据。</p>
   </div>
   <footer class="article-footer">
     <div><a href="tvm-osdi2018.html">← TVM</a></div>

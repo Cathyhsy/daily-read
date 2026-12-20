@@ -40,27 +40,31 @@ function toggleTheme() {
   </div>
   <div class="tldr-box"><strong>一句话：</strong>抓住 GPU 布局天然按位操作的本质，用 𝔽₂ 二进制线性矩阵统一 Triton 的全部张量布局与 swizzling，直接干掉了二次方转换爆炸和大量历史 bug。</div>
   <div class="article-body">
-    <h2>为什么做</h2>
-<p>写 GPU 张量编译器（像 Triton）最让人头疼的脏活，往往不是矩阵乘本身，而是<strong>布局转换（layout conversion）</strong>：从全局内存读数据喜欢合并连续访存，送进 Tensor Core（Ampere/Hopper/Blackwell 或 AMD MI 系列）又必须按硬件规定的奇怪片段摆进各线程寄存器，再加上 FP8、INT4、MXFP4 这些花样百出的低精度格式，两头偏好几乎总是冲突的。</p>
-<p>旧版 Triton 对付这事的办法特别原始：把布局定义成一堆互不兼容的特殊标签（Blocked、Sliced、MMA、Swizzled 等）。问题随之炸开了锅——每新加一种硬件布局，你就得两两手写转换规则和各种辅助分析函数，代码量按二次方膨胀，连“把 MMA 布局转置一下”这种事都表达不了；更要命的是维护极其脆弱，作者一统计，<strong>Triton GitHub 上竟然有 12% 的 bug 都出在布局逻辑上</strong>。而且转换几乎一律傻傻绕道共享内存，没法通用地生成像 FlashAttention-3 那样直接走 warp shuffle 的快路径。这绝对是生产编译器里最该从根上重构的真痛点。</p>
-<h2>做了什么、怎么做</h2>
-<p>这篇文章展示了一个教科书级的“换个数学结构，问题自己就塌缩了”的洞察：<strong>既然 GPU 里的张量分块维度天然都是 2 的幂，而共享内存的 XOR swizzling 天生就是按位异或，那干嘛非要用整数多面体去硬解呢？直接把所有布局写成有限域 𝔽₂（只有 0 和 1、加法就是 XOR）上的二进制线性矩阵就完事了。</strong></p>
+    <h2>解决了什么问题</h2>
+<p>本文针对 GPU 张量编译器中多硬件布局（layout）定义碎片化、转换规则呈二次方膨胀且高度易错的问题，提出将所有常见分布式与共享内存张量布局统一建模为有限域 𝔽₂ 上的线性映射（Linear Layouts），并在生产级编译器 Triton 中完整落地。核心 contribution 包括：第一，给出覆盖 Blocked、Sliced、MMA/wgmma/mfma 及 XOR swizzled 共享内存的统一 𝔽₂ 二进制矩阵表示，并证明 Distributed Layout 族对主要形状算子前后向完全封闭且极小；第二，将布局转换、广播检测、连续性向量化与硬件原语匹配（<code>ldmatrix</code>/<code>stmatrix</code> 等）统一归约为矩阵乘法、右逆与左除操作；第三，提出基于仿射陪集划分的无共享内存通用 warp shuffle 转换算法，以及可证明最小化读写双端 bank conflict 的最优 swizzling 合成算法；第四，显著提升 Triton 编译器鲁棒性与跨平台性能。</p>
+<h2>为什么会发现这样的问题</h2>
+<p>现代深度学习算子与低精度格式（FP8、INT4、MXFP4 等）快速演进，不同硬件厂商 Tensor Core（NVIDIA Ampere/Hopper/Blackwell、AMD CDNA、Intel XMX）对操作数在寄存器、线程和 warp 上的分布提出迥异要求，且往往与全局内存 coalesced 访存偏好冲突，迫使编译器频繁插入 layout conversion。</p>
+<p>然而从 related works 及生产现状看，旧版 Triton（及类似的 TVM/XLA 属性设计）将布局实现为互不兼容的枚举属性（Blocked、Sliced、MMA、Swizzled 等）：每新增一种布局便需两两手写转换与辅助分析函数，代码随布局数量 O(N²) 爆炸，甚至无法表达 MMA 转置；维护成本极高——论文统计 Triton GitHub 仓库中高达 <strong>12%</strong> 的已报 bug 与 layout 相关；优化上则普遍依赖 padding 启发式和共享内存搬运，难以通用生成绕过共享内存的 warp shuffle。CuTe/CUTLASS 虽然抽象清晰，但面向开发者手写 C++ 模板且缺乏自动转换代码生成；传统多面体编译器（PluTo、Polly）基于整数域 ℤ 的仿射函数和 ILP 求解，并不贴合 GPU 的按位交错与 XOR swizzling 特征。因此，为 tile 级 GPU 编译器建立统一的形式化布局代数属于典型的根本性工程与理论需求。</p>
+<h2>问题的具体定义</h2>
+<p>设逻辑张量各维度长度为 2 的幂，按二进制位展开（LSB 在前）构成 𝔽₂ 向量空间 <code>V = 𝔽₂^{d₁} × ... × 𝔽₂^{dᵣ}</code>。定义两类带维度标签（labeled）的 𝔽₂ 线性映射：</p>
+<ul><li><strong>Distributed Layout</strong>：<code>L: Reg × Thr × Wrp → V</code>，将（寄存器索引、线程 ID、warp ID）二进制位映射到逻辑张量坐标。</li><li><strong>Memory Layout</strong>：<code>M: Off → V</code>（bank conflict 分析时细化为 <code>Vec × Bank × Seg → V</code>），将共享内存或张量内存偏移量映射到逻辑坐标。</li></ul>
+<p>核心求解目标包括：在统一代数下支持布局的组合、平铺、切片与无拷贝传播；对任意源/目标布局 <code>A</code>、<code>B</code>，通用求解重排映射 <code>B⁻¹ ∘ A</code> 并最小化跨线程/跨 warp 通信；识别可由硬件原语直接 lowering 的子结构；以及在最大化访存向量化的前提下，自动合成同时最小化写端与读端 bank conflict 的 swizzled shared memory layout。</p>
+<h2>采用了什么方法</h2>
+<p>论文的核心洞察在于：既然 GPU 分块尺寸天然是 2 的幂，而 XOR swizzling 本质就是模 2 加法，因此直接用 <strong>𝔽₂ 上的二进制矩阵</strong>统一建模布局，即可把原本依赖大量特判的编译优化转化为标准线性代数运算。</p>
 <div class="diagram"><pre>  源硬件坐标 (Reg, Thr, Wrp) ── A₁ (二进制矩阵) ──► 逻辑张量坐标 (i, j)
                                                           │
   目标硬件坐标 (Reg&#x27;, Thr&#x27;, Wrp&#x27;) ◄── A₂⁻¹ (𝔽₂ 高斯消元) ──┘
 
-  转换本质就是 A₂⁻¹ · A₁：
-    · 等于单位阵   ──► 零开销直接消除
-    · Warp 不动    ──► 走寄存器 warp shuffle（绕过共享内存）
-    · 涉及跨 Warp  ──► 走自动合成的无冲突 swizzled 共享内存</pre></div>
-<p>在这个统一矩阵里，每一列代表某一个硬件资源比特（某个寄存器位、线程位或 warp 位）会给逻辑坐标贡献怎样的偏移，矩阵里有<strong>全零列</strong>就天然表示“这批线程/寄存器持有重复广播的数据”，完全不用写特判。经典且绕脑子的共享内存 XOR swizzling 写进去之后，本质也只是一个可逆的上三角二进制矩阵——和分布式布局彻底同构了。论文还顺手证明了这一族布局对转置、reshape、广播、拼接等常见形状算子完全封闭，因此布局可以在图里无损前后传播。</p>
-<p>一旦所有布局都成了二进制矩阵，编译器里以前靠无数 <code>if-else</code> 维持的优化全都退化成了干净的标准线性代数动作：想知道从布局 A 转到布局 B 怎么搬数据，直接算矩阵组合 <code>A₂⁻¹ · A₁</code>；想知道能不能用 <code>ldmatrix</code>、<code>stmatrix</code> 或者 128-bit 向量化访存，就看能不能对指令对应的子矩阵做一次“左除”（必要时自动调整寄存器顺序）；只要 Warp 维度没变，就按仿射子空间切分几轮完成寄存器间 warp shuffle；必须落共享内存时，就利用读写两端 bank 子空间的交集直接<strong>合成出可证明冲突最少的最优 swizzling</strong>，再也不用靠拍脑袋加 padding 了。</p>
-<h2>效果和对比</h2>
-<p>和以前依赖嵌套元组、主要给开发者手写 C++ 模板用的 CuTe/CUTLASS 相比，Linear Layouts 把这套能力做成了编译器自己能自动推导、组合和生成代码的代数基础设施；和旧版 Triton 相比，最大的改变先是<strong>彻底稳了</strong>——广播归约微基准和混合精度矩阵乘组合测试里，旧版因为各种布局不支持只过了一半左右，新版直接跑成全通过，共享内存指令数也大幅减少。</p>
-<p>性能上同样兑现了工程红利：跨 GPU 访存向量化位宽显著提升，混合精度 MXFP4 预洗牌不仅变快，实现代码量还从像 Machete 那样几千行 CUTLASS 模板骤降到了 <strong>5 行 Python</strong>；遇到合适的转换或 gather，走 warp shuffle 绕过共享内存能带来数倍乃至十几倍的加速。放到真实的 TritonBench 综合基准里，NVIDIA Hopper 和 RTX 4090 上普遍稳步提速（最高达到约 1.4 倍），而在缺少 <code>ldmatrix</code> 这类硬件原语的 AMD MI250 上基本持平、略有小涨。</p>
-<h2>评价</h2>
-<p>这是我非常喜欢的一篇 <strong>Fundamental</strong> 级编译器论文——干净、克制、数学漂亮而且直接救了生产系统的命。很多论文要么理论好看但落不到真实编译器里，要么工程跑通了但只是往旧代码上叠补丁；它把“为什么选 𝔽₂”想得通透无比，给出了闭环的定理证明，还顺手解决了一个开源生态里最痛的 bug 源头。</p>
-<p>它的局限同样清晰透明，主要来自数学前提本身：<strong>维度必须是 2 的幂</strong>，非 2 的幂只能 padding 加 mask 处理（这部分浪费论文没量化）；涉及翻转、非零偏移切片、动态 shape、质数交错或者像 MoE 动态路由那种数据依赖的稀疏/不规则布局，纯粹的线性映射 <code>y = Ax</code> 就无能为力了（前两者至少需要扩展成带偏移的仿射映射）。另外，矩阵代数虽然知道“怎么转”，但还没自带精确的代价模型来回答“这一步到底该走多轮 warp shuffle 还是干脆走共享内存”，gather 维度一大性能反降就是明证。最后论文也没报整体编译器代码删减了多少、大张量高斯消元会增加多少编译耗时，但瑕不掩瑜，它绝对是近年来编译器抽象设计的典范之作。</p>
+  转换映射 L = A₂⁻¹ · A₁：
+    · L = I               ──► no-op（直接消除）
+    · Warp 分量为单位阵    ──► 仿射陪集多轮 warp shuffle（绕过共享内存）
+    · 跨 Warp 重排         ──► 经由双端最优 swizzled 共享内存转换</pre></div>
+<p><strong>统一矩阵表示与基础代数算子</strong>：矩阵的每一列即某硬件资源比特基向量的像，计算坐标映射等价于对激活列做 XOR 叠加。论文定义了矩阵组合（Composition）、分块对角平铺（Product）、用于判定硬件指令 tile 匹配的左除（Left Division <code>M /ₗ M₁</code>）以及通过 𝔽₂ 高斯消元求解的右逆（Right Inverse <code>M⁻¹</code>）。Distributed Layout 被正式刻画为每列至多一个非零比特且非零列互异的满射矩阵——其中<strong>全零列自然刻画广播与重复数据</strong>，无需额外特判。论文进一步证明传统 <code>mma swizzling</code> 公式求逆后恰为分块上三角二进制矩阵，与分布式布局完全同构，且该布局族对 <code>trans</code>/<code>reshape</code>/<code>join</code>/<code>split</code>/<code>expand_dims</code>/<code>broadcast</code> 等形状算子前后向完全封闭且极小。</p>
+<p><strong>硬件原语自动 Lowering 与连续性分析</strong>：求取最大连续访存位宽不再依赖“最内维步长”启发式，而是直接检查 <code>L_Reg⁻¹</code> 上的恒等前缀，天然跨越退化维度。在分布式布局与可逆共享内存之间，通过对 <code>L = A⁻¹ ∘ B</code> 左除目标指令 tile <code>T</code> 自动匹配 32/64/128-bit 向量化 <code>ld/st.shared</code> 或 <code>ldmatrix</code>/<code>stmatrix</code>；若寄存器次序不匹配，则同步构造寄存器置换矩阵 <code>P_Reg</code> 实现广义向量化。前端混合精度场景（如 <code>mxfp4 × bf16</code> pre-shuffle）也只需少量形状操作即可由传播引擎自动推出 scale 布局。</p>
+<p><strong>无共享内存 Warp Shuffle 与可证最优双端 Swizzling</strong>：当转换 <code>(B⁻¹ ∘ A)</code> 的 Warp 分量为单位阵时，无需经过共享内存。算法提取公共寄存器向量化子集 <code>V</code>、不变线程位 <code>I</code> 与差集配对基 <code>G</code>，并用补空间基 <code>R</code> 分 <code>2^|R|</code> 轮完成仿射陪集内的全线程 1-to-1 交换（同样可用于 warp 内 <code>tl.gather</code>）。若必须经过共享内存，论文证明 bank conflict 数由向量/段子空间与线程子空间的交集维数精确决定；通过对写布局 <code>A</code> 与读布局 <code>B</code> 银行子空间之并构造理论最大维数的补空间作为段基 <code>M_Seg</code>，可在最大化向量化前提下可证明地同时最小化读写两端冲突。</p>
+<h2>优点和缺点</h2>
+<p><strong>优点（定性对比与核心结果）</strong>：相比 Triton Legacy 的枚举属性与硬编码规则，Linear Layouts 从根本上消除了二次方转换复杂度，在广播/归约微基准和 784 组混合精度矩阵乘用例上将通过率从约一半提升至 <strong>100%</strong>，并大幅削减共享内存指令数。性能上，在 GH200、RTX 4090 上普遍改善访存向量化位宽（最高 7×）与 MXFP4 pre-shuffle 效率（实现代码量从 Machete 的数千行降至 5 行 Python），warp-shuffle conversion 与 gather 分别取得最高约 3.9× 与 14.2× 的微基准加速；在真实 TritonBench（265 用例）中总体平均提速约 7%、最高达 1.40×（缺乏 <code>ldmatrix</code> 类原语的 AMD MI250 上基本持平略有小涨）。凭借干净优雅的数学抽象、严格定理证明与生产级落地，本文属于典型的 <strong>Fundamental</strong> 编译器工作。</p>
+<p><strong>缺点与局限</strong>：主要约束来自 𝔽₂ 线性模型自身。第一，张量维度<strong>必须为 2 的幂</strong>，非 2 的幂只能 padding 并配合 mask 处理，相关开销未定量评估。第二，纯粹线性映射 <code>y = Ax</code> 无法表达翻转、非零偏移切片（需扩展为仿射映射 <code>y = Ax ⊕ b</code>）、动态 shape、非 XOR 模交错以及 ragged/sparse 等数据依赖布局（如 MoE 动态路由）。第三，架构尚缺乏精确的<strong>代价模型</strong>来决策多轮 warp shuffle 与回退共享内存之间的边界（<code>tl.gather</code> 随维度增大性能回落即为例证）。第四，评测未报告编译器后端整体 LOC 删减量、大张量高斯消元带来的编译耗时变化及各优化组件的独立消融表；此外附录 Lemma 9.4 证明中存在一处 <code>log₅ n</code> 排版笔误（应为 <code>log₂ n</code>）。</p>
   </div>
   <footer class="article-footer">
     <div><a href="patterns-behind-chaos-isca2026.html">← Patterns behind Chaos</a></div>
