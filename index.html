@@ -41,37 +41,37 @@ function toggleTheme() {
 <a class="card" data-kind="paper" href="p/2026-12-20/tpu-v1-isca2017.html">
   <div class="card-meta"><span class="badge">ISCA &#x27;17</span><span class="badge">Classic</span><span class="badge badge-fundamental">Fundamental</span></div>
   <div class="card-title">In-Datacenter Performance Analysis of a Tensor Processing Unit</div>
-  <p class="card-summary">Google 用 15 个月做出单线程确定性推理 ASIC（256×256 8-bit 脉动阵列 + 28 MiB 片上 SRAM），在 7 ms 尾延迟约束下相对 Haswell/K80 取得 15×–30× 加速与 30×–80× 能效比，确立现代 DSA 工业范式。</p>
+  <p class="card-summary">Google 围绕在线推理的尾延迟约束，用极简控制逻辑和大号脉动阵列造出了第一代 TPU，并用真实生产数据重写了 AI 加速器的评价方式。</p>
 </a>
 
 <a class="card" data-kind="paper" href="p/2026-12-20/tvm-osdi2018.html">
   <div class="card-meta"><span class="badge">OSDI &#x27;18</span><span class="badge">Classic</span><span class="badge badge-fundamental">Fundamental</span></div>
   <div class="card-title">TVM: An Automated End-to-End Optimizing Compiler for Deep Learning</div>
-  <p class="card-summary">将高层计算图重写、扩展自 Halide 的计算/调度解耦原语（含 Tensorization 与 DAE 虚拟线程延迟隐藏）以及基于排序目标的 XGBoost 代价模型打通，摆脱厂商手写算子库，跨 GPU/ARM/FPGA 端到端加速 1.2×–3.8×。</p>
+  <p class="card-summary">把图优化、计算/调度解耦和机器学习代价模型串成端到端栈，打破深度学习框架对厂商手写算子库的依赖，奠定了现代 ML 编译器的基本架构。</p>
 </a>
 
 <a class="card" data-kind="paper" href="p/2026-12-20/basilisk-osdi2025.html">
   <div class="card-meta"><span class="badge">OSDI &#x27;25</span><span class="badge">Best Paper</span><span class="badge badge-fundamental">Fundamental</span></div>
   <div class="card-title">Basilisk: Using Provenance Invariants to Automate Proofs of Undecidable Protocols</div>
-  <p class="card-summary">在不可判定逻辑（Dafny）下引入天然可归纳的 Provenance Invariants 与静态 Atomic Sharding 算法，把复杂分布式协议（含 Multi-Paxos）的手动跨节点不变量从数十条清零（0 条），生成耗时 &lt;2 秒。</p>
+  <p class="card-summary">换了一个视角看分布式协议验证：不再让人硬猜跨节点全局不变量，而是把状态溯源到历史动作，让复杂协议的手动不变量直接清零。</p>
 </a>
 
 <a class="card" data-kind="paper" href="p/2026-12-20/patterns-behind-chaos-isca2026.html">
   <div class="card-meta"><span class="badge">ISCA &#x27;26</span><span class="badge">Best Paper</span><span class="badge badge-fundamental">Fundamental</span></div>
   <div class="card-title">Patterns behind Chaos: Forecasting Data Movement for Efficient Large-Scale MoE LLM Inference</div>
-  <p class="card-summary">在 235B–1000B 四个前沿 MoE 模型上采集 &gt;70,000 条系统无关路由 trace，揭示 5 条时空规律与 6 条设计洞察；据此做轻量晶圆级 GPU 改动平均加速 6.63×，在 8×H100 集群上做 prefill 引导专家放置加速最高 1.25×。</p>
+  <p class="card-summary">剖开了千亿级 MoE 看似随机的专家路由背后隐藏的时空规律，并用晶圆级 GPU 微架构改动和现网 SGLang 专家放置验证了收益。</p>
 </a>
 
 <a class="card" data-kind="paper" href="p/2026-12-20/linear-layouts-asplos2026.html">
   <div class="card-meta"><span class="badge">ASPLOS &#x27;26</span><span class="badge">Best Paper HM</span><span class="badge badge-fundamental">Fundamental</span></div>
   <div class="card-title">Linear Layouts: Robust Code Generation of Efficient Tensor Computation Using F2</div>
-  <p class="card-summary">将 GPU 上全部常见张量布局与 XOR swizzling 统一建模为有限域 𝔽₂ 上的二进制线性矩阵，用矩阵乘/右逆/左除消除 O(N²) 转换爆炸并落地 Triton，广播测试通过率 60%→100%、warp-shuffle gather 最高加速 14.20×。</p>
+  <p class="card-summary">抓住 GPU 布局天然按位操作的本质，用 𝔽₂ 二进制线性矩阵统一 Triton 的全部张量布局与 swizzling，直接干掉了二次方转换爆炸和大量历史 bug。</p>
 </a>
 
 <a class="card" data-kind="paper" href="p/2026-12-20/maco-cgra-llm-arxiv2025.html">
   <div class="card-meta"><span class="badge">arXiv &#x27;25</span><span class="badge">Spatial · Agent</span><span class="badge badge-incremental">Incremental</span></div>
   <div class="card-title">MACO: A Multi-Agent LLM Framework for Automated CGRA Hardware/Software Co-Design</div>
-  <p class="card-summary">在 OpenCGRA + Synopsys DC 外层包裹 4 阶段 training-free 多智能体 LLM 闭环（衰减 ε-greedy + 错误修复库 + 置信度自适应裁判），提升小模型合法配置率并加速 DSE，但基线与消融存在明显短板。</p>
+  <p class="card-summary">在 OpenCGRA 外层套了一套多智能体 LLM 调参闭环来自动搜 CGRA 软硬件参数；修报错有实用价值，但基线与消融偏弱，适合当反面/对照样本看。</p>
 </a>
 
 <a class="card card-news" data-kind="news" href="n/2026-12-20.html">

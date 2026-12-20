@@ -1,87 +1,40 @@
-## 判断：Fundamental
+## 为什么做
 
-将视角从传统的“system-centric 局部平台打补丁”反转为“model-centric、system-agnostic 规律刻画”，在 200B–1000B 前沿 MoE 规模上建立了首个全景时空路由图谱并开源 >150 GB trace。两个 Case Study 属轻量验证，但核心 characterization 贡献跨越多代硬件平台（晶圆级 GPU、多机集群、CXL/SSD offloading、PIM），具备奠基价值。
+这两年 DeepSeek-V3、Qwen3、Kimi-K2 这些 200B–1000B 参数的大规模 MoE 模型成了主流，但它们在推理时暴露了一个非常致命的系统瓶颈：虽然每个 token 只激活几个专家，但在多卡分布式部署下，与专家相关的**数据搬运（All-to-All 通信加专家权重读取）吃掉了总延迟的六成到九成**，Attention 和 KV Cache 反倒成了配角。
 
-## 背景与动机
+更头疼的是，专家路由表面上看起来像一团“混沌”。单层几百个专家随机挑几个，组合数高达几十亿种：时间上你不知道下一步该预取谁，空间上各卡分到的请求又冷热不均、快的干等慢的。过去虽然有不少 MoE 剖析和优化文章，但要么只测一两个小模型（如 Mixtral 8×7B），要么死死绑定在某套特定硬件/offloading 系统上，很难判断究竟哪些规律是模型本身固有的、值得下一代架构专门押注。所以作者花了超过两千 GPU 小时，去剥离系统假设、回答一个非常根源的问题：**千亿级 MoE 的专家路由到底是不是纯随机？**
 
-- **数据搬运主宰前沿 MoE 延迟（Motivating Breakdown, Fig 2）**：DeepSeek-V3（4K 序列）在 SGLang 16×H20、72×H100 与 Default 256×H800 配置下，**MoE 相关数据搬运（All-to-All + MoE Weight）占总延迟的 60%–90%**，远超 Attention 与 KV Cache。
-- **“混沌”的规模压力**：DeepSeek-V3 专家数达 Mixtral 8×7B 的 **32×**、参数 **15×**，单层选 8/256 专家有 C(256, 8) ≈ 4.43×10⁹ 种组合——时间上难以预取缓存，空间上请求负载剧烈偏斜。
-- **研究空白**：以往剖析仅覆盖 1–2 个小模型或绑定单一系统；本文耗费 **>2,000 GPU 小时**采集 4 个前沿模型（DeepSeek-V3 671B、Llama4-Maverick 402B、Qwen3-235B、Kimi-K2 1000B），每模型 **>24,000 请求**。
+## 做了什么、怎么做
 
-## 问题定义
+这篇文章的主体其实是一次非常扎实的**“模型中心、系统无关”的大规模刻画（Characterization）**。他们在 DeepSeek-V3、Llama4-Maverick、Qwen3-235B 和 Kimi-K2 上各自采了超过两万四千条请求的完整路由 trace，最后连同超过 150 GB 的数据一起开源。结果发现路由根本没那么混沌，而是藏着非常清晰的时空结构：
 
-在系统无关前提下刻画两类动态数据搬运关系：**时间维度**（跨层 `N→N+1` 短复用、跨 token `t→t+1` 长复用、Prefill-Decode 一致性）与 **空间维度**（单专家偏斜与跨任务/跨语言差异、专家对共激活亲和性）。并落到两个验证目标：
-1. **目标 A（未来 Wafer-Scale Multi-Chiplet GPU）**：single-GPU-like 编程模型，本地 vs 远端 HBM 访问代价差 **15×**，优化 decode MoE 跨 die 调度与硬件托管本地 HBM 缓存。
-2. **目标 B（现有 8×H100 集群）**：补足 EPLB 需每 **3000+ steps** 才触发、导致初始 **~1000 decode tokens** 缺乏历史数据的冷启动空白。
+在**时间维度**上，相邻层之间、以及相邻 token 之间（尤其是模型高层）都有很强的条件复用性——前一层或前一个 token 激活了谁，下一跳的概率分布高度集中在少数热点专家上；而且 Prefill 阶段看到的专家热度和后面 Decode 阶段高度一致。在**空间维度**上，单专家激活频次极度偏斜，甚至有些专家对几乎总是成对共激活；一个很反直觉的发现是，英文和同题中文触发的热点专家重合度竟然极低，说明语言和任务本身会剧烈改变负载分布。
 
-## 核心方法与创新点
-
-### 5 个实证观察（Ob1–Ob5）与 6 条 Insights
-
-- **Ob1（跨层相关性）**：top 20% 下一层候选专家覆盖累积概率 mass：**50%**（DS-V3）、**65%**（Qwen3）、**77%**（Llama4）、**56%**（Kimi-K2）。
-- **Ob2（跨 token 相关性）**：高层（layer 17, 43）出现明显**对角亮线**（相邻 token 复用同专家）；top 20% 候选覆盖 **47%**（DS-V3）、**62%**（Qwen3）、**80%**（Llama4）、**53%**（Kimi-K2）。
-- **Ob3（Prefill-Decode 一致性）**：多数层 Spearman `|ρ| ≥ 0.7`；Qwen3 热点重合度 top-5 ≈ **60%**、top-10 ≈ **75%**、top-20 ≈ **90%**。
-- **Ob4（单专家偏斜与语言敏感）**：Llama4 layer 7 热点超均值 **16×**；英文 MMLU 与同题中文 MMLU-Pro 各有 5–6 个通用热点，但**仅 2 个重合**。
-- **Ob5（专家对共激活）**：部分专家对共激活频次达随机基准 **20–40×**，top 10% 专家对占总激活 **60%–80%**。
-
-据此提炼 **6 条 Insights**：① 用 Prefill trace 预测 Decode（冷启动与 PD 分离）；② 短复用距离（跨层）管快/小存储，长复用距离（跨 token）管大/慢存储；③ 感知物理放置的任务分配；④ 分散/复制热点专家；⑤ 分离高共激活专家对；⑥ 利用任务/语言元数据做 workload-aware 预迁移。
-
-### 预测 + 预取/放置流水线
+基于这些现象，作者提炼出了六条跨平台通用的设计原则——核心思想就是：**复用距离短的跨层关系去管快而小的存储，复用距离长的跨 token 关系去管大而慢的存储，用 Prefill 数据解决 Decode 冷启动，并在空间上分散热点、拆开常一起出现的专家对**。
 
 ```diagram
-  [Offline / Prefill Phase]
-   MoE Routing Traces -> Cross-Token Heatmap & Expert Freq f_{l,e}
-                                  |
-             +--------------------+--------------------+
-             v                                         v
-  [Wafer-Scale GPU (Per Kernel)]           [8×H100 Cluster (Pre-Decode)]
-   Global CP (A76-like)                     Alg.2 (Roofline Cost Model)
-    - Dist Table + 0.5MB Heatmap Cache       - Remap: greedy balance (E/G)
-    - Alg.1 Task Alloc (dis=1, blk=50)       - Dup: +R extra slots, min max L
-    - Top-n next-token pred -> cp_en                   |
-             |                                         v
-             v                             SGLang init_expert_location
-   Local CP (per die, A72-like) -> D2D     + DeepEP dynamic dispatch
-   Ctrl (ATU 4.25KB + PDU 128B):
-    - non-dup read: fetch + cache + set ATU
-    - dup read: ATU redirect to local HBM (0 D2D)
+  Prefill / 离线路由 Trace ──► 跨 token 预测热力图 & 专家频率
+                                    │
+         ┌──────────────────────────┴──────────────────────────┐
+         ▼                                                     ▼
+  未来晶圆级 GPU (轻量微架构)                       现有 8×H100 集群 (零硬件改动)
+  片上 Global/Local CP 接管调度与预测               用 Prefill 频率做 Remap/Dup 初始放置
+  + D2D 控制器加地址重定向/缓存表                   填补 EPLB 前 ~1000 token 冷启动空白
+  (避免 Host 经 PCIe 同步的高开销)                  (直接接入 SGLang + DeepEP)
 ```
 
-- **Case Study 1**：两级分层 Command Processor（Global CP + Local CP）接管任务分配与预测，避免 Host CPU 经 PCIe 同步的严重开销；D2D 控制器增设 **ATU**（本地缓存地址重定向）与 **PDU**（记录 `cp_en`/`is_local`）。
-- **Case Study 2**：基于 Roofline 代价模型的 **Remap** 与 **Dup**（每卡多留 `R=1` 槽位）贪心放置算法，直接接入 SGLang + DeepEP 零硬件改动落地。
+为了证明这些原则真的能用，文章做了两个很有代表性的轻量落地。第一个面向**未来的晶圆级多芯粒 GPU**（单芯片装得下千亿模型，但本地 HBM 和跨跳远端 HBM 速度差了十多倍）：它在片上加了一套极小的分层命令处理器（CP）和地址重定向/预测单元，直接把“把计算派给哪个邻近 die”和“预测下一 token 会复用哪个远端专家并顺路缓存在本地 HBM”在硬件里做了，绕开了主机 CPU 经 PCIe 调度的慢路径。第二个则完全接地气，面向**现有的 8×H100 集群**：因为开源框架里的周期性负载均衡（EPLB）要跑几千步才触发，短请求根本等不到，他们就直接拿 Prefill 阶段现成的统计去初始化 Decode 初期的专家放置（要么重排，要么每张卡多塞一个热点副本），无缝接进了 SGLang。
 
-## 与前人工作对比（定性）
+## 效果和对比
 
-| 类别 / 代表工作 | 优化视角 | 与本文的核心差异 |
-| :--- | :--- | :--- |
-| **Klotski / eMoE / Lexi** | 1–2 个小模型 + 绑定特定系统 | 本文跨 4 个 235B–1000B 前沿模型做系统无关双维量化 |
-| **MoE-Lightning / Fiddler / CoServe** | CPU-GPU offloading (system-centric) | 本文给出跨存储层级的通用复用距离映射原则 |
-| **Pre-gated MoE / Sida / LYNX** | 额外预测网络 / 动态剪枝 | 本文零模型改动、无损精度，直接利用固有路由统计 |
-| **EPLB / SmartMoE / Tutel** | 周期性集群负载均衡（3000+ steps） | 本文补足前 ~1000 decode token 冷启动空白 |
-| **WaferLLM / MoEntwine** | multi-GPU 模型 / 静态 EP | 本文面向 single-GPU-like 晶圆级模型，大 batch 胜出静态 EP |
+和以前绑死单个平台的卸载、剪枝或者额外预测网络不同，这套思路**零模型改动、无损精度**，完全吃模型天生的路由规律。
 
-## 定量实验结果与消融
+在晶圆级 GPU 仿真里，这套极轻量的改动（相对整片 25-die 晶圆的面积和功耗开销微乎其微）把 Decode 阶段的 MoE 吞吐平均拉高了 6 倍以上，甚至在大 batch 下也能显著跑赢静态专家并行。更有趣的是消融实验里揭示的因果：光靠预测缓存已经能把跨 die 跳数砍掉几倍、带来几倍提速；一旦加上感知放置的任务分配算法，跳数直接骤降了两个数量级，说明此时绝大部分通信其实已经靠“把活派到离数据近的 die 上”消化掉了。此外作者还测了如果不加片上控制器、硬靠主机 CPU 调度，在下一代更快的算力芯片上 PCIe 同步开销会直接吃掉多达一半的时间，这给未来晶圆级芯片提了个很扎实的醒。
 
-- **Case Study 1（Wafer-Scale GPU 仿真，误差 < 5% vs 8×H100 实测）**：
-  - 相对 Base 的 Decode MoE 吞吐平均加速 **6.63×**（Kimi-K2 **8.2×**、Llama4 **7.3×**、DS-V3 **7.0×**、Qwen3 **4.1×**）；Dojo 5×5 平均 **6.0×**，TSMC-SoW 8×3 平均 **7.5×**（8×3 Kimi-K2 BS=4096 峰值 **10.5×**）。
-  - BS=16,384 时相对静态 EP 仍加速 **1.44×**。
-  - **消融（Manhattan 跳数削减 & 吞吐）**：`Pred Only` 跳数 ↓**4.5×**（吞吐 **3.0×**）→ `Allo Only` ↓**142×**（**6.3×**）→ `Allo+Pred` ↓**>213×**（**6.63×**），表明跨 die 分配已消除绝大部分通信。
-  - **Host CPU 调度开销对比**：Dojo 下 **5.2%–14.2%**；Dojo-Enhanced（类 B300）下飙升至 **19.3%–51.6%**，凸显片上 Global CP 的必要性。
-  - **硬件开销（5 nm, Table II）**：相对 25-die 晶圆总面积与功耗均约 **~0.04%**（总功耗 **8.59 W**；正文总面积报 **6.13 mm²**，注：分项直接相加为 8.63 mm²，疑似表内 Local CP 录入与总计存在 2.5 mm² 不一致）。
-- **Case Study 2（8×H100 NVLink 真机, Qwen3-235B, 仅计 MoE 三层线性计算）**：
-  - 相对 Default 连续放置：`Remap` 平均 **+15.5%**（BS=4K 达 **1.25×**）、`Dup (R=1)` 平均 **+12.5%**（BS=4K 达 **1.22×**），距 Oracle Best 在 10% 以内，超 Oracle Worst **>2×**。
+在 8×H100 集群的 SGLang 真机实验里，利用 Prefill 做冷启动放置也能稳定给 MoE 线性计算提速一到两成，逼近事后上帝视角的 Oracle 上限。
 
-## 优缺点与 Taste 评判
+## 评价
 
-- **为什么是 ISCA 顶会标杆**：选题敏锐且方法论极正——200B–1000B MoE 成为主流后用系统无关数据回答领域真问题，慷慨开源 >150 GB trace 与双 AE，并以 0.04% 面积改动和 SGLang 真机实验形成优雅闭环；Dojo-Enhanced 下 Host CPU 开销高达 51.6% 的分析极具架构洞见。
-- **审稿级保留意见**：
-  - **Insights 落地不均**：Insight 2 的跨层 LLC 管理、Insight 5（专家对分离）、Insight 6（按语言动态切换）均未定量验证。
-  - **仿真假设与现实差距**：Python 仿真仅验证到双卡 P2P，未建模 25-die 真实网络拥塞、一致性协议与长上下文（>4K–1M）变化；Case Study 2 仅测 EP8 单机 Qwen3 且未计 Attention/All-to-All 端到端 TTFT/TPOT。
-  - **透明性与小瑕疵**：未直接汇报 predictor 命中率百分比；原文 Kimi-K2 专家数出现 256 vs 384 不一致，Table II 面积列求和（8.63 mm²）与总计（6.13 mm²）不符。
+我认为它配得上 **ISCA 2026 顶会标杆（Fundamental 级刻画）**的地位。体系结构里最怕为了发论文硬造一个复杂硬件，然后只在一个过时小模型上打补丁；这篇文章反其道而行，在千亿 MoE 刚成主流时用“剥离系统”的方式把领域底座摸清，慷慨开源 trace，再用“0.04% 开销的未来微架构 + 改几行代码的现网实验”一头一尾验证完，研究品味非常正。
 
-## 必备知识科普
-
-- **MoE 路由与 All-to-All**：Gating 为每个 token 动态挑选 Top-K 个专家；专家分散在多卡时需经 `All-to-All Dispatch` 发往目标卡，算完再 `Combine` 回传，偏斜负载会卡死慢卡。
-- **EP / TP / DP**：DP 复制模型跑不同请求；TP 切分单层矩阵高频 All-Reduce；EP 把不同专家放不同卡，是千亿 MoE 主流方案但极易负载不均。
-- **Prefill vs Decode 与 PD 分离**：Prefill 并行算完 prompt（compute-bound），Decode 逐 token 自回归生成（memory-bound），PD 分离将两者拆到独立集群池。
-- **Wafer-Scale Multi-Chiplet GPU**：把数十颗计算 die 与 HBM 封装在同一晶圆并靠高速 2D D2D mesh 互联，但本地 vs 跨跳远端 HBM 仍有 ~15× NUMA 差距。
+当然也有审稿级的保留意见。第一是它总结了六条原则，但实际上只认真验证了其中几条——比如跨层管理片上 LLC、拆开共激活专家对、以及按语言动态切换放置，都还停留在“建议未来这么做”。第二是晶圆级实验终究跑在自研事件驱动仿真器上，只校准了单卡和双卡点对点传输，没真正建模几十个 die 的网络拥塞、长上下文变化或复杂一致性；而真机 SGLang 实验只测了单机 Qwen3 的纯 MoE 计算耗时，没把 Attention、通信和 PD 跨机放进来算端到端总账。另外仔细核对正文表格也能发现两处小瑕疵（面积分项求和与总计略有出入、Kimi-K2 的专家数前后写法不一），阅读时保持审慎即可。

@@ -1,71 +1,38 @@
-## 判断：Incremental
+## 为什么做
 
-偏工程系统集成/工作流封装，而非理论或体系结构突破。全文既未提出新的 CGRA 微架构或互连拓扑，也未改进空间数据流编译/调度/映射算法（`modulo scheduling`、`MRRG` 路由、`II` 优化全部交给 OpenCGRA 黑盒）；实质是将经典 `ε-greedy` 启发式、人工整理的 `Syntax/Mapping Fix Library` 与 in-context 代理筛选封装在 EDA 工具链外层做参数 DSE。**选入本期作为空间数据流 + Agent 方向的真实样本，训练辨别“真编译突破 vs 工作流封装”的 taste。**
+CGRA 这类空间数据流加速器在能效和灵活性之间很有吸引力，但用起来特别费人：你得同时定硬件参数（阵列大小、功能单元种类、配置存储深度、互连拓扑）和软件编译参数（循环展开、向量化因子等）。这个联合设计空间又耦合又大，而且每试一套配置都要跑一遍编译映射和 EDA 综合，既慢又动不动就映射失败。
 
-## 背景与动机
+直接丢给一个单智能体 LLM 也不太管用：模型缺乏领域知识，吐出来的配置语法和映射错误满天飞；同一个 agent 又生成又纠错又优化容易陷进低效试错，而且太听信自己前面的历史报告、很容易锁死在局部最优里。这个痛点本身确实存在，但它其实更偏“EDA 自动化调参工程”，离“改进空间数据流编译器本身”还隔着一层。
 
-- 粗粒度可重构阵列（**spatial-temporal CGRA**）兼顾 ASIC 能效与灵活性，但软硬件联合设计空间庞大强耦合（tile size、FU、互连、config memory、loop unroll/vectorize），依赖专家手调且单次编译映射 + 综合评估昂贵、**映射成功率低**。
-- 直接套用单智能体 LLM 存在三大痛点：缺领域知识导致语法/映射失败频繁；单一 agent 处理长程任务易低效试错；过度依赖历史报告陷入局部最优。
+## 做了什么、怎么做
 
-## 问题定义
-
-给定目标 kernel 与优化目标（功耗优先 / 性能优先 / 能效最优），自动联合搜索硬件参数（`tile size`、`FU types`、`config memory`、`interconnect` 如 Mesh/KingMesh）与软件参数（`unroll`、`vectorize`、映射策略），迭代优化 PPA 并降低验证失败与 EDA 开销。*注：论文未给出正式数学目标函数、约束公式或设计空间总基数。*
-
-## 核心方法与创新点
+MACO 的做法很直白：**不动 OpenCGRA 内部编译器和 Synopsys DC 综合工具本身，而是在它们外面包了一套四阶段的多智能体工作流**，把“提方案 → 修报错 → 挑候选 → 拿真值反馈”拆开来做。
 
 ```diagram
-  [Stage 1: CGRA Co-designer]  (decaying eps-greedy: eps = 0.9 * 0.95^(i-1))
-     Explore (P_A, S_highVar)  vs  Exploit (P_B, S_highPerf)
-                                    |
-                                    v
-  [Stage 2: CGRA Fixer]  OpenCGRA validate -> Pass -> Stage 3
-     Fail -> Error Parser + Syntax Fix Lib / Mapping Fix Lib (up to k rounds)
-                                    |
-                                    v
-  [Stage 3: Multi-Judge Selection]
-     L1 Coarse Judge (LLM pre-screen)
-     L2 Fine Judge (conf_th=0.7, recalibrate every m=5 iters):
-       - conf < 0.7 or recal : OpenCGRA + Synopsys DC pick truth + update context
-       - conf >= 0.7         : LLM skips EDA call directly
-                                    |
-                                    v
-  [Stage 4: Eval & Feedback]  OpenCGRA + Synopsys DC (ASAP7 7nm) -> history -> Stage 1
+  Stage 1: 设计者 (衰减 ε-greedy 切换探索/利用提示词)
+      │
+      ▼
+  Stage 2: 修复者 (解析 OpenCGRA 报错 + 查人工语法/映射修复库)
+      │
+      ▼
+  Stage 3: 双层裁判 (粗筛 + 置信度够高就跳过 EDA 直接挑，每 5 轮用真值重校准)
+      │
+      ▼
+  Stage 4: 工具链评估 (OpenCGRA + Synopsys DC) ── 写回历史库闭环 ──► 回到 Stage 1
 ```
 
-实际工具链为 **OpenCGRA**（RTL/映射/仿真）+ **Synopsys Design Compiler**（综合功耗面积）+ **ASAP7 7nm**（正文未使用 Yosys/Verilator/CGRA-Flow）。三大工程机制：衰减 ε-greedy 探索切换、规则化双错误修复库（Syntax/Mapping）、带周期 `m=5` recalibration 的无训练 in-context 置信度自适应代理裁判（正文称“updates internal judgment model”，但 Table I 标 `Training-Free`，实为 Prompt 记忆积累）。
+第一阶段用经典的衰减 ε-greedy 策略在“鼓励发散的多样化历史”和“聚焦高分方案的利用历史”两套 prompt 之间切换，避免一开始就钻牛角尖。第二阶段接住 OpenCGRA 的报错日志，匹配提前人工写好的两份提示库——语法修复库管字段和类型错误，映射修复库管缺功能单元或存储不够等典型瓶颈——引导模型反复修正直到配置合法。第三阶段想省掉最耗时的 EDA 综合调用，先让大模型初筛，再引入一个“带记忆反思”的裁判：刚开始置信度低时照样跑真工具并把结果放回上下文里校准，等它自信度达标后就直接让 LLM 拍板跳过综合（每 5 轮强制拉回真工具重新校准防跑偏）。虽然表里写着 training-free，本质上并不是更新权重，而是靠上下文记忆积累经验。最后第四阶段把真值结果写回历史库进入下一轮。
 
-## 与前人工作对比（定性）
+## 效果和对比
 
-| 方法 | 类别 | HW/SW 协同 | Multi-Agent | 实验对比状态 |
-| :--- | :--- | :--- | :--- | :--- |
-| **ASAP (ICS'22)** | 模拟退火 CGRA 综合 | ✓ | × | 已对比（自家工作） |
-| **Single-Agent LLM** | 仿 AutoChip 单智能体 | ✓ | × | 已对比（Qwen-Plus） |
-| **DSAGEN / CGRA-ME / TransMap / LeMoE** | 传统 DSE / RL / BO | 部分 | × | **均未实验对比** |
-| **MAGE / VerilogCoder** | 多智能体 RTL 生成 | × | ✓ | **均未实验对比** |
-| **MACO (arXiv'25)** | 多智能体 CGRA 参数 DSE | ✓ | ✓ | 主角 |
+作者在 8 个很小的单循环核（FIR、FFT、SpMV、GEMM 等）和 `3×3`、`4×4` 阵列上测试了几个模型，其中**最有说服力的数字是错误修复模块**：解析器加修复库把 14B 小模型的首次合法配置率从五成多直接拉到了接近百分之百，确实大幅降低了入门调通工具链的摩擦。
 
-## 定量实验结果与消融
+在 PPA 和运行时间上，论文汇报相对于最佳基线能把功耗/面积压下来两成多，或者在性能优先模式下换来约两成的加速；运行时间上，50 轮迭代平均比作者自家 2022 年的模拟退火工具 ASAP 快了约 5 倍，自适应裁判单独也能把工具链耗时砍到原来的六成。
 
-- **Benchmarks & 模型**：8 个小核（`fir/fft/latnrm/spmv/conv/relu/mvt/gemm`，但各子图静默省略 3–5 个核）；测试 `deepseek-r1-distill-qwen-14b`、`deepseek-r1-distill-llama-70b`、`qwen-plus`。
-- **CGRA Fixer Pass@1（Table II, 50 suites）**：14B 模型 `56.1% → 98.9%`（**+42.7pp**）；70B `77.5% → 98.5%`（+21.0pp）；`qwen-plus` `87.3% → 100.0%`（+12.8pp）。均值 **+25.5%**。
-- **相对 PPA（Fig 9, 20 iters, vs “best-performing baseline”，未指明哪一个）**：功耗优先模式功耗 **−25.9%**、面积 **−27.9%**、性能 **−7.1%**；性能优先模式性能 **+20.0%**、功耗 **+3.2%**、面积 **+9.3%**。**全文无任何绝对 mW / mm² / 频率 / II / 利用率数字。**
-- **运行时间（Fig 10(a), 50 iters, 仅 5 核）**：ASAP 平均 **20.36 h** → MACO **3.99 h**（**5.1×**）。
-- **消融**：`fft` 单核关探索（ε=0）性能降至 `0.28×`；自适应裁判将平均耗时降至 Tool-only 的 **0.60×**（但**未汇报**裁判预测准确率/排序相关性/最终 PPA 损失）；**缺失** `Single-Agent + ε-greedy + Fix Lib` 的解耦消融。
+## 评价
 
-## 优缺点与 Taste 评判
+这篇选进来特意作为一篇 **Incremental** 的对照样本，帮大家练一练“怎么分辨真研究突破还是外层套壳”。老实说，它离顶会水准还有相当距离。
 
-- **可取之处**：`Error Parser + Fix Library` 对降低小模型调通 CGRA 工具链的摩擦确实有效（14B +42.7pp）；带周期重校准的代理筛选切中了 EDA 综合慢的痛点。
-- **尖锐红旗（为何离顶会标准尚有距离）**：
-  1. **消融混杂 / Wrapper 风险**：未给 Single-Agent 配上相同 Fix Library 和 ε-greedy，无法证明多智能体拆分本身贡献了收益。
-  2. **强基线全面缺席**：**Bayesian Optimization、GA、RL、同预算 Random Search** 均未对照，只打自家 2022 年 SA（ASAP）。
-  3. **迭代数错配与“神秘 3× 加速”**：PPA 用 20 iters，耗时用 50 iters；自适应裁判本身只带来 `0.60×`（1.67× 加速），但总耗时却比 ASAP 快 **5.1×**——多出来的 ~3× 来源未解释。
-  4. **可扩展性存疑**：仅测 `3×3`/`4×4` 阵列和极小单循环核，50 轮仍需 **2.7–4.89 h**，离真实 LLM 算子与大阵列差距巨大。
-  5. **可复现性弱**：摘要声称 open-source 但**正文无 GitHub 链接**；无 Prompt 原文、无 Token/API 费用、无随机种子与方差、Fig 11 布局布线无任何 post-P&R 签核指标。
-  6. **对空间数据流编译研究的启发**：它属于 EDA 参数调优自动化；真正做空间数据流编译（agent-based）应切入 **IR 变换、映射启发式、MRRG 路由策略、片上数据流编排或可解释 cost model**，而非仅在外层包调参 prompt。
+核心问题有三个。第一是**归因混杂**：作者并没有给单智能体基线配上同样的 ε-greedy 调度和人工修复库，所以我们根本没法确认收益究竟来自“拆成多智能体”这个故事，还是仅仅来自那两份人工整理的修错提示。第二是**强基线集体缺席**：做参数搜索不和贝叶斯优化、遗传算法、强化学习、甚至同预算随机搜索比，只挑了自家几年前的模拟退火和简陋单智能体，说服力太弱。第三是**实验透明度与逻辑漏洞偏多**：主实验 PPA 比的是 20 轮迭代，耗时比的却是 50 轮；更奇怪的是自适应裁判自己只省了不到一半时间，整体却比 ASAP 快了 5 倍，多出来的约 3 倍加速从哪来正文只字未提。而且全文没有任何绝对功耗/面积/频率数字，也没有汇报最关键的裁判预测准确率、Token 花费和方差，摘要说开源但正文连仓库链接都没放。
 
-## 必备知识科普
-
-- **CGRA / Spatial Dataflow**：把计算图空间展开到 2D PE 阵列上，数据经片上互连直传；spatial-temporal CGRA 另配小型 Config Memory 支持按周期切换配置以时分复用。
-- **DFG / Modulo Scheduling / Initiation Interval (II)**：循环核编译为数据流图后做软件流水，相邻迭代以固定步长 **II** 重叠启动；II 越小吞吐越高，下界受资源（`ResMII`）和环路依赖（`RecMII`）约束。
-- **MRRG（Modulo Routing Resource Graph）**：将硬件 PE/FU/寄存器/连线沿时间片 `0..II−1` 展开的有向图，编译映射本质是将 DFG 无冲突嵌入 MRRG。
-- **HW/SW Co-design & PPA**：联合调整阵列硬件与循环变换以权衡 **Power / Performance / Area** 的 Pareto 前沿。
+再加上它测试的全是极小的阵列和单循环核，跑 50 轮仍然要好几个小时，离真实 LLM 大算子远得很。对空间数据流编译研究来说，这篇文章最大的启发其实是反面的：**把编译器当黑盒在外面套 prompt 调参数，天花板很低；真正有分量的 agent-based 编译工作，应该扎进 IR 变换、映射启发式、路由策略或可解释代价模型里面去。**

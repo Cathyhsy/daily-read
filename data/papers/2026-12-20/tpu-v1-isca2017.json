@@ -14,5 +14,5 @@
   "source_url": "https://arxiv.org/abs/1704.04760",
   "local_pdf": "papers/2026-12-20/01_tpu_v1_isca2017.pdf",
   "read_scope": "Full text (17p, Sec 1–10)",
-  "one_liner": "Google 用 15 个月做出单线程确定性推理 ASIC（256×256 8-bit 脉动阵列 + 28 MiB 片上 SRAM），在 7 ms 尾延迟约束下相对 Haswell/K80 取得 15×–30× 加速与 30×–80× 能效比，确立现代 DSA 工业范式。"
+  "one_liner": "Google 围绕在线推理的尾延迟约束，用极简控制逻辑和大号脉动阵列造出了第一代 TPU，并用真实生产数据重写了 AI 加速器的评价方式。"
 }

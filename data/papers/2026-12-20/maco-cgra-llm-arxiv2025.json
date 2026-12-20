@@ -14,5 +14,5 @@
   "source_url": "https://arxiv.org/abs/2509.13557",
   "local_pdf": "papers/2026-12-20/06_maco_cgra_llm_arxiv2025.pdf",
   "read_scope": "Full text (8p, Sec I–V)",
-  "one_liner": "在 OpenCGRA + Synopsys DC 外层包裹 4 阶段 training-free 多智能体 LLM 闭环（衰减 ε-greedy + 错误修复库 + 置信度自适应裁判），提升小模型合法配置率并加速 DSE，但基线与消融存在明显短板。"
+  "one_liner": "在 OpenCGRA 外层套了一套多智能体 LLM 调参闭环来自动搜 CGRA 软硬件参数；修报错有实用价值，但基线与消融偏弱，适合当反面/对照样本看。"
 }

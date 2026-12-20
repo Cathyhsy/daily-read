@@ -14,5 +14,5 @@
   "source_url": "https://arxiv.org/abs/2510.05497",
   "local_pdf": "papers/2026-12-20/04_patterns_behind_chaos_isca2026.pdf",
   "read_scope": "Full text (17p, Sec I–IX + AE Appendix)",
-  "one_liner": "在 235B–1000B 四个前沿 MoE 模型上采集 >70,000 条系统无关路由 trace，揭示 5 条时空规律与 6 条设计洞察；据此做轻量晶圆级 GPU 改动平均加速 6.63×，在 8×H100 集群上做 prefill 引导专家放置加速最高 1.25×。"
+  "one_liner": "剖开了千亿级 MoE 看似随机的专家路由背后隐藏的时空规律，并用晶圆级 GPU 微架构改动和现网 SGLang 专家放置验证了收益。"
 }

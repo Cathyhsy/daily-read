@@ -1,91 +1,45 @@
-## 判断：Fundamental
+## 为什么做
 
-TVM 首次系统性确立了“图级 IR 优化 + 张量表达式/调度解耦（可扩展硬件原语 + 显式延迟隐藏）+ 学习型代价模型自动化搜索”的端到端 ML 编译器范式，打破了 DL 框架对封闭手工厂商算子库的依赖，直接奠定了 AutoTVM、Ansor、MLIR/Triton 等后续生态的问题边界。
+深度学习模型需要跑到五花八门的硬件上：云端 GPU、手机里的 ARM CPU 和移动 GPU，还有越来越花哨的专用加速器。这些硬件的存储层次（隐式缓存还是软件管 Buffer）和计算指令（标量、向量还是张量块）差别极大。但当时的主流框架（TensorFlow、MXNet、PyTorch 等）只管高层的计算图，真正干活的底层算子全部外包给 cuDNN、cuBLAS 这类封闭的手工算子库。
 
-> **术语版本核实**（防与后续演进混淆）：OSDI '18 原文中尚未出现 `AutoTVM`、`TreeGRU`、`Relay/NNVM` 命名，论文中定制 FPGA 原型名为 **VDLA**（后演化为 VTA），ML 代价模型对比的是 **XGBoost** 与 **TreeRNN**，且 **未评测服务器端 x86 CPU / MKL**。
+这种模式很快撞上了死胡同，而且这个痛点是真痛、非解决不可的。一方面，高层图优化最喜欢把几个算子融合成一个以省内存读写，但一融合就会冒出厂商库里没有的新算子；新模型也不断发明库里没优化好的结构（比如深度可分离卷积、非常规卷积核、超低比特运算）。框架只好要么放弃融合、要么退回慢实现，靠人力去排列组合维护“算子 × 布局 × 精度 × 硬件”根本不可持续。另一方面，新型加速器把隐藏访存延迟、调度张量指令这些原本由硬件干的脏活甩给了软件，而合法的代码变换方案动辄几十亿种，人手写代价模型太容易偏、换个硬件就得推倒重来，纯黑盒实测调优又慢得受不了。
 
-## 背景与动机
+## 做了什么、怎么做
 
-- **硬件异构化加剧**：DL 部署横跨服务器 GPU、嵌入式 CPU/GPU 与 TPU 类专用加速器；存储管理从隐式缓存（CPU）→ 混合（GPU）→ 显式片上 Buffer（ASIC），计算原语从标量 → 向量 → 张量急剧分化。
-- **厂商算子库鸿沟（Vendor-Library Gap）**：TF/MXNet/PyTorch 的计算图 IR 过于高层，只能委派给 cuDNN/cuBLAS 等黑盒库。面临三大矛盾：
-  1. **图融合与新算子的组合爆炸**：融合后出现库外新算子（如非常规 `4×4 conv`、depthwise conv、1/2-bit 运算），框架只能在“放弃优化”和“退回慢实现”间二选一。
-  2. **加速器原语与显式控制卸载**：新芯片的多维可变 tensor 指令与 DAE（解耦访存-执行）精简控制把隐藏延迟的同步复杂度全甩给了编译器。
-  3. **数十亿级调度搜索空间**：黑盒调优实测极慢；手工解析代价模型偏差大且每换一款硬件就要重写。
-
-## 问题定义
-
-给定来自 TF/MXNet/PyTorch/Keras/CNTK/CoreML/ONNX 的高层计算图，**不依赖外部手工算子库**，联合图级与算子级优化，生成面向服务器 GPU（CUDA）、嵌入式 CPU（LLVM IR）、移动 GPU（OpenCL/Metal）与定制 DAE 加速器（VDLA/FPGA）的可部署模块（`graph + lib + params`）。
-
-## 核心方法与创新点
+TVM 的核心贡献，是在高层深度学习框架和底层硬件代码之间，搭起了一套完整的**端到端自动化编译栈**：从图级优化一直打通到算子级生成，中间不再依赖封闭厂商库。
 
 ```diagram
-  [DL Frameworks: TF / MXNet / PyTorch / ONNX / CoreML]
-                           |
-                           v
-             +---------------------------+
-             | Computational Graph IR    |  (Sec 3: 4-category fusion,
-             | layout xform / fold / mem |   injective/reduction/
-             +-------------+-------------+   complex-out-fusable/opaque)
-                           |
-                           v
-             +---------------------------+
-             | Tensor Expr + Schedules   |  (Sec 4: Halide separation +
-             | memory scope, tensorize,  |   special mem scope,
-             | virtual threads (DAE)     |   decl_tensor_intrin, DAE sync)
-             +-------------+-------------+
-                           |
-                           v
-             +---------------------------+
-             | ML-Based Schedule Search  |  (Sec 5: XGBoost rank obj,
-             | template + parallel SA    |<-- RPC Distributed Device Pool
-             +-------------+-------------+
-                           |
-          +----------------+----------------+
-          v                v                v
-      [VDLA FPGA]      [LLVM IR]    [CUDA/OpenCL/Metal]
+高层框架计算图 (TF / MXNet / PyTorch / ONNX)
+        |
+        v
+   图级优化 (算子融合、布局变换、常量折叠、静态内存规划)
+        |
+        v
+   算子级 IR (计算与调度解耦 + 共享内存 / Tensorize / 虚拟线程)
+        |
+        v
+   ML 代价模型自动搜索 (XGBoost 预测相对快慢 + 并行模拟退火 <-- RPC 真机测)
+        |
+        v
+   多后端代码生成 (CUDA / OpenCL / LLVM / FPGA 加速器 VDLA)
 ```
 
-1. **图级四分类算子融合规则（Sec 3）**：静态 shape 下做算子融合、常量折叠、静态内存规划与数据布局变换（如适配 `4×4` 矩阵块）。将算子分为 `injective`、`reduction`、`complex-out-fusable`（如 `conv2d`）、`opaque` 四类，系统性推导融合边界。
-2. **三大新硬件调度原语（Sec 4，扩展自 Halide）**：
-   - **Special Memory Scope & 协作共享内存**：突破传统 fork-join shared-nothing 模型，显式支持 GPU `shared` 及加速器片上 `inp_buffer`/`acc_buffer`，自动插入同步 barrier。
-   - **可扩展 Tensorization**：用同一张量表达式语言通过 `decl_tensor_intrin` 声明硬件微内核语义与 lowering 规则（`compute`/`reset`/`update`），与调度彻底解耦。
-   - **Virtual Threads 显式延迟隐藏**：面向无动态调度器的 DAE 加速器，用户编写逻辑虚拟线程，编译器自动分析 RAW/WAR 依赖、插入 `push_dep_to`/`pop_dep_from` 同步 token 并交错 lower 为单指令流。
-3. **排序目标 ML 代价模型 + RPC 设备池（Sec 5）**：
-   - 搜索只需知道候选配置“谁比谁快”，故采用 **rank objective** 而非绝对耗时回归。
-   - 默认 **XGBoost**（循环访存/复用比 + loop annotation 特征），预测质量与免特征工程的 **TreeRNN** 相近，但速度快 **2×**、单次预测仅 **0.67 ms**（比实测快数千倍）。配合并行模拟退火与分布式 RPC 设备池完成异构板卡真机测量。
-4. **VDLA 加速器后端（Sec 6.4）**：Load/Compute/Store 解耦命令队列 + 显式同步队列的最小 TPU-like FPGA 原型，仅用 **~2k LoC Python** 完成接入。
+在最上层的**计算图**上，TVM 把算子按数据依赖特性分成四类（逐元素映射、归约、输出可融合的复杂算子如卷积、以及不可融合的黑盒），据此制定了一套通用的融合规则，同时顺手完成常量折叠、静态内存规划和数据布局转换，让高层优化不再担心“融合完库里找不到 kernel”。
 
-## 与前人工作对比（定性）
+中间的**算子层**借鉴了 Halide“计算与调度解耦”的思想——写算子时只声明数学公式，怎么切块、重排循环、绑线程、放哪层缓存则全部交给独立的调度原语。为了适配 GPU 和专用加速器，TVM 关键地补上了三块拼图：第一是显式内存作用域与协作共享内存，让线程组能一起把数据搬进共享片上存储并自动插同步；第二是**可扩展的张量化（Tensorization）**，允许用户用同一套张量语言描述硬件微内核指令的语义，把“硬件长什么样”从编译器核心里解耦出去；第三是面向精简控制加速器的**虚拟线程（Virtual Threads）**——开发者按类似多线程的数据并行方式写调度，编译器自动分析读写依赖、插入同步信号，最后交错压平成一条硬件指令流，把访存和计算重叠起来。
 
-| 系统 / 方法 | 层级 | 计算/调度解耦 | 代价模型 / 搜索 | 跨硬件与新算子 |
-| :--- | :--- | :--- | :--- | :--- |
-| **TF / XLA** | 图 DSL + 直接 lowering | 无可扩展通用调度原语 | 无 ML 自动算子搜索 | 后端有限，新硬件工程量大 |
-| **Halide** | 单算子 / 图像处理 | 首次提出解耦（缺加速器原语） | 预定义解析模型（偏差高） | 主打 CPU/GPU 图像 |
-| **cuDNN / cuBLAS / TFLite / ACL** | 封闭单算子库 | 手写黑盒 | 人工调优 | 组合爆炸，库外算子缺失 |
-| **Tensor Comprehensions** | 算子级（CUDA） | Polyhedral 生成 | 黑盒遗传算法（2000 trials/op） | 仅 CUDA，无图优化 |
-| **TVM（本文）** | **端到端（图 + 算子）** | **Halide + 3 大硬件新原语** | **XGBoost 排序 + 并行 SA + RPC** | **GPU / ARM / Mali / FPGA** |
+最底层的难点在于，有了这些原语后搜索空间会大到几十亿种。TVM 没有让人手写硬件性能公式，而是训练了一个**基于排序目标的机器学习代价模型**。直觉很巧妙：搜索时根本不需要精准预测一个配置跑几毫秒，只要知道候选 A 大概比 B 快就够了。它默认用 XGBoost 提取循环访存特征来做排序预测（对比过直接吃 AST 的 TreeRNN，效果差不多但 XGBoost 快得多），单次预测不到一毫秒，再配合并行模拟退火在预测表面上找好方案，抽样通过自带的 RPC 设备池发到真机（甚至树莓派、FPGA 板子）上实测并不断更新模型。
 
-## 定量实验结果与消融
+## 效果和对比
 
-- **总体跨后端端到端加速**：相对依赖手写厂商库的基线框架实现 **1.2×–3.8×**。
-- **服务器 GPU（NVIDIA Titan X, vs MXNet v1.1 / TF v1.7 + cuDNN v7）**：端到端 **1.6×–3.8×**，其中 **DQN 达 3.8×**（含非常规 `4×4 conv2d, stride=2`，cuDNN 未充分优化）；ResNet-18 多数卷积层超过 cuDNN。
-- **嵌入式 CPU（ARM Cortex A53 四核 1.2 GHz）**：全部评测模型与算子均优于 TFLite；1/2-bit bit-serial tensorization micro-kernel 带来最高 **1.5×** 加速，且优于单线程 Caffe2。
-- **嵌入式 GPU（ARM Mali-T860MP4）**：相对 ARM Compute Library v18.03 端到端加速 **1.2×–1.6×**（FP32/FP16）。
-- **FPGA 加速器（VDLA, Artix-7, 16×16 @ 200 MHz, 102.4 GOPS）**：卷积层相对 Cortex A9 加速 **40×**；开启 virtual threads 后峰值利用率从 **70% 提升至 88%**。但因首层及 residual/激活仍在 CPU 上执行，整网受 Amdahl's Law 拖累。
-- **核心模块消融**：图级算子融合在 Titan X 上最高 **1.2×–2×**；XGBoost 代价模型单次预测 **0.67 ms**，在 `0–800` trials 冷启动曲线上显著快于黑盒 GA 与随机搜索。
+相比以前几条路，TVM 的位置很清晰：XLA 这类图编译器缺灵活的算子级搜索空间；Halide 有解耦但缺图融合、加速器原语和自学习代价模型；Tensor Comprehensions 走多面体路线用黑盒遗传算法硬搜，只管 CUDA 单算子。TVM 把它们原本割裂的长板拼成了一条完整的链条。
 
-## 优缺点与 Taste 评判
+从实测来看，它最亮的战果不是在常规经典算子上硬刚 cuDNN 碾压多少，而是在**全栈通用性与“非主流算子”上真正拉开了差距**：在服务器 GPU 上，端到端比依赖厂商库的框架快了一截，其中包含非常规 4×4 卷积的 DQN 提速尤其明显；在移动 ARM CPU 和 Mali GPU 上，同样全面超过手工优化的 TFLite 和 ARM Compute Library，连 1/2-bit 这种冷门超低比特运算也能靠张量化轻松提速。最有说服力的验证是一个自研的极简 FPGA 加速器原型 VDLA（后来演化成 VTA）——TVM 只用了大约两千行 Python 就接完了整个后端，开启虚拟线程延迟隐藏后峰值利用率从七成拉到了接近九成，卷积相对板载 ARM 加速了几十倍（虽然整网还是被留在 CPU 上跑的首层和激活拖了后腿，正好示范了阿姆达尔定律）。
 
-- **为什么塑形了整个领域**：① 抽象切点极其精准，在高层图与底层 LLVM/CUDA 间立住了“张量表达式 + 调度 + 原语”这一黄金层；② 用 `rank objective` + `0.67 ms` 学习型模型替代人肉代价模型，开启了 ML-for-compilers 十年浪潮；③ 从云端 GPU 到 ~2k LoC 接入自研 FPGA 的全栈闭环极具说服力。
-- **真实弱点与历史局限**：
-  - **强静态 shape 假设**：难以处理动态 shape 与动态控制流（催生了后来的 Relay/Relax）。
-  - **依赖手工 Schedule Template**：搜索空间质量高度依赖模板工程师的领域知识（后来催生了无模板的 Ansor）。
-  - **缺少端到端壁钟调优总时间**：未披露整网搜索耗费多少分钟/小时，也未做定量跨 workload 迁移消融。
-  - **评估不对称**：无服务器端 x86 CPU（Xeon/MKL）实验；嵌入式端缺 LSTM/DCGAN 基线；多张主图未列精确柱值表。
+*顺手提一个小提醒*：这篇 OSDI '18 原文其实是整个 TVM 生态的早期奠基版本，当时还没有后来大家熟知的 `AutoTVM`、`TreeGRU`、`Relay/NNVM` 这些名字，定制加速器也叫 VDLA 而不是 VTA，阅读时别把后续论文的能力提前记到这篇头上。
 
-## 必备知识科普
+## 评价
 
-- **Compute / Schedule Separation**：`Compute` 只写数学定义（算什么），`Schedule` 单独写循环分块、重排、绑线程、向量化与缓冲（怎么算），保证功能等价下派生出庞大搜索空间。
-- **Tensorization**：将一维 SIMD 向量化推广到多维可变形状的张量微内核/指令（如 `8×8`/`16×16` matmul 或 bit-serial 核），通过“声明语义 + lowering 规则”避免编译器硬编码芯片指令。
-- **DAE 与 Virtual Threads**：精简加速器（如 TPU/VDLA）没有 GPU 的海量 warp 切换来掩盖访存延迟，必须由软件在指令流里显式插入 RAW/WAR 依赖 token；Virtual Threads 让人按多线程心智写 schedule，由编译器展平为带同步 token 的单指令流。
-- **Rank-Based Cost Model**：搜索只需排序“A 是否比 B 快”，对噪声更鲁棒的排序损失（rank objective）远比绝对时间回归契合自动调优；TreeRNN 是沿 AST 树自底向上编码的神经网络（后续演化出 TreeGRU）。
+毫无疑问是 **Fundamental** 的工作。它选对了一个黄金抽象切点——既不像纯图编译器那样碰不到硬件局部性，也不像传统多面体那样僵硬难接新指令。更重要的是，它用极其朴素的“排序代价模型 + 并行退火”证明了 ML 可以真正接管编译优化搜索，直接掀起了后面近十年的自动调优和 ML 编译器浪潮（AutoTVM、Ansor、MetaSchedule 等都站在它的肩膀上）。
+
+用今天的眼光看，它的历史局限也同样直白。首先它非常依赖**固定输入 shape**，对后来流行的动态 shape 和复杂控制流基本无能为力；其次它号称全自动，但实践中好用的搜索空间往往还是要工程师手写调度模板注入先验（这直接催生了后来主打无模板自动搜索的 Ansor）。此外论文虽然展示了搜索收敛曲线，却没有坦白整网端到端调优到底要花几小时壁钟时间，也没有测服务器端 x86 CPU。不过作为开山之作，它把问题定义清楚、把跨云边端的闭环跑通并真正开源落地，品味和影响力都是一流的。
