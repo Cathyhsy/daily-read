@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-21",
+  "order": 5,
+  "slug": "flashinfer-mlsys2025",
+  "short_title": "FlashInfer",
+  "title": "FlashInfer: Efficient and Customizable Attention Engine for LLM Inference Serving",
+  "authors": "Zihao Ye, Lequn Chen, Ruihang Lai, Wuwei Lin, Yineng Zhang, Stephanie Wang, Tianqi Chen, Baris Kasikci, Vinod Grover, Arvind Krishnamurthy, Luis Ceze (UW, NVIDIA, Perplexity, CMU)",
+  "venue": "MLSys '25",
+  "bucket": "Best Paper",
+  "nature": "Incremental",
+  "tags": ["Systems", "LLM Serving", "GPU Kernels"],
+  "paper_id": "arXiv:2501.01005",
+  "pdf_url": "https://arxiv.org/pdf/2501.01005",
+  "source_url": "https://arxiv.org/abs/2501.01005",
+  "local_pdf": "papers/2026-12-21/05_flashinfer_mlsys2025.pdf",
+  "read_scope": "Full text (21p, Sec 1–8 + App A–G)",
+  "one_liner": "用可组合块稀疏格式（BSR）、JIT 仿函数模板与兼容 CUDAGraph 的确定性负载均衡调度，将异构 KV Cache 推理引擎统一为一个工业级注意力后端。"
+}

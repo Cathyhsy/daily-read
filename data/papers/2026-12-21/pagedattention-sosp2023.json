@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-21",
+  "order": 2,
+  "slug": "pagedattention-sosp2023",
+  "short_title": "PagedAttention",
+  "title": "Efficient Memory Management for Large Language Model Serving with PagedAttention",
+  "authors": "Woosuk Kwon, Zhuohan Li, Siyuan Zhuang, Ying Sheng, Lianmin Zheng, Cody Hao Yu, Joseph E. Gonzalez, Hao Zhang, Ion Stoica (UC Berkeley, Stanford, UCSD)",
+  "venue": "SOSP '23",
+  "bucket": "Classic",
+  "nature": "Fundamental",
+  "tags": ["Systems", "LLM Serving", "Memory"],
+  "paper_id": "arXiv:2309.06180",
+  "pdf_url": "https://arxiv.org/pdf/2309.06180",
+  "source_url": "https://arxiv.org/abs/2309.06180",
+  "local_pdf": "papers/2026-12-21/02_pagedattention_sosp2023.pdf",
+  "read_scope": "Full text (16p, Sec 1–10)",
+  "one_liner": "把操作系统的虚拟内存与分页写时复制机制搬进 Attention KV Cache 管理，将显存浪费从六七成压到 3.7%，在零精度损失下把 LLM 服务吞吐拉高 2–4 倍。"
+}

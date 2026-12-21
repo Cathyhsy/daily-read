@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-21",
+  "order": 3,
+  "slug": "cerberus-isca2026",
+  "short_title": "Cerberus",
+  "title": "Cerberus: Cross-Layer ECC Co-Design for Robust and Efficient Memory Protection",
+  "authors": "Junhwan Kim, Seunghyun Kim, Yesin Ryu, Saeid Gorgin, Jungrae Kim (SKKU & Univ. of Hertfordshire)",
+  "venue": "ISCA '26",
+  "bucket": "Best Paper",
+  "nature": "Fundamental",
+  "tags": ["Architecture", "Memory", "ECC"],
+  "paper_id": "arXiv:2605.02220",
+  "pdf_url": "https://arxiv.org/pdf/2605.02220",
+  "source_url": "https://arxiv.org/abs/2605.02220",
+  "local_pdf": "papers/2026-12-21/03_cerberus_isca2026.pdf",
+  "read_scope": "Full text (15p, Sec I–VII)",
+  "one_liner": "用一套 Encode-Once, Decode-Many 跨层编码矩阵打通片上、链路与系统三层 ECC，在降低 33.3% HBM 冗余的同时根治跨层误纠放大与保护盲区。"
+}

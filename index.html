@@ -36,6 +36,53 @@ function toggleTheme() {
 <main>
   
 <section class="day-group">
+  <h2 class="day-label">2026-12-21</h2>
+  <div class="card-list">
+<a class="card" data-kind="paper" href="p/2026-12-21/halide-pldi2013.html">
+  <div class="card-meta"><span class="badge">PLDI &#x27;13</span><span class="badge">Classic</span><span class="badge badge-fundamental">Fundamental</span></div>
+  <div class="card-title">Halide: A Language and Compiler for Optimizing Parallelism, Locality, and Recomputation in Image Processing Pipelines</div>
+  <p class="card-summary">将图像处理流水线的“算什么（Algorithm）”与“何时何地算（Schedule）”彻底解耦，并用区间分析与随机搜索自动找到比专家手写 C/SIMD/CUDA 快数倍的执行策略。</p>
+</a>
+
+<a class="card" data-kind="paper" href="p/2026-12-21/pagedattention-sosp2023.html">
+  <div class="card-meta"><span class="badge">SOSP &#x27;23</span><span class="badge">Classic</span><span class="badge badge-fundamental">Fundamental</span></div>
+  <div class="card-title">Efficient Memory Management for Large Language Model Serving with PagedAttention</div>
+  <p class="card-summary">把操作系统的虚拟内存与分页写时复制机制搬进 Attention KV Cache 管理，将显存浪费从六七成压到 3.7%，在零精度损失下把 LLM 服务吞吐拉高 2–4 倍。</p>
+</a>
+
+<a class="card" data-kind="paper" href="p/2026-12-21/cerberus-isca2026.html">
+  <div class="card-meta"><span class="badge">ISCA &#x27;26</span><span class="badge">Best Paper</span><span class="badge badge-fundamental">Fundamental</span></div>
+  <div class="card-title">Cerberus: Cross-Layer ECC Co-Design for Robust and Efficient Memory Protection</div>
+  <p class="card-summary">用一套 Encode-Once, Decode-Many 跨层编码矩阵打通片上、链路与系统三层 ECC，在降低 33.3% HBM 冗余的同时根治跨层误纠放大与保护盲区。</p>
+</a>
+
+<a class="card" data-kind="paper" href="p/2026-12-21/prism-pldi2026.html">
+  <div class="card-meta"><span class="badge">PLDI &#x27;26</span><span class="badge">Distinguished Paper</span><span class="badge badge-fundamental">Fundamental</span></div>
+  <div class="card-title">Modular GPU Programming with Typed Perspectives</div>
+  <p class="card-summary">把 GPU 线程收敛粒度、对齐约束与空间数据视角直接写进类型系统，让 wgmma/TMA 等底层集体原语在零运行时代价下恢复模块化组合能力。</p>
+</a>
+
+<a class="card" data-kind="paper" href="p/2026-12-21/flashinfer-mlsys2025.html">
+  <div class="card-meta"><span class="badge">MLSys &#x27;25</span><span class="badge">Best Paper</span><span class="badge badge-incremental">Incremental</span></div>
+  <div class="card-title">FlashInfer: Efficient and Customizable Attention Engine for LLM Inference Serving</div>
+  <p class="card-summary">用可组合块稀疏格式（BSR）、JIT 仿函数模板与兼容 CUDAGraph 的确定性负载均衡调度，将异构 KV Cache 推理引擎统一为一个工业级注意力后端。</p>
+</a>
+
+<a class="card" data-kind="paper" href="p/2026-12-21/ave-arxiv2026.html">
+  <div class="card-meta"><span class="badge">arXiv / SOSP &#x27;26</span><span class="badge">Frontier</span><span class="badge badge-fundamental">Fundamental</span></div>
+  <div class="card-title">Ave: Guiding Agentic GPU Optimization Using Data-Flow Invariants</div>
+  <p class="card-summary">把编译期数据流不变量与 Z3 反例证人变成 LLM 优化 GPU 算子的零开销过程奖励护栏，在 MI300X 与 H200 上将端到端生成算子推到厂商库 89%–100% 吞吐。</p>
+</a>
+
+<a class="card card-news" data-kind="news" href="n/2026-12-21.html">
+  <div class="card-meta"><span class="badge badge-news">News</span><span class="badge">4 items</span></div>
+  <div class="card-title">2026-12-21 领域动态</div>
+  <p class="card-summary">OpenAI × Etched 模型零先验自动生成定制芯片 Kernel 逼近 97% Roofline；Physical Intelligence 发布动作原生基座模型 π₁；NVIDIA GTC 华盛顿推出轨道算力架构；Neel Nanda 辞任加盟 METR 并引发前沿 AI 安全诉讼潮。</p>
+</a>
+</div>
+</section>
+
+<section class="day-group">
   <h2 class="day-label">2026-12-20</h2>
   <div class="card-list">
 <a class="card" data-kind="paper" href="p/2026-12-20/tpu-v1-isca2017.html">

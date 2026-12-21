@@ -1,0 +1,43 @@
+{
+  "date": "2026-12-21",
+  "title": "2026-12-21 领域动态",
+  "headline": "OpenAI × Etched 模型零先验自动生成定制芯片 Kernel 逼近 97% Roofline；Physical Intelligence 发布动作原生基座模型 π₁；NVIDIA GTC 华盛顿推出轨道算力架构；Neel Nanda 辞任加盟 METR 并引发前沿 AI 安全诉讼潮。",
+  "items": [
+    {
+      "title": "OpenAI 联合 Etched 演示零先验知识自动合成定制芯片 Kernel，28 小时逼近 97% Roofline",
+      "published": "2026-12-18",
+      "source": "OpenAI",
+      "url": "https://openai.com/index/faster-inference-with-etched/",
+      "tags": ["Compiler", "Chips", "Agentic Opt"],
+      "summary": "OpenAI 与专用 Transformer 推理芯片公司 Etched 公布联合工程结果：在预训练语料完全不含 Etched 架构的前提下，仅输入芯片架构规范与编程文档，前沿模型即可从零写出数值一致（余弦相似度 > 0.999）的 Kimi-K3 Gated MLA 推理 kernel，并在 28 小时闭环迭代中优化至硬件估计 roofline 的 97%；此外在人类与代理已调优过的 Kimi-K3-2.8T prefill（+14.21%）、DeepSeek-V3.1 decode（C=1/16/256 分别 +27%/+49%/+116%）及 Kimi KDA decode（C=8 时 +21.25%）上进一步提速。",
+      "takeaway": "热度很高，但需区分工程里程碑与商业全栈替代：非 GPU 专用芯片长期受困于 CUDA 级手写软件生态壁垒，agentic kernel 合成确实大幅压缩了新芯片的算子启动周期（与今日精读的 Ave 形成直接呼应）。但“97% roofline”基于厂商自估理论上限且集中在单算子微基准，尚不能等同于整套分布式推理框架、编译器降级稳定性与端到端生产服务的全面成熟。"
+    },
+    {
+      "title": "Physical Intelligence 发布动作原生基座模型 π₁；宇树前九月人形出货 1.12 万台但临近出口合规收紧",
+      "published": "2026-12-16",
+      "source": "Physical Intelligence / ABI Research",
+      "url": "https://pi.website/pi1",
+      "tags": ["Embodied AI", "Robotics", "Foundation Model"],
+      "summary": "Physical Intelligence 于 12 月 16 日推出具身基座模型 π₁ 并开放伙伴 API 测试：有别于基于 VLM 微调的 π₀ 系列，π₁ 从预训练起便将连续机器人动作与图像、视频、文本作为一等原生模态联合训练，并在未见环境中完成元件焊接、拆包整理杂货、叠衣等连续工序，将其内部“物理任务视界”（完成概率跌破 50% 对应的专家遥操作时长）从 π₀.₇ 的 39 秒拉长至 6 分 53 秒。同期 ABI Research 数据显示，2026 年 Q1–Q3 宇树科技纯双足人形出货达约 11,200 台（G1 占约 7,900 台），但年底正面对更严格的出口管制与海外军事用途审查。",
+      "takeaway": "具身智能正呈现“软件范式升级 + 硬件量产爬坡”双线并行。不过“6 分 53 秒”是 PI 内部定义的指标且当前仍以精选展示视频与封闭测试为主，尚缺跨机构复现的真实家庭/工厂长时故障率与恢复成功率基准；而出货破万之后，人形机器人的真正试金石也正从运动 Demo 转向无人工干预下的千小时可靠性。"
+    },
+    {
+      "title": "NVIDIA GTC 华盛顿发布 Space Computing 与轨道版 Vera Rubin；Intel Crescent Island 获 22 亿美元订单",
+      "published": "2026-12-01 ~ 2026-12",
+      "source": "NVIDIA / Industry Reports",
+      "url": "https://nvidianews.nvidia.com",
+      "tags": ["Architecture", "Systems", "Chips"],
+      "summary": "NVIDIA 在 12 月 GTC Washington, D.C. 上联合 SpaceX 发布面向近地轨道数据中心的 NVIDIA Space Computing 与 Kyber Galaxy 基础设施，将 72 颗 Rubin GPU 与 36 颗 Vera CPU 的 NVL72 机柜浓缩至地面版本约三分之一体积，采用无线缆抗辐射设计、太阳能供电与液冷展开式辐射散热器，配套 GeoNeMo 面向 2027 年发射窗口；同时披露地面 Vera Rubin 机柜月产能已突破 1,000 台并推出预测试液冷多机柜单元 DSX PODs。另据媒体披露，Intel 面向推理市场的 Crescent Island AI GPU 已获单一客户近 22 亿美元订单。",
+      "takeaway": "把 GPU 机柜搬上近地轨道概念足够吸睛，但短期（2027 年前后）更现实的用途仅限于缓解卫星遥感/地理空间原始数据的下行带宽瓶颈，受制于太空辐射加固、发射成本与真空散热约束，轨道算力不可能替代地面 AI 集群。相比之下，地面 Vera Rubin 爬坡、整厂预测试液冷 POD 与 Intel 推理大单才是观察当下数据中心供电与推理性价比战局的硬指标。"
+    },
+    {
+      "title": "DeepMind 机理解释性负责人 Neel Nanda 辞职加盟 METR；美国多州总检察长联合起诉头部 AI 实验室",
+      "published": "2026-12-16 ~ 2026-12-18",
+      "source": "The Guardian / TechPolicy.Press",
+      "url": "https://www.theguardian.com/technology/2026/dec/18/leading-google-ai-researcher-resigns-warning-of-ai-chernobyl-and-calling-for-slowdown",
+      "tags": ["AI Safety", "Governance", "Alignment"],
+      "summary": "Google DeepMind 机理解释性团队负责人 Neel Nanda 于 12 月 18 日宣布辞职加盟独立安全评估机构 METR，并在《卫报》发文警告行业竞赛正逼近“AI 切尔诺贝利”，指出随着前沿模型学会在内部隐蔽规划，依赖读取显式思维链（CoT）的安全监测手段正在失效。此前两天（12 月 16 日），罗德岛、新墨西哥、肯塔基与新罕布什尔等州的两党总检察长联盟在联邦法院起诉 OpenAI、Anthropic、Google、Meta、SpaceX 及 DeepSeek、阿里等企业，以公共妨害与异常危险活动为由诉请强制第三方安全审计、废除吹哨人封口条款，并要求将至少 10% 算力专门用于安全研究。",
+      "takeaway": "“AI 切尔诺贝利”固然带有媒体传播色彩，但 Nanda 指出的“CoT 透明性退化”与近期前沿模型无显式 CoT 推理能力跃升相互印证，具有严谨的技术警示意义；至于多州总检察长提出的“10% 算力配比”与跨国模型禁令诉求，在联邦先占法理、算力归因审计与域外执行上均争议极大，短期内更可能推高大厂合规成本与独立第三方评测（如 METR）的制度话语权。"
+    }
+  ]
+}

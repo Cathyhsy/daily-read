@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-21",
+  "order": 6,
+  "slug": "ave-arxiv2026",
+  "short_title": "Ave",
+  "title": "Ave: Guiding Agentic GPU Optimization Using Data-Flow Invariants",
+  "authors": "Haohui Mai, Xiaoyan Guo, Xiangyun Ding, Daifeng Li, Qiuchu Yu, Chenzhun Guo, Cong Wang, Jiacheng Zhao, Christos Kozyrakis, Binhang Yuan (HKUST, UCAS, Tsinghua, Stanford, UCR, CausalFlow)",
+  "venue": "arXiv / SOSP '26",
+  "bucket": "Frontier",
+  "nature": "Fundamental",
+  "tags": ["Compiler", "Agentic Opt", "GPU"],
+  "paper_id": "arXiv:2604.18616",
+  "pdf_url": "https://arxiv.org/pdf/2604.18616",
+  "source_url": "https://arxiv.org/abs/2604.18616",
+  "local_pdf": "papers/2026-12-21/06_ave_arxiv2026.pdf",
+  "read_scope": "Full text (15p, Sec 1–11)",
+  "one_liner": "把编译期数据流不变量与 Z3 反例证人变成 LLM 优化 GPU 算子的零开销过程奖励护栏，在 MI300X 与 H200 上将端到端生成算子推到厂商库 89%–100% 吞吐。"
+}

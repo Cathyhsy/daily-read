@@ -40,5 +40,47 @@
     "title": "MACO: A Multi-Agent LLM Framework for Automated CGRA Hardware/Software Co-Design",
     "venue": "arXiv '25",
     "id": "arXiv:2509.13557"
+  },
+  {
+    "date": "2026-12-21",
+    "slug": "halide-pldi2013",
+    "title": "Halide: A Language and Compiler for Optimizing Parallelism, Locality, and Recomputation in Image Processing Pipelines",
+    "venue": "PLDI '13",
+    "id": "PLDI13-halide"
+  },
+  {
+    "date": "2026-12-21",
+    "slug": "pagedattention-sosp2023",
+    "title": "Efficient Memory Management for Large Language Model Serving with PagedAttention",
+    "venue": "SOSP '23",
+    "id": "arXiv:2309.06180"
+  },
+  {
+    "date": "2026-12-21",
+    "slug": "cerberus-isca2026",
+    "title": "Cerberus: Cross-Layer ECC Co-Design for Robust and Efficient Memory Protection",
+    "venue": "ISCA '26",
+    "id": "arXiv:2605.02220"
+  },
+  {
+    "date": "2026-12-21",
+    "slug": "prism-pldi2026",
+    "title": "Modular GPU Programming with Typed Perspectives",
+    "venue": "PLDI '26",
+    "id": "arXiv:2511.11939"
+  },
+  {
+    "date": "2026-12-21",
+    "slug": "flashinfer-mlsys2025",
+    "title": "FlashInfer: Efficient and Customizable Attention Engine for LLM Inference Serving",
+    "venue": "MLSys '25",
+    "id": "arXiv:2501.01005"
+  },
+  {
+    "date": "2026-12-21",
+    "slug": "ave-arxiv2026",
+    "title": "Ave: Guiding Agentic GPU Optimization Using Data-Flow Invariants",
+    "venue": "arXiv / SOSP '26",
+    "id": "arXiv:2604.18616"
   }
 ]

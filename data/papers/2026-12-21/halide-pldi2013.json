@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-21",
+  "order": 1,
+  "slug": "halide-pldi2013",
+  "short_title": "Halide",
+  "title": "Halide: A Language and Compiler for Optimizing Parallelism, Locality, and Recomputation in Image Processing Pipelines",
+  "authors": "Jonathan Ragan-Kelley, Connelly Barnes, Andrew Adams, Sylvain Paris, Frédo Durand, Saman Amarasinghe (MIT CSAIL & Adobe)",
+  "venue": "PLDI '13",
+  "bucket": "Classic",
+  "nature": "Fundamental",
+  "tags": ["Compiler", "DSL", "Scheduling"],
+  "paper_id": "PLDI13-halide",
+  "pdf_url": "https://people.csail.mit.edu/jrk/halide-pldi13.pdf",
+  "source_url": "https://halide-lang.org",
+  "local_pdf": "papers/2026-12-21/01_halide_pldi2013.pdf",
+  "read_scope": "Full text (12p, Sec 1–7)",
+  "one_liner": "将图像处理流水线的“算什么（Algorithm）”与“何时何地算（Schedule）”彻底解耦，并用区间分析与随机搜索自动找到比专家手写 C/SIMD/CUDA 快数倍的执行策略。"
+}

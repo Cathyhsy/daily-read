@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-21",
+  "order": 4,
+  "slug": "prism-pldi2026",
+  "short_title": "Prism",
+  "title": "Modular GPU Programming with Typed Perspectives",
+  "authors": "Manya Bansal, Daniel Sainati, Joseph W. Cutler, Saman Amarasinghe, Jonathan Ragan-Kelley (MIT & UPenn)",
+  "venue": "PLDI '26",
+  "bucket": "Distinguished Paper",
+  "nature": "Fundamental",
+  "tags": ["Compiler", "GPU", "Type System"],
+  "paper_id": "arXiv:2511.11939",
+  "pdf_url": "https://arxiv.org/pdf/2511.11939",
+  "source_url": "https://arxiv.org/abs/2511.11939",
+  "local_pdf": "papers/2026-12-21/04_prism_pldi2026.pdf",
+  "read_scope": "Full text (48p, Sec 1–9 + App A–B)",
+  "one_liner": "把 GPU 线程收敛粒度、对齐约束与空间数据视角直接写进类型系统，让 wgmma/TMA 等底层集体原语在零运行时代价下恢复模块化组合能力。"
+}
