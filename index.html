@@ -36,6 +36,53 @@ function toggleTheme() {
 <main>
   
 <section class="day-group">
+  <h2 class="day-label">2026-12-22</h2>
+  <div class="card-list">
+<a class="card" data-kind="paper" href="p/2026-12-22/mlir-cgo2021.html">
+  <div class="card-meta"><span class="badge">arXiv / CGO &#x27;21</span><span class="badge">Classic</span><span class="badge badge-fundamental">Fundamental</span></div>
+  <div class="card-title">MLIR: A Compiler Infrastructure for the End of Moore&#x27;s Law</div>
+  <p class="card-summary">用极简核心原语与可扩展方言把“多级渐进降级”做成通用编译器基础设施，终结了异构计算时代各栈重复造 IR 轮子的工程碎片化。</p>
+</a>
+
+<a class="card" data-kind="paper" href="p/2026-12-22/alpa-osdi2022.html">
+  <div class="card-meta"><span class="badge">OSDI &#x27;22</span><span class="badge">Best Paper</span><span class="badge badge-fundamental">Fundamental</span></div>
+  <div class="card-title">Alpa: Automating Inter- and Intra-Operator Parallelism for Distributed Deep Learning</div>
+  <p class="card-summary">把分布式训练重新抽象为正交的算子内与算子间两级并行，用 DP 套 ILP 联合自动切分算图与设备网格，在异构模型和 MoE 上全面追平乃至反超手工 3D 并行。</p>
+</a>
+
+<a class="card" data-kind="paper" href="p/2026-12-22/sambanova-sn40l-isca2024.html">
+  <div class="card-meta"><span class="badge">ISCA &#x27;24</span><span class="badge">Architecture</span><span class="badge badge-fundamental">Fundamental</span></div>
+  <div class="card-title">SambaNova SN40L: Scaling the AI Memory Wall with Dataflow and Composition of Experts</div>
+  <p class="card-summary">用 1,040 对可重构计算/存储单元的空间流式数据流与片上 SRAM + HBM + 1.5 TiB DDR 三级存储，绕开 GPU 内存墙并在单节点承载 150+ 专家的万亿级 CoE 系统。</p>
+</a>
+
+<a class="card" data-kind="paper" href="p/2026-12-22/mirage-osdi2025.html">
+  <div class="card-meta"><span class="badge">OSDI &#x27;25</span><span class="badge">Compiler</span><span class="badge badge-fundamental">Fundamental</span></div>
+  <div class="card-title">Mirage: A Multi-Level Superoptimizer for Tensor Programs</div>
+  <p class="card-summary">用跨越 Kernel/Block/Thread 三层的 μGraph 统一表征把代数变换、调度切分与定制算子发现拧成同一个搜索空间，再用抽象表达式剪枝与双有限域随机等价检验自动搜出 SOTA GPU 融合算子。</p>
+</a>
+
+<a class="card" data-kind="paper" href="p/2026-12-22/distserve-osdi2024.html">
+  <div class="card-meta"><span class="badge">OSDI &#x27;24</span><span class="badge">Systems</span><span class="badge badge-fundamental">Fundamental</span></div>
+  <div class="card-title">DistServe: Disaggregating Prefill and Decoding for Goodput-optimized Large Language Model Serving</div>
+  <p class="card-summary">把受计算瓶颈的 Prefill 与受带宽瓶颈的 Decoding 彻底解耦部署，分别独立优化并行度与副本比，在双 SLO 约束下把单位 GPU 有效吞吐推高数倍。</p>
+</a>
+
+<a class="card" data-kind="paper" href="p/2026-12-22/kernelseek-arxiv2026.html">
+  <div class="card-meta"><span class="badge">arXiv &#x27;26</span><span class="badge">Frontier · Agent</span><span class="badge badge-fundamental">Fundamental</span></div>
+  <div class="card-title">Ask, Don&#x27;t Equip: Question-Driven Coding Agents for Deep Kernel Optimization</div>
+  <p class="card-summary">论证堆砌 Profiler 解析器与文档反而让优化智能体停滞在 0.50× FA3，改用极简验证护栏与“跨系统层级提问”把无第三方依赖的单文件 CUDA 注意力算子推至 1.16× FA3 与 1.46× FA4。</p>
+</a>
+
+<a class="card card-news" data-kind="news" href="n/2026-12-22.html">
+  <div class="card-meta"><span class="badge badge-news">News</span><span class="badge">4 items</span></div>
+  <div class="card-title">2026-12-22 领域动态</div>
+  <p class="card-summary">OpenAI 推出 Voyager 计划与 GPT-Ada 并紧急关停“目标漂移”试验模型 EIM1；Anthropic 维持原价发布 Claude Opus/Sonnet 5.6；Google Cloud 开源代码图谱 MCP 工具 SpannerCG；微软与 Meta 将混合 PQC 迁移提前至 2027 年底。</p>
+</a>
+</div>
+</section>
+
+<section class="day-group">
   <h2 class="day-label">2026-12-21</h2>
   <div class="card-list">
 <a class="card" data-kind="paper" href="p/2026-12-21/halide-pldi2013.html">

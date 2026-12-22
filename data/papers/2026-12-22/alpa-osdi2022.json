@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-22",
+  "order": 2,
+  "slug": "alpa-osdi2022",
+  "short_title": "Alpa",
+  "title": "Alpa: Automating Inter- and Intra-Operator Parallelism for Distributed Deep Learning",
+  "authors": "Lianmin Zheng, Zhuohan Li, Hao Zhang, Yonghao Zhuang, Zhifeng Chen, Yanping Huang, Yida Wang, Yuanzhong Xu, Danyang Zhuo, Eric P. Xing, Joseph E. Gonzalez, Ion Stoica (UC Berkeley, Google, AWS, SJTU, CMU, Duke)",
+  "venue": "OSDI '22",
+  "bucket": "Best Paper",
+  "nature": "Fundamental",
+  "tags": ["Systems", "Distributed ML", "Compiler"],
+  "paper_id": "arXiv:2201.12023",
+  "pdf_url": "https://arxiv.org/pdf/2201.12023",
+  "source_url": "https://arxiv.org/abs/2201.12023",
+  "local_pdf": "papers/2026-12-22/02_alpa_osdi2022.pdf",
+  "read_scope": "Full text (19p, Sec 1–11 + App A–C)",
+  "one_liner": "把分布式训练重新抽象为正交的算子内与算子间两级并行，用 DP 套 ILP 联合自动切分算图与设备网格，在异构模型和 MoE 上全面追平乃至反超手工 3D 并行。"
+}

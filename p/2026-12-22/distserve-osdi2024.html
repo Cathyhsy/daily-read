@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DistServe — daily-paper-read</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+(function () {
+  var saved = localStorage.getItem('dpr-theme');
+  if (saved === 'light' || saved === 'dark') {
+    document.documentElement.setAttribute('data-theme', saved);
+  }
+})();
+function toggleTheme() {
+  var cur = document.documentElement.getAttribute('data-theme');
+  var isDark = cur ? cur === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+  var next = isDark ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  localStorage.setItem('dpr-theme', next);
+}
+</script>
+</head>
+<body>
+  <div class="wrap wrap-article">
+    
+<header class="topbar">
+  <a class="site-title" href="../../index.html">daily-paper-read</a>
+  <nav class="nav-right">
+    <span>2026-12-22</span>
+    <button class="theme-btn" onclick="toggleTheme()" aria-label="Theme">◐</button>
+  </nav>
+</header>
+<article>
+  <div class="article-header">
+    <div class="card-meta"><span class="badge">OSDI &#x27;24</span><span class="badge">Systems</span><span class="badge badge-fundamental">Fundamental</span><span class="badge">Systems</span><span class="badge">LLM Serving</span><span class="badge">Scheduling</span></div>
+    <h1 class="article-title">DistServe: Disaggregating Prefill and Decoding for Goodput-optimized Large Language Model Serving</h1>
+    <p class="article-sub">Yinmin Zhong, Shengyu Liu, Junda Chen, Jianbo Hu, Yibo Zhu, Xuanzhe Liu, Xin Jin, Hao Zhang (PKU, StepFun, UCSD) · Full text (18p, Sec 1–9 + App A–C)</p>
+    <div class="article-links"><a href="https://arxiv.org/pdf/2401.09670" target="_blank" rel="noopener">PDF</a><a href="https://arxiv.org/abs/2401.09670" target="_blank" rel="noopener">Source</a><span class="article-local">papers/2026-12-22/05_distserve_osdi2024.pdf</span></div>
+  </div>
+  <div class="tldr-box"><strong>一句话：</strong>把受计算瓶颈的 Prefill 与受带宽瓶颈的 Decoding 彻底解耦部署，分别独立优化并行度与副本比，在双 SLO 约束下把单位 GPU 有效吞吐推高数倍。</div>
+  <div class="article-body">
+    <h2>解决了什么问题</h2>
+<p>本文针对大语言模型在线推理服务在双延迟服务等级目标（TTFT 与 TPOT）约束下因“预填充（Prefill）与解码（Decoding）同卡共置”导致严重互相干扰与资源配置耦合的问题，提出了分离式推理系统 DistServe。其核心贡献包括三点：第一，系统诊断出共置推理中两阶段在计算/访存特性、批处理效应与并行策略上的根本冲突，提出将 Prefill 与 Decoding 物理拆分为独立实例池；第二，结合两阶段解析延迟模型与高精度离散事件模拟器，设计了适配高带宽（InfiniBand）与低带宽（仅节点内 NVLink）两种集群拓扑的自动并行切分与物理放置搜索算法，为两阶段分别匹配最优的张量/流水线并行度与副本比例；第三，基于 Ray、Continuous Batching、FlashAttention 与 PagedAttention 构建了端到端原型，在保证高 SLO 达成率的前提下将单位 GPU 有效吞吐（Goodput）推升数倍。</p>
+<h2>为什么会发现这样的问题</h2>
+<p>在线 LLM 推理不同于离线批处理，每个用户请求同时受限于两个时间指标：首字延迟 <strong>TTFT</strong>（由 Prefill 决定）与每输出 token 平均间隔 <strong>TPOT</strong>（由 Decoding 决定）。现有主流系统（如 Orca 与 vLLM）默认将两个阶段调度在同一组 GPU 的同一迭代批次中，认为这样能顺便摊薄计算与显存占用，但实测暴露了两大致命缺陷：</p>
+<p>首先，<strong>严重的跨阶段干扰</strong>。Prefill 一次性并行处理整段输入提示词，当提示词长度达到阈值（如 13B 模型在 A100 上约 512 tokens）即完全进入计算受限区；Decoding 每步仅前向 1 个 token 却需把全量权重与 KV cache 从 HBM 搬入片上存储，高度受限于显存带宽。一旦在连续批处理中将哪怕一个 1024-token 的 Prefill 混入正在解码的批次，整批耗时瞬间从 15–25 ms 飙升至 100 ms 以上，所有同批解码请求的 TPOT 随之剧烈恶化；反之，被排队解码抢占也会拉高 Prefill 尾延迟。即便是后来试图折中缓解的 Chunked Prefill（Sarathi、DeepSpeed-MII），依然存在两难：切块太小会使 Prefill 失去算力饱和而拖慢 TTFT，切块太大又挤占解码插槽；更本质的是，将一条长提示词切成 N 块会在后续每块重复从 HBM 读取前序所有块的 KV cache，使 KV cache 的 HBM 读取总量从非切块的 O(N) 恶化为 O(N²)。其次，<strong>资源与并行度强耦合</strong>。共置迫使 Prefill 与 Decoding 共用同一套设备数与并行策略（例如 vLLM 仅支持 TP 不支持 PP），为了满足两项指标中更严苛的一个，集群不得不整体超配。同期诸如 Splitwise、TetriInfer 等虽也提出分离思路，但并未围绕双 SLO 的集群单位 GPU 有效吞吐展开带宽感知的并行与放置联合优化。</p>
+<h2>问题的具体定义</h2>
+<p>输入包括目标 LLM 架构与 FP16 权重大小、集群拓扑参数（每实例最大节点数 N、每节点 GPU 数 M、单卡显存容量 C 以及跨节点网络带宽级别）、从历史轨迹拟合的工作负载到达率 R 与输入/输出长度分布，以及业务侧的 TTFT SLO、TPOT SLO 与达成率目标（实验设定 90% 与 99%）。</p>
+<p>输出为面向 Prefill 与 Decoding 的分离式部署方案：各自独立的并行配置 <code>(PP, TP)</code>（记为 <code>inter_op</code> 与 <code>intra_op</code>）、实例副本数（高带宽下独立配置 n 个 Prefill 与 m 个 Decoding；低带宽下配置 n 组结对流水线实例）、物理节点放置约束，以及在线批处理阈值（Prefill token 预算 L_m 与 Decoding 最大批大小）。目标是在满足指定 SLO 达成率的前提下，最大化整个集群的<strong>单卡有效吞吐（Per-GPU Goodput，单位 req/s/GPU）</strong>；同时在评估中进一步考察相同吞吐下可收紧的 SLO 倍率与 KV cache 传输延迟占比。</p>
+<h2>采用了什么方法</h2>
+<p>DistServe 通过“阶段解耦—独立建模—拓扑感知搜索—异步拉取运行”四步重构了推理服务架构：</p>
+<div class="diagram"><pre>  [Client Requests] --&gt; [Central Controller (OpenAI REST / FCFS)]
+                              |                         |
+        (选最短队列 Prefill 实例)                       |
+                              v                         |
+  +---------------------------------------+             |
+  | Prefill Pool (各自最优 TP_p / PP_p)   |             |
+  |  - 短 Prompt 合批至 ~L_m; 长 Prompt 独享|             |
+  |  - 生成 KV Cache 后暂存显存作为缓冲   |             |
+  +---------------------------------------+             |
+                  |  (Stage-Matched Pull:               |
+                  |   跨节点 NCCL / 同节点 Async CudaMemcpy)
+                  v                                     |
+  +---------------------------------------+             |
+  | Decoding Pool (各自最优 TP_d / PP_d)  |&lt;------------+
+  |  - 高批大小 Continuous Batching       |  (按最小负载调度)
+  +---------------------------------------+</pre></div>
+<p><strong>分离后的并行策略分化规律</strong>：作者基于 M/D/1 排队论与 GPU 算术强度剖析了分离后两阶段截然不同的并行偏好。Prefill 阶段在低请求率且 TTFT 极紧时应优先选择 <strong>TP</strong>（直接以加速比 K 缩减单请求执行时间 D/K），而在高到达率排队主导时，多实例复制或 <strong>PP</strong> 能线性扩展服务能力、快速压低排队延迟（规避 TP 跨卡通信损耗）。Decoding 阶段在中小批大小下主要靠多实例复制提升总吞吐、靠合批把 HBM 权重搬运摊薄到更多请求上；当批大小增至 128 等级且 TPOT 极紧时，增大 <strong>TP</strong> 可进一步压低单步延迟，而 <strong>PP</strong> 则在低通信开销下线性叠加单实例容量。</p>
+<p><strong>带宽感知的放置与搜索算法</strong>：由于未像部分系统那样强行要求跨节点超高速 RDMA，DistServe 显式区分了两种集群环境，并借助自研解析延迟模型（为每个模型/GPU/TP 组合拟合 5 个硬件常数）配合误差低于 2% 的离散事件模拟器执行枚举与二分查找：在高节点亲和度集群（拥有高速 InfiniBand，KV 传输耗时可忽略）采用 <strong>Algorithm 1（<code>DistServe-High</code>）</strong>，在 O(NM²) 空间内完全独立搜索 Prefill 与 Decoding 的最优 <code>(PP, TP)</code>，随后按单实例最大 goodput 比例独立复制 n、m 份；在低节点亲和度集群（如实验环境仅 25 Gbps 跨节点带宽，但单节点内 8×A100 拥有 600 GB/s NVLink，且类似 OPT-175B 350 GB 模型无法把一套完整 P+D 塞进单节点 640 GB 显存）采用 <strong>Algorithm 2（<code>DistServe-Low</code>）</strong>，强制 Prefill 与 Decoding 采用相同的流水线阶段数 PP，并将每一对相同阶段的 P/D 切片共置于同一物理节点内，从而将动辄数十 Gbps 的 KV cache 传输完全锁死在同节点 NVLink 内部。</p>
+<p><strong>运行时拉取缓冲与批处理协同</strong>：执行引擎约含 6.5K 行 Python 调度前端与 8.1K 行 C++/CUDA 核心（支持 FlashAttention 与 PagedAttention）。Prefill 实例在按关键饱和长度 L_m 合并短请求（从而自然消除了变长提示词导致的 PP 气泡）并完成计算后，把 KV cache 暂留在自身显存中；由负载最轻的 Decoding 实例异步<strong>拉取</strong>所需 KV cache（同节点通过异步 <code>CudaMemcpy</code> 与计算重叠，跨节点通过 NCCL）。这一基于拉取的反向背压机制天然把 Prefill 显存当作吸收突发流量的缓冲区，防止解码端因集中涌入大量 KV cache 而发生 OOM。线上另有监控器跟踪平均输入输出长度与到达率，遇长期分布漂移时重新运行规划器（96 核 CPU 上耗时低于 1.3 分钟）。</p>
+<h2>优点和缺点</h2>
+<p><strong>优点（定性对比与核心结果）</strong>：在 4 节点×8 张 A100-80GB（NVLink + 25 Gbps 跨节点网络）上对 OPT-13B/66B/175B 及三类真实负载（ShareGPT 对话、HumanEval 代码补全、LongBench 长摘要）进行端到端评测，DistServe（物理机采用 <code>DistServe-Low</code>）取得了极其显著的收益。在 90% SLO 达成率目标下，ShareGPT 对话上相比 vLLM 取得 <strong>2.0×–4.6×</strong> 更高请求吞吐率与 <strong>1.8×–3.2×</strong> 更紧 SLO，相比 DeepSpeed-MII（不支持 OPT-175B）取得 <strong>1.6×–7.4×</strong> 更高请求率；代码补全场景下相对 vLLM 达 <strong>5.7×</strong> 请求率提升；长文本摘要场景下相对 vLLM 实现 <strong>4.3×</strong> 请求率与 <strong>12.6×</strong> 更紧 SLO（99% SLO 达成率下优势同样稳定在 3×–8× vs vLLM）。延迟剖析显示，借助节点内 NVLink 共置放置，OPT-175B 的 KV cache 传输仅占端到端总延迟的 <strong>不到 0.1%</strong>，超过 95% 请求的传输耗时低于 30 ms。消融实验（<code>vLLM++</code>）进一步证明，即便为 vLLM 穷举最优 TP 度也完全无法追赶分离架构，确立了分离推理架构在 LLM Serving 领域的奠基性地位，属于典型的 <strong>Fundamental</strong> 系统工作。</p>
+<p><strong>缺点与局限</strong>：首先，<strong>模型权重翻倍冗余与重配置延迟</strong>。分离部署要求在 Prefill 池和 Decoding 池各自常驻至少一套完整权重（OPT-175B 一对即需 700 GB 显存），在中小规模单机或低负载场景下硬件利用率不如共置；而且虽然规划器搜索只需不到 1.3 分钟，但一旦遭遇分钟级的突发流量分布剧变，重新加载百亿级模型权重仍需数分钟，仅适合小时级潮汐变化。其次，<strong>网络拓扑倒逼的折中与通信粒度限制</strong>。缺乏高速 RDMA 迫使实际部署退回到 <code>DistServe-Low</code>（强行绑定 P/D 相同 PP 度，性能低于无约束的 <code>DistServe-High</code>），且当前 KV 传输为整阶段完成后按阶段匹配拉取，尚未实现与前向计算逐层重叠的流式细粒度传输。第三，<strong>缺失关键在线系统特性</strong>：原型未实现抢占机制（FCFS 使短提示词可能被极长提示词引发的“护航效应”阻塞），未实现跨 P/D 池的容错恢复（一个共享解码节点故障会波及多个上游预填充节点），也尚未支持多轮对话与系统提示词的跨请求 Prefix Caching（每轮均需重新计算并经“最短队列”无亲和路由）。此外，对于无严格延迟 SLO 的纯离线大批量吞吐场景，作者亦坦承 Chunked Prefill 仍是利用率更高的选择。</p>
+  </div>
+  <footer class="article-footer">
+    <div><a href="mirage-osdi2025.html">← Mirage</a></div>
+    <div><a href="kernelseek-arxiv2026.html">KernelSeek →</a></div>
+  </footer>
+</article>
+
+  </div>
+  
+</body>
+</html>

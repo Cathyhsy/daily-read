@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Alpa — daily-paper-read</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+(function () {
+  var saved = localStorage.getItem('dpr-theme');
+  if (saved === 'light' || saved === 'dark') {
+    document.documentElement.setAttribute('data-theme', saved);
+  }
+})();
+function toggleTheme() {
+  var cur = document.documentElement.getAttribute('data-theme');
+  var isDark = cur ? cur === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+  var next = isDark ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  localStorage.setItem('dpr-theme', next);
+}
+</script>
+</head>
+<body>
+  <div class="wrap wrap-article">
+    
+<header class="topbar">
+  <a class="site-title" href="../../index.html">daily-paper-read</a>
+  <nav class="nav-right">
+    <span>2026-12-22</span>
+    <button class="theme-btn" onclick="toggleTheme()" aria-label="Theme">◐</button>
+  </nav>
+</header>
+<article>
+  <div class="article-header">
+    <div class="card-meta"><span class="badge">OSDI &#x27;22</span><span class="badge">Best Paper</span><span class="badge badge-fundamental">Fundamental</span><span class="badge">Systems</span><span class="badge">Distributed ML</span><span class="badge">Compiler</span></div>
+    <h1 class="article-title">Alpa: Automating Inter- and Intra-Operator Parallelism for Distributed Deep Learning</h1>
+    <p class="article-sub">Lianmin Zheng, Zhuohan Li, Hao Zhang, Yonghao Zhuang, Zhifeng Chen, Yanping Huang, Yida Wang, Yuanzhong Xu, Danyang Zhuo, Eric P. Xing, Joseph E. Gonzalez, Ion Stoica (UC Berkeley, Google, AWS, SJTU, CMU, Duke) · Full text (19p, Sec 1–11 + App A–C)</p>
+    <div class="article-links"><a href="https://arxiv.org/pdf/2201.12023" target="_blank" rel="noopener">PDF</a><a href="https://arxiv.org/abs/2201.12023" target="_blank" rel="noopener">Source</a><span class="article-local">papers/2026-12-22/02_alpa_osdi2022.pdf</span></div>
+  </div>
+  <div class="tldr-box"><strong>一句话：</strong>把分布式训练重新抽象为正交的算子内与算子间两级并行，用 DP 套 ILP 联合自动切分算图与设备网格，在异构模型和 MoE 上全面追平乃至反超手工 3D 并行。</div>
+  <div class="article-body">
+    <h2>解决了什么问题</h2>
+<p>本文针对超大规模深度学习模型（如 GPT-3 与 GShard MoE）在多节点 GPU 集群上的自动化分布式训练规划问题，提出了编译期自动并行系统 Alpa。其核心贡献在于三点：第一，打破传统“数据/算子/流水线”三者耦合的并行分类法，将分布式执行计划重新划分为正交的<strong>算子内并行（intra-operator）</strong>与<strong>算子间并行（inter-operator）</strong>两个层级，精准匹配现代集群“节点内高带宽、跨节点低带宽”的物理拓扑；第二，构建了“上层动态规划（DP）切分阶段与子网格、下层整数线性规划（ILP）在二维逻辑网格上求解单算子切分方案”的两级自动搜索算法，并结合 XLA 算子级代价模型与等价通信改写自动恢复了参数更新切分（等价于 ZeRO）；第三，基于 JAX、XLA/GSPMD、Ray 与 NCCL 实现了端到端分布式训练编译器，在无需手工编写并行切分逻辑的前提下，于 GPT-3 上追平并微幅超越手工调优的 Megatron-LM v2，在跨节点 GShard MoE 与非对称卷积模型 Wide-ResNet 上大幅领先既有自动化与手写基线。</p>
+<h2>为什么会发现这样的问题</h2>
+<p>大模型参数量远超单卡显存容量，必须联合使用数据并行（DP）、张量模型并行（TMP）与流水线并行（PP）乃至逐算子张量切分，但联合搜索空间随模型层数、算子数与 GPU 数量呈指数级爆炸，且最优解高度依赖模型计算图结构与集群互联带宽比。</p>
+<p>从 related works 来看，既有方案在“通用性”与“全空间自动化”之间均存在明显缺口。一是以 Megatron-LM v2、DeepSpeed 与 GShard 为代表的手工系统，重度绑死在同构堆叠的 Transformer 模板上——Megatron-LM 默认每个流水线阶段分配均等层数且全局共享相同 TMP/DP 度，遇到层间形状与访存极度不均的架构（如后期通道暴涨的 Wide-ResNet）便束手无策；DeepSpeed 在 MoE 上虽整合了专家并行与 ZeRO，却缺乏跨节点算子间流水线，一旦跨出单机便在低速以太网上因高频 all-to-all/all-reduce 拥塞崩盘。二是既有自动并行探索（Tofu、FlexFlow、DAPPLE、PipeDream、TeraPipe 等）各自残缺：FlexFlow 依赖随机 MCMC 搜索但缺失流水线并行且缺乏混合精度/LayerNorm 等现代算子支持，难以扩展至大规模 LLM；Tofu 仅限单机且未开源；DAPPLE 与 Varuna 等只自动化 PP+DP 而放弃了非 Batch 维度的算子切分；Piper 虽同时使用算子间与算子内并行，但其算子内策略仍靠手工设计且默认网络均匀、流水线异步。因此，真正缺失的是一套能把全维度并行空间系统化分解、并在异构集群与异构模型上保持强可扩展性的自动编译器。</p>
+<h2>问题的具体定义</h2>
+<p>给定前端 JAX 追踪并降级为 XLA HLO 的静态计算图 G = (V, E)（包含前向与反向算子，并按程序拓扑顺序展平为序列 o_1, ..., o_K）、物理集群二维设备网格（N 个节点 × M 张卡/节点，具备非对称轴带宽与单卡显存上限 mem_device）以及预先设定的微批次数量 B，系统需要联合输出四类决策：连续不重叠的流水线阶段划分 s_1, ..., s_S；分配给各阶段的互不相交且完全铺满集群的物理子网格 (n_1, m_1), ..., (n_S, m_S)；每个子网格重塑后的逻辑二维网格形状及阶段内各算子的 SPMD 切分策略；以及跨阶段网格重切分与同步 1F1B 运行时静态指令序列。</p>
+<p>约束条件包括：前向与对应反向算子必须共置同一子网格以避免跨网格回传激活值；所有子网格设备数之和等于总 GPU 数 N × M 且物理上无空洞铺满；在同步 1F1B 调度下，第 i 阶段的权重与优化器状态显存加上在途微批次激活显存（s 倍于单次激活，s 为后续阶段数）不得超过单卡显存 mem_device。优化目标为端到端迭代步总延迟最小化，即所有阶段单次前反向耗时之和 ∑ t_i 加上 (B − 1) 倍最慢瓶颈阶段耗时 max_j t_j，其中单阶段耗时 t_i 由下层算子内 ILP 求解后经编译剖析给出。</p>
+<h2>采用了什么方法</h2>
+<p>Alpa 的核心洞见在于物理通信特性与并行层级的天然对应：算子内并行需在算子边界高频触发集合通信（all-reduce / all-to-all / all-gather），适合绑定高带宽节点内链路或强连通子网格；算子间并行仅在阶段边界进行点对点通信，通信量远低但会引入流水线气泡，适合跨越低带宽跨节点链路。据此，Alpa 设计了自顶向下的两级编译与运行时管线：</p>
+<div class="diagram"><pre>  [JAX Tracing -&gt; XLA HLO Graph G]
+                 |
+                 v
+  [Inter-Op Pass (DP)] -- 算子聚类为层 l_1..l_L; 枚举阶段切分与子网格 (n_i, m_i)
+        |      ^            在固定瓶颈延迟 t_max 下最小化阶段总耗时之和
+        |      | (查询 t_intra, mem_stage, mem_act)
+        v      |
+  [Intra-Op Pass (ILP)] -- 对逻辑网格映射 XLA 原语切分策略 (R, S^0, S^1, S^{01})
+        |                  CBC 求解通信+重切分最小 ILP; 将 all-reduce 改写为 RS+AG (ZeRO)
+        v
+  [Orchestration &amp; Runtime] -- 跨网格去重 P2P + 网格内 local all-gather;
+                               预编译静态 1F1B MPMD 指令序列下发 Ray/NCCL 执行</pre></div>
+<p><strong>算子内并行 Pass（ILP）</strong>：在单个候选子网格上，Alpa 允许将其物理设备数重构为多种逻辑二维网格形状（例如 16 卡可视为 2×8、4×4 或 1×16），并用切分标记组合（如 R、S⁰、S¹、S⁰¹）描述张量各维度如何沿网格轴切分或复制。针对 XLA HLO 不足 80 种基础算子，系统枚举其各循环轴映射到网格轴的可行并行算法；为压缩上万个 HLO 算子带来的求解规模，将无状态 element-wise、转置与归约算子合并到其最深前驱节点。随后以边决策变量线性化二次重切分代价，构造通信量除以对应网格轴带宽的代价矩阵（计算耗时记为零，因高计算算子均摊至全卡工作量一致），交由通用 MILP 求解器 CBC 求解全局最优单算子策略。求解后，Alpa 进一步执行自动优化，将适用位置的 <code>all-reduce</code> 拆分为 <code>reduce-scatter + all-gather</code>，在不增加通信总量的前提下消除权重梯度与优化器状态的冗余副本，自动复现了 ZeRO 的显存收益。</p>
+<p><strong>算子间并行 Pass（DP）</strong>：为保证子网格能在 N×M 集群上无空洞密铺，Alpa 仅允许全节点二维切片 (k, M) 与单节点内幂次一维切片 (1, 2ʲ)（附录 A 定理证明 M 为 2 的幂时任意总和等于 NM 的上述切片均可无冲突铺满集群）。DP 通过枚举瓶颈阶段延迟上限 t_max 将 min-max 目标转化为可加子问题并求得阶段划分，同时采取三项工程加速：按程序定义序用轻量 DP 将万级算子聚合成 L 个计算层；对瓶颈 t_max 做升序早停剪枝与 ε = 10⁻⁶ s 离散化；并在剖析阶段用 XLA 指令级分段线性代价模型替代完整真实编译运行，配合分布式并行编译将 GPT-39B（64 卡）的总编译耗时从超过 40 小时压降至 2393.26 秒（约 40 分钟，其中真正 DP 阶段构图仅耗时 1.65 秒）。</p>
+<p><strong>编排与异构网格运行时</strong>：由于各阶段子网格形状与切分策略各异，跨阶段激活传递不再是一一对应。Alpa 的运行时编排器先映射源与目标张量分片坐标，再识别目标网格上的复制维度——每个唯一分片仅通过慢速跨网格 P2P 发送一次，抵达目标网格后再借助高速内部 <code>all-gather</code> 本地广播，在 Wide-ResNet 上比朴素跨网格 P2P 提速 2.0×。最终驱动程序将静态 1F1B 调度指令表一次性下发各 Ray worker，运行时完全消除中心调度开销。</p>
+<h2>优点和缺点</h2>
+<p><strong>优点（定性对比与核心结果）</strong>：在 8 节点共 64 张 V100-16GB（节点内 NVLink、跨节点 25 Gbps）集群的弱扩展实验中，Alpa 充分证明了两级自动抽象的威力。在同构的 GPT-3（最高 39B、64 卡）上，Alpa 全面追平并微幅反超手工网格搜索过的 Megatron-LM v2（得益于自动推导的权重更新切分）；在跨节点的 GShard MoE 上，Alpa 相对缺乏流水线的 DeepSpeed 在 16 卡与 32 卡上分别取得 <strong>3.5×</strong> 和 <strong>9.7×</strong> 加速，并顺利扩展至 64 卡（70B）；在计算与权重高度非对称的 Wide-ResNet 上，Alpa 自动切出不均等的 <code>(4, 4, 8)</code> 卡三阶段方案，在 32 卡上保持 <strong>80%</strong> 的线性扩展效率，相比均等算子划分和均等层划分消融分别快出 <strong>2.6×</strong> 和 <strong>1.6×</strong>，而仅依赖 PP+DP 的基线在 32/64 卡上直接 OOM。总体而言，Alpa 确立了分布式自动并行编译器的经典范式，是实至名归的 <strong>Fundamental</strong> 工作。</p>
+<p><strong>缺点与局限</strong>：首先，在算法建模上，DP 转移与 ILP 目标均忽略了阶段间跨网格通信代价（默认激活边界较小），微批次数量 B 仍需作为超参数在外部手工枚举调优，不支持分支并行路径的同时跨网格调度，也不支持动态张量形状（如真实 MoE 动态路由变长或变长序列输入）。其次，实验环境具有一定倾向性：测试集群跨节点仅 25 Gbps 以太网，天然极大地惩罚跨节点算子内通信（如 DeepSpeed MoE）并放大流水线优势；而在现代 800 Gbps InfiniBand/RDMA 或 NVLink 域集群上，算子内与算子间的收益边界会显著移动。此外，全量实验基于静态虚拟数据（dummy data）跑通若干步吞吐而非完整收敛训练，且 GPT-39B 近 40 分钟的编译耗时（虽对数周预训练可摊薄）在模型快速迭代调试场景下依然偏重；XLA 分段线性代价模型与真实硬件剖析之间的误差亦未独立消融。</p>
+  </div>
+  <footer class="article-footer">
+    <div><a href="mlir-cgo2021.html">← MLIR</a></div>
+    <div><a href="sambanova-sn40l-isca2024.html">SambaNova SN40L →</a></div>
+  </footer>
+</article>
+
+  </div>
+  
+</body>
+</html>

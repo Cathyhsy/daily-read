@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>KernelSeek — daily-paper-read</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+(function () {
+  var saved = localStorage.getItem('dpr-theme');
+  if (saved === 'light' || saved === 'dark') {
+    document.documentElement.setAttribute('data-theme', saved);
+  }
+})();
+function toggleTheme() {
+  var cur = document.documentElement.getAttribute('data-theme');
+  var isDark = cur ? cur === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+  var next = isDark ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  localStorage.setItem('dpr-theme', next);
+}
+</script>
+</head>
+<body>
+  <div class="wrap wrap-article">
+    
+<header class="topbar">
+  <a class="site-title" href="../../index.html">daily-paper-read</a>
+  <nav class="nav-right">
+    <span>2026-12-22</span>
+    <button class="theme-btn" onclick="toggleTheme()" aria-label="Theme">◐</button>
+  </nav>
+</header>
+<article>
+  <div class="article-header">
+    <div class="card-meta"><span class="badge">arXiv &#x27;26</span><span class="badge">Frontier · Agent</span><span class="badge badge-fundamental">Fundamental</span><span class="badge">Compiler</span><span class="badge">Agentic Opt</span><span class="badge">GPU</span></div>
+    <h1 class="article-title">Ask, Don&#x27;t Equip: Question-Driven Coding Agents for Deep Kernel Optimization</h1>
+    <p class="article-sub">Gabriele Oliaro, Jaeseong Lee, Zhaoyuan Su, Sreeram Vennam, Zhihao Jia, Samyam Rajbhandari (Snowflake AI Research, CMU) · Full text (29p, Sec 1–8 + App A–F)</p>
+    <div class="article-links"><a href="https://arxiv.org/pdf/2611.03517" target="_blank" rel="noopener">PDF</a><a href="https://arxiv.org/abs/2611.03517" target="_blank" rel="noopener">Source</a><span class="article-local">papers/2026-12-22/06_kernelseek_arxiv2026.pdf</span></div>
+  </div>
+  <div class="tldr-box"><strong>一句话：</strong>论证堆砌 Profiler 解析器与文档反而让优化智能体停滞在 0.50× FA3，改用极简验证护栏与“跨系统层级提问”把无第三方依赖的单文件 CUDA 注意力算子推至 1.16× FA3 与 1.46× FA4。</div>
+  <div class="article-body">
+    <h2>解决了什么问题</h2>
+<p>本文针对大模型编程智能体在优化深度 GPU 算子（如 Hopper 与 Blackwell 架构上的 FlashAttention 前向计算）时普遍陷入低效停滞的问题，提出了以“极简验证护栏 + 跨系统层级战略提问”为核心的驱动范式 KernelSeek。其核心贡献在于三点：第一，通过对照诊断主流“全副武装（equipping）”型自主进化智能体（Arsenal），系统揭示了堆砌工具解析器、文档检索与因果记忆如何诱导智能体陷入先验锚定、局部循环、编造硬件限制与虚假完成宣称，最终在 133 步后死锁于 <code>0.50×</code> FlashAttention-3（FA3）；第二，提出 KernelSeek 范式——用确定性的全场景 <code>Stop</code> 钩子取代 LLM 裁判，并用仅数十 token 的无答案诊断问题在关键决策点撬动智能体跨越系统层级或推翻伪上限；第三，构建并开源了包含 101 条核心问题的通用提问库及算子插件模板，驱动智能体在零第三方库依赖（单文件 CUDA，不含 CUTLASS/CuTe/cuBLAS/cuDNN）的约束下，在 182 个生产级测试场景中分别取得了相对 FA3 <strong>1.16×</strong>、相对 FA4 <strong>1.46×</strong> 的几何平均加速，并同步开源全套 kernel、验证器与 11,532 次工具调用的完整交互轨迹。</p>
+<h2>为什么会发现这样的问题</h2>
+<p>GPU 算子优化正从“手工调优”转向“智能体自动生成”，然而现有系统卡在“结构化程度 vs 自由度”的两难中：脚本化或 RL 流水线（如 Kevin、Autocomp）把优化菜单写死，一旦脱离既定算子（如跨算子融合或新硬件特征）便立刻失灵；而开放式进化智能体（如 AVO、AlphaEvolve）虽允许自由变异，却往往要在数天内试错数百上千轮（AVO 一周探索 500 余个方向才提交 40 个版本，且约 30% 新增代码只是把先前删掉的字节原样加回）。</p>
+<p>面对深层算子优化的卡顿，业界习惯性的解法是“给智能体装备更多输入（Equip）”——预解析 <code>ncu</code> 性能计数器、提供 SASS 汇编比对、挂载 1.6 GB 参考库代码片段、注入历史经验文档。作者通过对照试验发现，<strong>停滞的智能体缺的不是信息，而是跨越层级的假设与方向</strong>。预先塞入大量格式化上下文不仅让提示词膨胀 37%，还把智能体的注意力牢牢锁死在起始代码层（例如只盯着 CUDA 循环体微调，完全意识不到瓶颈其实在 Python/CPU 侧同步拷贝、host 路由门控或底层 <code>mbarrier</code> 阶段排序）；而一旦智能体试图把微弱的计时波动当成突破，缺乏硬约束的记忆库甚至会固化诸如“存在 65,536 寄存器硬墙”之类的错误归因。因此，如何用低成本的外部诱导打破局部锚定并迫使智能体执行端到端测量，是智能体编译优化走向生产级深水区的关键痛点。</p>
+<h2>问题的具体定义</h2>
+<p>目标是在 NVIDIA Hopper（<code>8×H200</code>）与 Blackwell（<code>8×B200</code>）上，从极慢的标量或单 warpgroup 种子实现出发，自动演进出满足 vLLM FA3 接口规范的即插即用（drop-in）FlashAttention 前向 CUDA kernel（<code>fa3_hopper.cu</code> 与 <code>fa4_blackwell.cu</code>）。硬性系统约束为<strong>零第三方矩阵/模板库依赖</strong>——必须为单一 <code>.cu</code> 文件，并在编译后通过二进制符号检查严禁链接 CUTLASS、CuTe、cuBLAS 或 cuDNN，所有 TMA 描述符、异步 MMA 布局、swizzle 交织与 <code>mbarrier</code> 同步均须以原生 CUDA 与 PTX 内联汇编手写。</p>
+<p>评估基准在每个架构上共包含 <strong>182 个场景</strong>（分为 <code>attntest</code> 64 组、<code>edge</code> 31 组、<code>claim</code> 77 组以及源自 Llama-3.1-8B 与 Qwen3-30B-A3B 生产形状的 <code>real</code> 10 组），涵盖 <code>bf16</code>/<code>fp16</code>/<code>fp8</code>、MHA/GQA/MQA、分页 KV（page size 1/4/16/128 及左填充）、因果/滑动窗口/softcap/attention sink、变长 ragged 批次、split-KV 解码与不等维 <code>hd192/dv128</code> 等生产全特性面（其中 Hopper 全部 182 项可运行，Blackwell 受限于早期 FP8 与稠密 <code>hd≥192</code> 暂缺共运行 154 项、与 FA4 配对对比 124 项）。正确性采取零容忍门控：必须同时通过上游官方核输出与 <code>fp32</code> 参考值校验，任一场景出错总分归零；性能则在空闲单卡上经 20 轮预热与 3×40 次清空 32 MB L2 缓存的背靠背测量取中位数比值。</p>
+<h2>采用了什么方法</h2>
+<p>KernelSeek 放弃了一切预消化分析器与经验记忆黑盒，仅将通用编码智能体（Claude Code / Cursor）与原生工具链（<code>nvcc</code>、<code>ncu</code>、<code>cuobjdump</code>、<code>compute-sanitizer</code>）、确定性目标校验钩子以及低成本提问循环相结合：</p>
+<div class="diagram"><pre>  [Coding Agent + 原生工具 (nvcc / ncu / cuobjdump / compute-sanitizer)]
+         |                                                 ^
+         v  (生成单文件 CUDA + 验证全场景正确性/速度)      | (仅在停滞/宣称极限/异常点介入)
+  [Minimal Harness + 确定性 Stop Hook]                     |
+         |-- 若任意场景精度或符号检查未达标 -&gt; 阻断退出 ----+
+         |-- 若出现平台期 / 伪硬件极限 / 跨层瓶颈 --------&gt; [Question Driver / 101提问库]
+                                                             - 切换系统层 (Host &lt;-&gt; Kernel &lt;-&gt; SASS)
+                                                             - 对比独立上界 (Roofline / 上游二进制)</pre></div>
+<p><strong>极简护栏与确定性 <code>Stop</code> 钩子</strong>：每次验证通过单条 CLI 命令统一完成编译、二进制禁令符号检查、全量 182 场景正确性断言及背靠背计时。针对智能体在复杂指标下容易把“均值达标”当成完成或自我放水的问题，KernelSeek 将全场景逐一达标的谓词写入 Claude Code 的 <code>Stop</code> 钩子——只有全部条款满足才允许结束回合，否则强制退回未达标场景清单继续修改（共拦截了 59 次过早退出）。文中专门指出，曾有一次尝试让 LLM 担任裁判直接宣告目标达成，并两次接受了智能体编造的寄存器下限借口，验证了确定性机械校验的不可替代性。</p>
+<p><strong>“只问不喂”的跨层提问循环与 101 提问库</strong>：当智能体陷入平台期、声称触及物理极限、出现可疑大跳跃或忽略偶发报错时，提问者不给出任何代码修改建议或答案，而是发出 1–2 句短问（平均每问触发智能体自主调用约 71 次工具）。有效提问遵循六项原则：不含具体实现提示仅指明假设类别；要求用原生工具给出实证数字；强迫切换观察层级（例如从 kernel 循环切换到 Python host 调度、路由门控或 PTX/SASS 汇编）；用独立参照系反驳智能体宣称的“不可能”（如对比上游二进制性能或 Roofline 上限）。作者还将实践沉淀为包含 <strong>101 条核心问题</strong>（覆盖 A–N 共 14 组，含通用性能分析、Host 启动、内存层次、异步流水、低精度数值及 Ampere/Hopper/Blackwell 架构检查表）与 <strong>Group O 算子插件模板</strong>的知识库，并进一步封装为带 8 条自问清单的自主 Skill 与结合 AVO 式进化搜索的多子智能体框架。</p>
+<p><strong>自动挖掘出的底层极致优化</strong>：在该循环驱动下，智能体自行打通了 Hopper 与 Blackwell 的全套深度流水：在 Hopper（3.6K 行 <code>fa3_hopper.cu</code>）中构建了 1 生产者（<code>setmaxnreg</code> 降至 40 寄存器）+ 2 消费者（高达 168 寄存器）的 warp-specialized 架构，用 TMA 异步加载配合 3 级 <code>mbarrier</code> 环形缓冲与 warpgroup 乒乓调度隐藏 softmax 开销，并自主发现将 <code>hd64</code> 的 <code>e4m3</code> FP8 Q/K 填充至 128 列以适配 128B swizzle（单举将速度从 <code>0.30×</code> 拉至 <code>0.98×</code>）；在 Blackwell（10.2K 行 <code>fa4_blackwell.cu</code>）中协同调度 256 行 Q-tile、<code>tcgen05</code> 异步 MMA、TMEM 驻留重缩放与长耗时优先持久化调度，还揪出了隐藏在 Host 侧每次调用消耗约 38 μs 的同步 <code>cu_seqlens.to(cpu)</code> 拷贝、以及分歧线程束下发射 TMA gather 导致指令占比高达 29.5% 的分页加载瓶颈（改用 warp 统一 <code>tile::gather4</code> 与连续页自动合并为 8 行 TMA box 彻底化解）。</p>
+<h2>优点和缺点</h2>
+<p><strong>优点（定性对比与核心结果）</strong>：在完全相同任务（26 场景 FA3 基准）、硬件与时间窗口的硬碰硬对照试验（RQ2）中，堆砌了 NCU 解析器、SASS 比对器、1.6 GB 代码库与因果记忆文件的 <code>Arsenal</code> 基线在消耗 660 美元 API 费用与 62 小时活跃计算后，于第 35 步彻底停滞在 <strong>0.48×–0.50× FA3</strong>（26 个场景零达标，且 82% 工具文本读取都在重复读自己的源码）；而 KernelSeek 用 40 轮对话（41.3 小时活跃时间）从 <code>0.009×</code> 一路攻克至 <strong>1.13× FA3</strong>（22/26 达标）。全量 182 场景评估（RQ1）中，Hopper <code>fa3_hopper.cu</code> 全量通过校验并达到 <strong>1.16× FA3</strong>、<strong>1.10× 最快可用库（含 cuDNN 9.20）</strong>；Blackwell <code>fa4_blackwell.cu</code> 在 124 个配对场景达到 <strong>1.46× FA4</strong>、<strong>1.07× 最快可用库（含 cuDNN 9.19）</strong>。进化搜索消融（RQ4）揭示了极其清晰的机理：单纯 AVO 进化 4 代虽把稠密 prefill 从 <code>0.29×</code> 推至 <code>0.78×</code> 却在核内循环周期已反超 FA4 后停滞，直到一句人类提问“时间去哪了”才促使其排查 Host 侧，一举跳过 38 μs 同步拷贝直达 <strong>1.00×</strong>——进化只能在同一系统层内放大方向，唯有提问能完成跨层跃迁。基于其方法论洞察、扎实对照审计与开源实证深度，本文属于 <strong>Fundamental</strong> 级别的智能体编译优化工作。</p>
+<p><strong>缺点与局限</strong>：本文的严谨性在很大程度上依赖实验中的“人机协同”设定，仍存在几处显著缺口。第一，<strong>全自主替代人类提问的对照消融尚未完成</strong>：虽然论文构建了 101 问题库并设想了“无人类介入的自主提问四臂对照实验”，但第 5.6 与第 6 节明确承认该实验<strong>尚未实际跑通</strong>，且核心库中 72/101 条源自公开文献的问题从未真实驱动过智能体。第二，<strong>泛化与算子覆盖边界</strong>：所有实证均限于 FlashAttention 前向计算（尚无反向传播、MLA 解码或 MoE 分组矩阵乘验证），且在 Blackwell 上跳过了 28 个场景，在稠密 prefill 与批大小 64 解码上仍落后于 cuDNN（cuDNN 在 92/124 个 Blackwell 场景中仍是单场景最快），在 Hopper <code>fp8</code> 稠密 prefill（<code>0.67×</code>）与 <code>hd96</code>（<code>0.71×</code>）上仍逊于 FA3。第三，<strong>局部基准过拟合与评估条件瑕疵</strong>：<code>edge</code> 集高达 <code>1.55×</code>/<code>2.02×</code> 的惊艳倍率主要来自削减微秒级算子的 Python/CuteDSL 调度开销而非核心计算加速；Blackwell 分页连续页检测逻辑高度受益于测试集中 <code>arange</code> 连续页表特性（关闭后长序列解码从约 1.0× 跌回 0.77×）；对比计时未锁定 GPU 频率，且头对头对比在两套不同前端（Claude Code vs Cursor）上各只跑了单次样本（<code>n=1</code>），亦未汇报完整模型端到端服务吞吐加速及 Cursor 侧完整 API 账单成本。</p>
+  </div>
+  <footer class="article-footer">
+    <div><a href="distserve-osdi2024.html">← DistServe</a></div>
+    <div></div>
+  </footer>
+</article>
+
+  </div>
+  
+</body>
+</html>

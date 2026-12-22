@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mirage — daily-paper-read</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+(function () {
+  var saved = localStorage.getItem('dpr-theme');
+  if (saved === 'light' || saved === 'dark') {
+    document.documentElement.setAttribute('data-theme', saved);
+  }
+})();
+function toggleTheme() {
+  var cur = document.documentElement.getAttribute('data-theme');
+  var isDark = cur ? cur === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+  var next = isDark ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  localStorage.setItem('dpr-theme', next);
+}
+</script>
+</head>
+<body>
+  <div class="wrap wrap-article">
+    
+<header class="topbar">
+  <a class="site-title" href="../../index.html">daily-paper-read</a>
+  <nav class="nav-right">
+    <span>2026-12-22</span>
+    <button class="theme-btn" onclick="toggleTheme()" aria-label="Theme">◐</button>
+  </nav>
+</header>
+<article>
+  <div class="article-header">
+    <div class="card-meta"><span class="badge">OSDI &#x27;25</span><span class="badge">Compiler</span><span class="badge badge-fundamental">Fundamental</span><span class="badge">Compiler</span><span class="badge">Superoptimizer</span><span class="badge">GPU</span></div>
+    <h1 class="article-title">Mirage: A Multi-Level Superoptimizer for Tensor Programs</h1>
+    <p class="article-sub">Mengdi Wu, Xinhao Cheng, Shengyu Liu, Chunan Shi, Jianan Ji, Man Kit Ao, Praveen Velliengiri, Xupeng Miao, Oded Padon, Zhihao Jia (CMU, PKU, Penn State, Purdue, Weizmann) · Full text (17p, Sec 1–10)</p>
+    <div class="article-links"><a href="https://arxiv.org/pdf/2405.05751" target="_blank" rel="noopener">PDF</a><a href="https://arxiv.org/abs/2405.05751" target="_blank" rel="noopener">Source</a><span class="article-local">papers/2026-12-22/04_mirage_osdi2025.pdf</span></div>
+  </div>
+  <div class="tldr-box"><strong>一句话：</strong>用跨越 Kernel/Block/Thread 三层的 μGraph 统一表征把代数变换、调度切分与定制算子发现拧成同一个搜索空间，再用抽象表达式剪枝与双有限域随机等价检验自动搜出 SOTA GPU 融合算子。</div>
+  <div class="article-body">
+    <h2>解决了什么问题</h2>
+<p>本文针对 GPU 张量程序优化长期受限于“代数变换与调度变换割裂”的难题，提出了多级张量程序超优化器（superoptimizer）Mirage。其核心贡献在于四点：第一，提出跨越 GPU Kernel、Thread Block 与 Thread 三个层级的统一多级图表示 <strong>μGraph</strong>，将设备内存、共享内存与寄存器文件映射纳入同一结构，从而能够同时探索代数等价变形、并行调度切分与定制融合算子发现；第二，设计了结合规范化前缀枚举、线程级规则融合以及基于 Z3 抽象表达式（abstract expressions）剪枝的启发式搜索框架，在保留理论等价图不被误剪的前提下把搜索时间压缩至可用范围；第三，针对包含指数函数的 LAX 张量程序片段，提出基于双有限域（ℤ_p 与 ℤ_q）的概率等价性验证器，给出可控的假阳性概率上界；第四，将布局优化、减少 <code>__syncthreads()</code> 的算子调度与动态显存规划解耦到验证之后，端到端生成可从 PyTorch 直接调用的 CUDA/CUTLASS/PTX 融合算子。</p>
+<h2>为什么会发现这样的问题</h2>
+<p>在现代 LLM 推理与训练中，决定 GPU 端到端性能的往往不是单个标准算子（如独立 GEMM），而是围绕非线性归一化、注意力变体与低秩分支的跨算子深度融合（如 GQA、QKNorm+Attention、RMSNorm+MatMul、LoRA 与 GatedMLP）。这些定制核目前仍高度依赖工程师手写数百至上千行底层代码（例如 Triton 版 FlashAttention2 超过 700 行），且随着模型结构演进迅速失效；即便是 TensorRT-LLM 等专家规则库，也会因硬编码并行网格（如固定采用 <code>(8,2,1)</code> 或 <code>(8,2,8)</code> 网格执行 GQA）而在 108 SM 的 A100 或 132 SM 的 H100 上造成严重的硬件利用率不足。</p>
+<p>从 related works 来看，现有自动编译器形成了两条互不相通的路线。一是 Halide、TVM、Ansor、TensorIR、Triton 与 Welder 等<strong>调度型编译器</strong>，遵循“算法与调度分离”信条，固定用户输入的数学表达式只搜索循环切分与绑定方案，因而无法发现如 RMSNorm+MatMul 中“将矩阵乘与逐元素除法交换顺序”这类代数重排（不交换就必须在共享内存中做两次规约同步或拆成两个 Kernel）。二是 TASO、Tensat、PET、Unity 等<strong>代数超优化器</strong>，虽能发现图级代数等价改写，却把算子视为不可拆分的黑盒库函数，无法深入 Thread Block 与 Thread 内部发明新的融合算子（如从零发现 FlashAttention/FlashDecoding 的在线归约或分块归约结构）。只有打通代数等价改写与跨存储层次调度的统一空间，才能真正自动化生成超越手工库的 GPU 定制核。</p>
+<h2>问题的具体定义</h2>
+<p>输入为目标计算图（拆分为满足 <strong>LAX</strong> 片段约束的子程序：由多线性算子、除法以及每条输入输出路径上至多一次指数运算 <code>exp</code> 构成）。搜索空间是满足合法性约束（Definition 2.1）的全体三层 μGraph：所有算子输入输出类型匹配；Kernel、Block 与 Thread 三级活跃张量分别严格受限于设备内存、共享内存（SMEM）与寄存器文件容量；在每个带循环体的 Block 或 Thread 图中，任意输入到输出路径必须且仅经过一次输入迭代器 <code>InIter</code>、循环累加器 <code>Accum</code> 与输出保存器 <code>OutSaver</code>。</p>
+<p>输出为一个与参考图功能等价、且包含完整张量线性化布局、调度顺序与存储偏移规划的可执行 μGraph，并 JIT 编译为 PyTorch 扩展算子。核心评价指标为 A100/H100 上的单核执行延迟（对比 PyTorch、<code>torch.compile</code>、Triton、FlashAttention/FlashDecoding、TensorRT/TensorRT-LLM 与 TASO/PET）、端到端 LLM 推理加速比以及离线超优化搜索时间。</p>
+<h2>采用了什么方法</h2>
+<p>Mirage 将原本混合纠缠的“正确性搜索”与“底层性能调优”拆分为前后端两个解耦阶段，并通过三层图表示与两道快速过滤关口支撑庞大空间的探索：</p>
+<div class="diagram"><pre>  [Input LAX Subgraph G_ref]
+              |
+              v
+  [μGraph Generator] -- Kernel Graph (Device Mem, Grid)
+        |    ^          Block Graph  (Shared Mem, imap/omap/fmap, For-loop)
+        |    |          Thread Graph (Register File, 规则融合链)
+        |    +-- 1) Z3 Abstract-Expression Pruning (A_eq U A_sub 判定子表达式)
+        v
+  [Probabilistic Verifier] -- 2) Dual Finite-Field (Z_p, Z_q) + 浮点稳定性复检
+              |
+              v
+  [Post-Verification Optimizer] -- Z3 ILP布局优化 -&gt; 深度DP调度 -&gt; 动态显存规划
+              |
+              v
+  [CUTLASS / cuBLAS / cuDNN / PTX -&gt; JIT CUDA Kernel]</pre></div>
+<p><strong>三层 μGraph 统一表征</strong>：Kernel 图的节点为库算子（cuBLAS/cuDNN）或由下层 Block 图定义的定制融合核（<code>GraphDef</code>），边为设备内存张量；Block 图在 3D Grid 维度与循环维度上通过 <code>imap</code>、<code>omap</code> 与 <code>fmap</code> 显式描述输入张量切分/复制、输出无冲突写入及每次循环迭代向共享内存加载的切片，通过内嵌的循环累加器 <code>Accum</code> 自然统一了诸如“沿样本/头维度并行（FlashAttention）”与“沿 KV 序列维度切分再汇总（FlashDecoding）”等跨层算法；Thread 图则进一步将共享内存到寄存器的逐元素算子链融合进单线程寄存器计算中，避免中间张量反复落地共享内存。</p>
+<p><strong>规范化生成与抽象表达式剪枝</strong>：Kernel 与 Block 层采用增量式前缀枚举，为避免同构图重复搜索，按生产者输出端口与算子类型定义全局严格序，强制新算子按秩单调递增插入；Thread 层则采用规则化子图融合以控制爆炸。为尽早砍掉不可能等价于参考输出 <code>E_O</code> 的无效前缀 <code>G</code>，Mirage 为算子定义忽略逐元素细节但保留结构与规约规模的一阶逻辑抽象表达式（如 <code>Matmul</code> 映射为 <code>sum(k, mul(...))</code>），配合由 15 条交换/结合/分配等价公理（<code>A_eq</code>）和 10 条子表达式公理（<code>A_sub</code>）构成的理论，使用 Z3 缓存判定 <code>G</code> 是否仍可能是 <code>E_O</code> 的子表达式——若非则直接剪枝。定理 1 证明，只要等价 μGraph 与参考图在 <code>A_eq</code> 下抽象表达式相等，该前缀绝不会被误剪。</p>
+<p><strong>双有限域概率等价验证</strong>：即使经过剪枝，候选全量图仍需快速判等，而含 <code>exp</code> 的张量表达式无法直接套用传统代数等价判定。Mirage 利用 LAX 片段中输出必为多线性多项式比值加权 <code>exp(g_i/h_i)</code> 的正则形式，基于 Schwartz-Zippel 定理的双有限域扩展（选定满足 q | p − 1 的素数 p, q，其中 exp 外部运算落在 ℤ_p，内部指数运算落在 ℤ_q，exp 则映射为 ℤ_p 中的 q 次单位根 ω^{x_q} mod p），实现零假阴性且假阳性率随重复次数指数衰减的随机检验；随后再以随机浮点数执行稳定性检查，剔除易溢出/下溢的图。</p>
+<p><strong>后置性能微调与代码生成</strong>：通过验证的等价 μGraph 再交由三个专注性能的阶段打磨：用 Z3 ILP 在算子约束下优化全图张量内存布局（对齐 cuBLAS 与大块共享内存搬运）、按算子依赖最长路径深度做 DP 排序以最小化 <code>__syncthreads()</code> 同步次数，以及穷举最小化动态存储偏移规划，最终由 CUTLASS 与 CUDA PTX 模板生成代码并 JIT 编译。</p>
+<h2>优点和缺点</h2>
+<p><strong>优点（定性对比与核心结果）</strong>：在 A100 与 H100（40GB，FP16）上，Mirage 在多类典型前沿融合核上大幅超越已有系统与手写库。面对 TensorRT-LLM 的 GQA 实现（LLaMA-3-70B，8K 上下文），Mirage 自动搜出的自适应并行调度把设备内存流量压低至多 <strong>7×</strong>，在 H100 上取得 <strong>1.2×–2.2×</strong> 加速（BS=1 时 2.2×；若强行改回 TensorRT-LLM 的固定网格则立跌 18%）；在 RMSNorm+MatMul 上通过自动“除法后置”等跨层变换在 A100/H100 上分别取得 <strong>1.5×–3.2×</strong> 与 <strong>1.2×–1.9×</strong> 加速；在 Falcon-7B GatedMLP 与 LoRA 上在 H100 分别达到 <strong>2.6×–3.3×</strong> 与 <strong>2.0×–2.4×</strong> 加速；端到端模型推理（Chameleon-7B、LLaMA-3-8B、nGPT-1B 等）相对 PyTorch 取得最高 <strong>1.9×</strong>（综合 0.9×–1.9×）加速。消融实验有力支撑了各组件贡献：以 11 算子 RMSNorm+MatMul 为例，关闭抽象表达式剪枝搜索时间超过 10 小时（仅 6 算子已达 19,934 秒），开启剪枝与多线程后仅需 <strong>28 秒</strong>；而在 GQA 上关闭内存规划或布局优化会使性能分别暴跌 <strong>70%</strong>（0.3×）和 <strong>60%</strong>（0.4×）。该方法首次将代数变形与 GPU 多级调度统一进可验证的自动超优化器，属于 <strong>Fundamental</strong> 级编译器突破。</p>
+<p><strong>缺点与局限</strong>：细读论文第 5、7、8 节，可发现若干关键工程折中与局限。第一，<strong>理论验证与实际实现的落差</strong>：定理 2/3 假设选用极大素数并重复多轮随机测试以压低假阳性，但实际代码为让两素数乘积装入 16-bit 整数，仅选用极小的 <code>p = 227, q = 113</code> 且搜索过程中<strong>仅运行单次不重复随机检验</strong>（依赖未见误判的经验事实，把满足理论界的多轮复检留作未来工作）。第二，<strong>表达范围受限于 LAX 与手写扩展</strong>：<code>ReLU</code> 等分段非线性算子落出 LAX 之外（需回退到手工编写 FOL 公理的求解器验证），而 <code>Sqrt</code> 与 <code>SiLU</code> 虽已支持但在严格的纯多项式-单指数公式推导之外引入了模平方根；LoRA 中包含 4 输入拼接的特殊线性算子仍需研究者手动新增算子及其有限域实现与抽象公理。第三，<strong>共享内存强制中转瓶颈与搜索规模上限</strong>：所有 <code>GraphDef</code> 定制核当前均要求经过全局内存→共享内存→全局内存阶段，导致计算极轻、访存为主的 <code>nTrans</code>（nGPT-1B）上比 TensorRT 慢 <strong>0.3×–0.4×</strong>；此外离线搜索最长耗时达 <strong>4 小时</strong>，目前最多仅能直接搜索不超过 5 个 Kernel 算子和 11 个 Block 算子的 LAX 片段，大型网络仍需先切分片段而损失跨段融合机会。</p>
+  </div>
+  <footer class="article-footer">
+    <div><a href="sambanova-sn40l-isca2024.html">← SambaNova SN40L</a></div>
+    <div><a href="distserve-osdi2024.html">DistServe →</a></div>
+  </footer>
+</article>
+
+  </div>
+  
+</body>
+</html>

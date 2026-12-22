@@ -82,5 +82,47 @@
     "title": "Ave: Guiding Agentic GPU Optimization Using Data-Flow Invariants",
     "venue": "arXiv / SOSP '26",
     "id": "arXiv:2604.18616"
+  },
+  {
+    "date": "2026-12-22",
+    "slug": "mlir-cgo2021",
+    "title": "MLIR: A Compiler Infrastructure for the End of Moore's Law",
+    "venue": "arXiv / CGO '21",
+    "id": "arXiv:2002.11054"
+  },
+  {
+    "date": "2026-12-22",
+    "slug": "alpa-osdi2022",
+    "title": "Alpa: Automating Inter- and Intra-Operator Parallelism for Distributed Deep Learning",
+    "venue": "OSDI '22",
+    "id": "arXiv:2201.12023"
+  },
+  {
+    "date": "2026-12-22",
+    "slug": "sambanova-sn40l-isca2024",
+    "title": "SambaNova SN40L: Scaling the AI Memory Wall with Dataflow and Composition of Experts",
+    "venue": "ISCA '24",
+    "id": "arXiv:2405.07518"
+  },
+  {
+    "date": "2026-12-22",
+    "slug": "mirage-osdi2025",
+    "title": "Mirage: A Multi-Level Superoptimizer for Tensor Programs",
+    "venue": "OSDI '25",
+    "id": "arXiv:2405.05751"
+  },
+  {
+    "date": "2026-12-22",
+    "slug": "distserve-osdi2024",
+    "title": "DistServe: Disaggregating Prefill and Decoding for Goodput-optimized Large Language Model Serving",
+    "venue": "OSDI '24",
+    "id": "arXiv:2401.09670"
+  },
+  {
+    "date": "2026-12-22",
+    "slug": "kernelseek-arxiv2026",
+    "title": "Ask, Don't Equip: Question-Driven Coding Agents for Deep Kernel Optimization",
+    "venue": "arXiv '26",
+    "id": "arXiv:2611.03517"
   }
 ]

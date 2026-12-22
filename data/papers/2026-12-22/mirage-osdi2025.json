@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-22",
+  "order": 4,
+  "slug": "mirage-osdi2025",
+  "short_title": "Mirage",
+  "title": "Mirage: A Multi-Level Superoptimizer for Tensor Programs",
+  "authors": "Mengdi Wu, Xinhao Cheng, Shengyu Liu, Chunan Shi, Jianan Ji, Man Kit Ao, Praveen Velliengiri, Xupeng Miao, Oded Padon, Zhihao Jia (CMU, PKU, Penn State, Purdue, Weizmann)",
+  "venue": "OSDI '25",
+  "bucket": "Compiler",
+  "nature": "Fundamental",
+  "tags": ["Compiler", "Superoptimizer", "GPU"],
+  "paper_id": "arXiv:2405.05751",
+  "pdf_url": "https://arxiv.org/pdf/2405.05751",
+  "source_url": "https://arxiv.org/abs/2405.05751",
+  "local_pdf": "papers/2026-12-22/04_mirage_osdi2025.pdf",
+  "read_scope": "Full text (17p, Sec 1–10)",
+  "one_liner": "用跨越 Kernel/Block/Thread 三层的 μGraph 统一表征把代数变换、调度切分与定制算子发现拧成同一个搜索空间，再用抽象表达式剪枝与双有限域随机等价检验自动搜出 SOTA GPU 融合算子。"
+}

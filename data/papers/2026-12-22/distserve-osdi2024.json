@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-22",
+  "order": 5,
+  "slug": "distserve-osdi2024",
+  "short_title": "DistServe",
+  "title": "DistServe: Disaggregating Prefill and Decoding for Goodput-optimized Large Language Model Serving",
+  "authors": "Yinmin Zhong, Shengyu Liu, Junda Chen, Jianbo Hu, Yibo Zhu, Xuanzhe Liu, Xin Jin, Hao Zhang (PKU, StepFun, UCSD)",
+  "venue": "OSDI '24",
+  "bucket": "Systems",
+  "nature": "Fundamental",
+  "tags": ["Systems", "LLM Serving", "Scheduling"],
+  "paper_id": "arXiv:2401.09670",
+  "pdf_url": "https://arxiv.org/pdf/2401.09670",
+  "source_url": "https://arxiv.org/abs/2401.09670",
+  "local_pdf": "papers/2026-12-22/05_distserve_osdi2024.pdf",
+  "read_scope": "Full text (18p, Sec 1–9 + App A–C)",
+  "one_liner": "把受计算瓶颈的 Prefill 与受带宽瓶颈的 Decoding 彻底解耦部署，分别独立优化并行度与副本比，在双 SLO 约束下把单位 GPU 有效吞吐推高数倍。"
+}

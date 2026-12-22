@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SambaNova SN40L — daily-paper-read</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+(function () {
+  var saved = localStorage.getItem('dpr-theme');
+  if (saved === 'light' || saved === 'dark') {
+    document.documentElement.setAttribute('data-theme', saved);
+  }
+})();
+function toggleTheme() {
+  var cur = document.documentElement.getAttribute('data-theme');
+  var isDark = cur ? cur === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+  var next = isDark ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  localStorage.setItem('dpr-theme', next);
+}
+</script>
+</head>
+<body>
+  <div class="wrap wrap-article">
+    
+<header class="topbar">
+  <a class="site-title" href="../../index.html">daily-paper-read</a>
+  <nav class="nav-right">
+    <span>2026-12-22</span>
+    <button class="theme-btn" onclick="toggleTheme()" aria-label="Theme">◐</button>
+  </nav>
+</header>
+<article>
+  <div class="article-header">
+    <div class="card-meta"><span class="badge">ISCA &#x27;24</span><span class="badge">Architecture</span><span class="badge badge-fundamental">Fundamental</span><span class="badge">Architecture</span><span class="badge">Spatial</span><span class="badge">Dataflow</span></div>
+    <h1 class="article-title">SambaNova SN40L: Scaling the AI Memory Wall with Dataflow and Composition of Experts</h1>
+    <p class="article-sub">Raghu Prabhakar, Ram Sivaramakrishnan, Darshan Gandhi, Yun Du, Mingran Wang, Kunle Olukotun, et al. (SambaNova Systems) · Full text (14p, Sec I–IX)</p>
+    <div class="article-links"><a href="https://arxiv.org/pdf/2405.07518" target="_blank" rel="noopener">PDF</a><a href="https://arxiv.org/abs/2405.07518" target="_blank" rel="noopener">Source</a><span class="article-local">papers/2026-12-22/03_sn40l_isca2024.pdf</span></div>
+  </div>
+  <div class="tldr-box"><strong>一句话：</strong>用 1,040 对可重构计算/存储单元的空间流式数据流与片上 SRAM + HBM + 1.5 TiB DDR 三级存储，绕开 GPU 内存墙并在单节点承载 150+ 专家的万亿级 CoE 系统。</div>
+  <div class="article-body">
+    <h2>解决了什么问题</h2>
+<p>本文针对单体大模型（monolithic LLMs）训练与部署成本高企、以及 AI 芯片算力增长远超内存容量与带宽（“AI 内存墙”）的双重瓶颈，设计并落地了第二代可重构数据流处理器 SambaNova SN40L RDU 及面向多专家组合系统（Composition of Experts, CoE）的全栈软硬件方案（Samba-CoE）。其核心贡献包括三方面：第一，提出以 1,040 对可重构计算/存储单元、三级存储层次（片上 SRAM + 封装内 HBM + 直连大容量 DDR）以及硬件编排流式接口为核心的 5 nm 双芯粒 RDU 微架构；第二，在编译与运行时层实现了跨 20 余个算子的空间算子融合、硬件调度的无主机开销 kernel 启动、基于静态生命周期分析的 HBM 垃圾回收与按带宽排序的 DDR 溢出分配，以及支持只读权重免回写的 LRU 专家缓存运行时；第三，在单台 8 卡 SN40L 节点上部署了包含 150 个 Llama2-7B 领域专家与路由器的万亿级参数系统 Samba-CoE，在百级专家切换与低批次推理下大幅压缩硬件占地与切换延迟。</p>
+<h2>为什么会发现这样的问题</h2>
+<p>作者指出，追求极致参数的单体大模型（文中引用估算 GPT-4 训练成本约 7,800 万美元、Gemini Ultra 约 1.91 亿美元）正在变得难以承受，而大量独立微调的轻量模型与多专家组合（CoE）可在多个领域比肩乃至超过单体模型（如 3B Flan-T5-XL 在 MMLU 上较 175B GPT-3 高出约 10%）。与必须联合端到端训练的传统 MoE 不同，CoE 允许每个专家独立微调、量化与演进，但将其搬上常规 GPU/TPU 集群时会撞上两堵墙：</p>
+<p>第一是<strong>执行效率墙</strong>。以 A100（约 150 FLOPs/byte 拐点）为例，小模型、自回归解码以及包含转置与逐元素操作交织的复合核（如 Monarch FFT）运算强度极低（未融合仅 39.5 Ops/Byte，部分融合仅 102.6 Ops/Byte），唯有跨越包含 <code>Transpose</code> 在内的全算子空间融合才能升至 410.4 Ops/Byte 以上进入计算受限区。传统 GPU 受限于固定 SIMT 线程块网格、有限片上 SRAM 与核间全局同步语义，一旦遇到跨 SM 重排或复杂非规律访存，PyTorch 2 与 TensorRT 往往被迫拆回 HBM 落盘，只能依赖 FlashAttention 等手写局部融合核（通常仅融合 1–5 个算子）。第二是<strong>托管与切换墙</strong>。仅靠 HBM（64–80 GiB/卡）无法常驻数百个 7B 专家，若多节点横向扩展会导致集群规模线性膨胀，若退回主机 DRAM 则受限于窄 PCIe 通道（A100 32 GB/s、H100 64 GB/s），专家数超过约 50 个即触发剧烈的切换延迟毛刺；而早期纯片上 SRAM 数据流芯片又缺乏高密度片外容量支撑大模型与多专家驻留。</p>
+<h2>问题的具体定义</h2>
+<p>系统工作负载涵盖两类核心场景：一是多样化单模型算子融合与长序列推理/训练（4K/8K 序列下的 Llama2 7B/70B、Mistral 7B、Falcon 40B、Bloom 176B、87.5% 稀疏的 SparseGPT 13B、LLaVA 1.5 7B，以及 1M 序列长的 FlashFFTConv，与 16 颗 SN40L 上运行 8K 序列 Llama 3.1 8B/70B/405B）；二是端到端 CoE 推理（TP=8 跨 8 卡节点运行 10 至 850 个 7B 专家，路由器与 KV cache 常驻 HBM，输入先经 7B 路由器分类再调用对应领域专家生成 20 或 200 tokens，测试批大小 BS=1 与 BS=8）。其中值得注意的边界设定是：在 BS=8 测试中，路由器以批大小 8 并行执行，而后续被选中的不同专家按 <code>(prompt, expert)</code> 对依次串行执行。主要评价指标为相对未融合基线的加速比、Llama 3.1 单用户生成速率（tokens/s/user）、相对 DGX A100/H100 的专家切换耗时、端到端推理延迟及满足容量需求所需的整机节点数量。</p>
+<h2>采用了什么方法</h2>
+<p>SN40L 采用 TSMC 5FF 工艺、双芯粒（2×RDD，单芯片面积 &lt; 650 mm²，主频 &lt; 2 GHz）通过 2.5D CoWoS 互连并封装 HBM，单 socket 提供 638 BF16 TFLOPS 峰值算力，片内由 1,040 个模式计算单元（PCU）与 1,040 个模式存储单元（PMU）交错组成空间可重构网格，并与三级存储和地址生成系统深度协同。</p>
+<div class="diagram"><pre>  +-------------------------------------------------------------------+
+  |  Socket Package (TSMC 5FF, 2x RDD via D2D, 2.5D CoWoS, 638 BF16 TF)|
+  |  +-------------------------------------------------------------+  |
+  |  | RDU Tile: 1,040 PCU (Systolic / SIMD) &lt;-&gt; 1,040 PMU (520MiB)|  |
+  |  |   互连: RDN 2D Mesh (Vector / Scalar / 1-bit Control 3套网络)|  |
+  |  +------------------------------^------------------------------+  |
+  |                                 | (AGCU: 硬件编排Kernel / P2P直通) |
+  |  +------------------------------v------------------------------+  |
+  |  | TLN ---&gt; Tier 2: On-Package HBM (64 GiB, 1.8 TB/s)           |  |
+  |  |     ---&gt; Tier 3: Off-Package DDR (1.5 TiB, &gt;200 GB/s/socket) |  |
+  |  |     ---&gt; Direct P2P Inter-Socket / PCIe Host                 |  |
+  +-------------------------------------------------------------------+</pre></div>
+<p><strong>计算与片上存储协同（PCU + PMU）</strong>：每个 PCU 可静态配置为输出驻留（output-stationary）二维脉动阵列或流水线 SIMD 核，支持 FP32/BF16/INT32 及尾部的超越函数、随机舍入与格式转换，天然兼顾矩阵乘与复杂非矩阵算子。每个 PMU 配备独立并发读写的多体 scratchpad SRAM（全芯片合计 520 MiB），内置可切分标量 ALU 流水线专门负责并发读写地址生成与边界谓词判断，并通过对角交织 bank 映射与数据对齐单元消除转置读与多缓冲访存时的 bank 冲突——这使得诸如 Monarch FFT 或 Attention 中的连续转置都能在片上直接以满带宽流水完成，无需像 GPU 那样中途回写 HBM。</p>
+<p><strong>三平面数据流网络与无主机硬件编排（RDN + AGCU）</strong>：片上可重构数据流网络（RDN）采用二维网格与带反压的无阻塞交换机，物理拆分为分组交换的 Vector 平面（张量数据）、Scalar 平面（地址与元数据）以及电路交换的 1-bit Control 平面（传递循环 <code>&#x27;done&#x27;</code> 同步脉冲）。通过静态流路由（Flow ID）实现硬件组播，并借助序列号支持多对一保序写回 PMU。边缘的地址生成与合并单元（AGCU）则打通了片上网格与顶层网络（TLN）：不仅允许跨 socket P2P 链路将 AllReduce 等集合通信直接流式送入远端 RDU 计算单元而不绕道内存，还能将整串 <code>Program Load / Argument Load / Kernel Execute</code> 启动调度表卸载至专用硬件，实现<strong>硬件编排（HO）kernel 启动</strong>，消除自回归解码阶段高频小算子从宿主机下发带来的延迟瓶颈。</p>
+<p><strong>三级存储层次、静态编译器与 CoE 运行时</strong>：针对单 socket（520 MiB SRAM + 64 GiB HBM + 1.5 TiB 直连 DDR，8 卡节点总 DDR 赴 HBM 带宽 &gt; 1 TB/s），由于 SN40L 编程模型禁止动态内存分配与指针别名，编译器可在编译期完成全图符号生命周期分析，通过虚拟地址复用静态回收 HBM 碎片；超出 64 GiB 时，按“时间局部性 × 传输大小”排序将低带宽需求张量自动溢出至 DDR（保证权重驻留 HBM）。在多专家层面，CoE 运行时如同动态链接器，预分配所有专家在 DDR 中的空间，按路由结果把热专家段搬入 HBM 执行，并采用<strong>跳过只读权重回写的 LRU 策略</strong>管理 HBM 替换。</p>
+<h2>优点和缺点</h2>
+<p><strong>优点（定性对比与核心结果）</strong>：与 HBM-only 的 GPU 和纯 SRAM 加速器相比，SN40L 准确抓住了多专家长尾切换与细粒度空间融合两个差异化切入点。消融实验表明，空间算子融合（常规流水线可自动融合 20+ 算子，如 <code>llama7B-4k-inf-prefill</code> 减少 11× kernel 调用）配合 AGCU 硬件编排启动，相对未融合基线带来 <strong>2× 至 13×</strong> 端到端加速（其中 FlashFFTConv 单核融合即达 13×，自回归解码阶段 HO 启动额外贡献 <strong>1.4×–8×</strong> 加速）。在 16 卡 BF16 配合投机采样运行 Llama 3.1 8K 序列时，405B 模型达到 <strong>129 tokens/s/user</strong>、70B 达 <strong>457 tokens/s/user</strong>、8B 达 <strong>1,042 tokens/s/user</strong>，融合后的单核解码稳定跑出 <strong>85% 以上 HBM 带宽利用率</strong>。在 Samba-CoE（TP=8）上，当专家数超过 50 迫使 GPU 经 PCIe 溢出主机内存时，SN40L 凭借高带宽直连 DDR 实现 <strong>15×–16×</strong>（vs DGX H100）和 <strong>31×</strong>（vs DGX A100）的更快模型切换，在 BS=8、20 输出 token 场景下取得相对 DGX H100 <strong>3.7×</strong>（vs A100 <strong>6.6×</strong>）的端到端加速；且单台 8 卡 SN40L 节点可容纳 <strong>850 个</strong> 7B 专家，将多节点常驻部署的硬件占地从 19 台 DGX 压缩为 1 台（<strong>19×</strong>）。综合其体系结构创新与全栈系统落地，本文属于扎实的 <strong>Fundamental</strong> 工业界架构论文。</p>
+<p><strong>缺点与局限</strong>：审视实验公平性与系统边界，本文存在多处明显保留。第一，<strong>DGX 对比基线为理论建模估算而非实机实测</strong>（第六节坦承未将 Samba-CoE 实际部署到 DGX 集群，而是由公开 NeMo 延迟叠加标称 PCIe 带宽推算），且未与拥有 900 GB/s NVLink-C2C 连贯大内存的 NVIDIA GH200 正面测试切换开销。第二，<strong>负载设定天然偏向内存受限与低批大小场景</strong>：BS=8 下各专家仍按 <code>(prompt, expert)</code> 逐对串行执行（相当于每专家 BS=1），完全避开了多租户高并发连续批处理（BS=32–256+）工况——在此高算术强度区间，H100 更高的峰值算力（989 vs 638 BF16 TFLOPS）、更高 HBM 带宽（3.35 vs 1.8–2.0 TB/s）以及原生 FP8 支持将会逆转单卡效率对比。第三，Llama 3.1 测试使用 16 张 SN40L 对比第三方 API，且 70B/405B 启用了未披露草稿模型与接受率细节的投机采样。第四，全文完全缺失整机功耗（TDP）、每焦耳 token 能效、芯片采购成本以及静态编译耗时与程序员提示（programmer hints）手工干预比例等关键系统指标。</p>
+  </div>
+  <footer class="article-footer">
+    <div><a href="alpa-osdi2022.html">← Alpa</a></div>
+    <div><a href="mirage-osdi2025.html">Mirage →</a></div>
+  </footer>
+</article>
+
+  </div>
+  
+</body>
+</html>

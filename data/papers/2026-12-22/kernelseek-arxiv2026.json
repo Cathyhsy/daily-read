@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-22",
+  "order": 6,
+  "slug": "kernelseek-arxiv2026",
+  "short_title": "KernelSeek",
+  "title": "Ask, Don't Equip: Question-Driven Coding Agents for Deep Kernel Optimization",
+  "authors": "Gabriele Oliaro, Jaeseong Lee, Zhaoyuan Su, Sreeram Vennam, Zhihao Jia, Samyam Rajbhandari (Snowflake AI Research, CMU)",
+  "venue": "arXiv '26",
+  "bucket": "Frontier · Agent",
+  "nature": "Fundamental",
+  "tags": ["Compiler", "Agentic Opt", "GPU"],
+  "paper_id": "arXiv:2611.03517",
+  "pdf_url": "https://arxiv.org/pdf/2611.03517",
+  "source_url": "https://arxiv.org/abs/2611.03517",
+  "local_pdf": "papers/2026-12-22/06_kernelseek_arxiv2026.pdf",
+  "read_scope": "Full text (29p, Sec 1–8 + App A–F)",
+  "one_liner": "论证堆砌 Profiler 解析器与文档反而让优化智能体停滞在 0.50× FA3，改用极简验证护栏与“跨系统层级提问”把无第三方依赖的单文件 CUDA 注意力算子推至 1.16× FA3 与 1.46× FA4。"
+}

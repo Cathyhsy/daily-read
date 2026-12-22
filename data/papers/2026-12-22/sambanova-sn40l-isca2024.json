@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-22",
+  "order": 3,
+  "slug": "sambanova-sn40l-isca2024",
+  "short_title": "SambaNova SN40L",
+  "title": "SambaNova SN40L: Scaling the AI Memory Wall with Dataflow and Composition of Experts",
+  "authors": "Raghu Prabhakar, Ram Sivaramakrishnan, Darshan Gandhi, Yun Du, Mingran Wang, Kunle Olukotun, et al. (SambaNova Systems)",
+  "venue": "ISCA '24",
+  "bucket": "Architecture",
+  "nature": "Fundamental",
+  "tags": ["Architecture", "Spatial", "Dataflow"],
+  "paper_id": "arXiv:2405.07518",
+  "pdf_url": "https://arxiv.org/pdf/2405.07518",
+  "source_url": "https://arxiv.org/abs/2405.07518",
+  "local_pdf": "papers/2026-12-22/03_sn40l_isca2024.pdf",
+  "read_scope": "Full text (14p, Sec I–IX)",
+  "one_liner": "用 1,040 对可重构计算/存储单元的空间流式数据流与片上 SRAM + HBM + 1.5 TiB DDR 三级存储，绕开 GPU 内存墙并在单节点承载 150+ 专家的万亿级 CoE 系统。"
+}

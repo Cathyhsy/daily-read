@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-22",
+  "order": 1,
+  "slug": "mlir-cgo2021",
+  "short_title": "MLIR",
+  "title": "MLIR: A Compiler Infrastructure for the End of Moore's Law",
+  "authors": "Chris Lattner, Mehdi Amini, Uday Bondhugula, Albert Cohen, Andy Davis, Jacques Pienaar, River Riddle, Tatiana Shpeisman, Nicolas Vasilache, Oleksandr Zinenko (Google, IISc)",
+  "venue": "arXiv / CGO '21",
+  "bucket": "Classic",
+  "nature": "Fundamental",
+  "tags": ["Compiler", "IR", "Infrastructure"],
+  "paper_id": "arXiv:2002.11054",
+  "pdf_url": "https://arxiv.org/pdf/2002.11054",
+  "source_url": "https://arxiv.org/abs/2002.11054",
+  "local_pdf": "papers/2026-12-22/01_mlir_cgo2021.pdf",
+  "read_scope": "Full text (21p arXiv preprint, Sec 1–8)",
+  "one_liner": "用极简核心原语与可扩展方言把“多级渐进降级”做成通用编译器基础设施，终结了异构计算时代各栈重复造 IR 轮子的工程碎片化。"
+}
