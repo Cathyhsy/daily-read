@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-24",
+  "order": 4,
+  "slug": "pytorch2-asplos2024",
+  "short_title": "PyTorch 2",
+  "title": "PyTorch 2: Faster Machine Learning Through Dynamic Python Bytecode Transformation and Graph Compilation",
+  "authors": "Jason Ansel, Edward Yang, Horace He, Natalia Gimelshein, Animesh Jain, Michael Voznesensky, Phil Tillet, Soumith Chintala, et al. (Meta, OpenAI, Intel, Quansight)",
+  "venue": "ASPLOS '24",
+  "bucket": "Compiler",
+  "nature": "Fundamental",
+  "tags": ["Compiler", "PyTorch", "Triton"],
+  "paper_id": "ASPLOS24-pytorch2",
+  "pdf_url": "https://docs.pytorch.org/assets/pytorch2-2.pdf",
+  "source_url": "https://doi.org/10.1145/3620665.3640366",
+  "local_pdf": "papers/2026-12-24/04_pytorch2_asplos2024.pdf",
+  "read_scope": "Full text (18p, Sec 1–7 + App A)",
+  "one_liner": "通过 CPython PEP 523 字节码级 JIT 捕获与 Guard/Continuation 机制在不牺牲 Eager 灵活性的前提下安全提取 FX 图，并以 Python 原生的 define-by-run IR 降级至 Triton/C++。"
+}

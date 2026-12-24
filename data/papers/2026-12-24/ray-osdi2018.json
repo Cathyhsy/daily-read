@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-24",
+  "order": 2,
+  "slug": "ray-osdi2018",
+  "short_title": "Ray",
+  "title": "Ray: A Distributed Framework for Emerging AI Applications",
+  "authors": "Philipp Moritz, Robert Nishihara, Stephanie Wang, Alexey Tumanov, Richard Liaw, Eric Liang, Melih Elibol, Zongheng Yang, William Paul, Michael I. Jordan, Ion Stoica (UC Berkeley)",
+  "venue": "OSDI '18",
+  "bucket": "Classic",
+  "nature": "Fundamental",
+  "tags": ["Systems", "Distributed", "RL"],
+  "paper_id": "OSDI18-ray",
+  "pdf_url": "https://www.usenix.org/system/files/osdi18-moritz.pdf",
+  "source_url": "https://www.usenix.org/conference/osdi18/presentation/nishihara",
+  "local_pdf": "papers/2026-12-24/02_ray_osdi2018.pdf",
+  "read_scope": "Full text (17p, Sec 1–9)",
+  "one_liner": "用统一动态任务图融合无状态任务与有状态 Actor，并以分片全局控制存储（GCS）加自底向上分布式调度支撑百万级任务/秒与透明容错。"
+}

@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-24",
+  "order": 3,
+  "slug": "constable-isca2024",
+  "short_title": "Constable",
+  "title": "Constable: Improving Performance and Power Efficiency by Safely Eliminating Load Instruction Execution",
+  "authors": "Rahul Bera, Adithya Ranganathan, Joydeep Rakshit, Sujit Mahto, Anant V. Nori, Jayesh Gaur, Ataberk Olgun, Konstantinos Kanellopoulos, Mohammad Sadrosadati, Sreenivas Subramoney, Onur Mutlu (ETH Zürich, Intel)",
+  "venue": "ISCA '24",
+  "bucket": "Architecture",
+  "nature": "Fundamental",
+  "tags": ["Architecture", "CPU", "Load Elimination"],
+  "paper_id": "arXiv:2406.18786",
+  "pdf_url": "https://arxiv.org/pdf/2406.18786",
+  "source_url": "https://arxiv.org/abs/2406.18786",
+  "local_pdf": "papers/2026-12-24/03_constable_isca2024.pdf",
+  "read_scope": "Full text (17p, Sec 1–11)",
+  "one_liner": "ISCA '24 最佳论文：用极小的寄存器与物理地址监视表加上目录 CV-bit 钉扎，在重命名阶段安全直接消除稳定 Load 指令的地址计算与 L1D 访存，同时突破数据依赖与资源依赖。"
+}

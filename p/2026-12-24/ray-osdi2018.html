@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ray — daily-paper-read</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+(function () {
+  var saved = localStorage.getItem('dpr-theme');
+  if (saved === 'light' || saved === 'dark') {
+    document.documentElement.setAttribute('data-theme', saved);
+  }
+})();
+function toggleTheme() {
+  var cur = document.documentElement.getAttribute('data-theme');
+  var isDark = cur ? cur === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+  var next = isDark ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  localStorage.setItem('dpr-theme', next);
+}
+</script>
+</head>
+<body>
+  <div class="wrap wrap-article">
+    
+<header class="topbar">
+  <a class="site-title" href="../../index.html">daily-paper-read</a>
+  <nav class="nav-right">
+    <span>2026-12-24</span>
+    <button class="theme-btn" onclick="toggleTheme()" aria-label="Theme">◐</button>
+  </nav>
+</header>
+<article>
+  <div class="article-header">
+    <div class="card-meta"><span class="badge">OSDI &#x27;18</span><span class="badge">Classic</span><span class="badge badge-fundamental">Fundamental</span><span class="badge">Systems</span><span class="badge">Distributed</span><span class="badge">RL</span></div>
+    <h1 class="article-title">Ray: A Distributed Framework for Emerging AI Applications</h1>
+    <p class="article-sub">Philipp Moritz, Robert Nishihara, Stephanie Wang, Alexey Tumanov, Richard Liaw, Eric Liang, Melih Elibol, Zongheng Yang, William Paul, Michael I. Jordan, Ion Stoica (UC Berkeley) · Full text (17p, Sec 1–9)</p>
+    <div class="article-links"><a href="https://www.usenix.org/system/files/osdi18-moritz.pdf" target="_blank" rel="noopener">PDF</a><a href="https://www.usenix.org/conference/osdi18/presentation/nishihara" target="_blank" rel="noopener">Source</a><span class="article-local">papers/2026-12-24/02_ray_osdi2018.pdf</span></div>
+  </div>
+  <div class="tldr-box"><strong>一句话：</strong>用统一动态任务图融合无状态任务与有状态 Actor，并以分片全局控制存储（GCS）加自底向上分布式调度支撑百万级任务/秒与透明容错。</div>
+  <div class="article-body">
+    <h2>解决了什么问题</h2>
+<p>本文针对强化学习（RL）等新兴交互式 AI 应用将分布式训练、高频环境仿真与低延迟策略服务紧密耦合在一起、导致现有大数据或深度学习系统难以同时满足高吞吐与低延迟动态调度需求的问题，设计并实现了通用分布式执行框架 <strong>Ray</strong>。其核心贡献在于四点：第一，构建了首个能够在一个系统内无缝统一训练、仿真与嵌入式推理服务的分布式框架；第二，在单一动态任务图执行引擎之上同时统一了无状态函数（task-parallel）与有状态服务（actor）两类编程抽象；第三，提出“将全部控制状态收敛至分片全局控制存储（Global Control Store, GCS）、而其余系统组件全部无状态化”的系统设计原则，在水平扩展的同时支持基于血缘（lineage）的透明容错；第四，设计了自底向上（bottom-up）的两级分布式调度器，实现毫秒级延迟与超 180 万任务/秒的集群调度吞吐。</p>
+<h2>为什么会发现这样的问题</h2>
+<p>与静态批处理的大数据统计和相对规整的监督学习不同，强化学习与环境持续交互的闭环（rollout 采集轨迹 → 策略训练更新 → 策略实时决策）提出了高度异构且动态的系统诉求：任务耗时跨越毫秒级动作决策到小时级模型更新，硬件需求横跨多核 CPU 仿真与多卡 GPU 训练，且下一阶段的执行图结构（例如是否继续采样、聚合哪些先完成的 rollout）往往在运行期由上一步输出动态决定。按 200 节点、每节点 32 核运行 5 ms 任务估算，充分打满集群需要系统具备每秒调度逾 128 万个细粒度任务的能力。</p>
+<p>审视当时的 related works，没有任何单一框架或简单拼装方案能承担这一负载：Spark、MapReduce、Dryad 等块同步并行（BSP）或静态 DAG 系统无法表达动态图与毫秒级异步仿真，且中心化调度器延迟在数十毫秒量级；CIEL 与 Dask 虽然支持嵌套动态任务图，但缺少有状态 Actor 抽象（难以原地维护 GPU 权重或不可序列化的第三方仿真器句柄）且控制面耦合单点主节点（Dask 在 512 核上调度上限仅约 3k tasks/s）；Orleans 与 Akka 等传统 Actor 框架虽有状态隔离，却缺少任务血缘重放与数据局部性感知调度；TensorFlow/MXNet 面向静态算子图，强行将 Horovod、Clipper 与 CIEL 胶合又会引入跨系统序列化与数据搬运开销。因此，设计一个原生的动态异构统一执行引擎具有坚实的系统刚需。</p>
+<h2>问题的具体定义</h2>
+<p>系统的输入是嵌入 Python 宿主语言的异步计算图构建程序，由三类核心原语组成：<code>f.remote(args)</code> 提交无状态远程函数（立即返回 Future）、<code>Class.remote(args)</code> 与 <code>actor.method.remote(args)</code> 实例化并串行调用带可变内部状态的有状态 Actor、以及 <code>ray.get()</code>（全阻塞取回对象）与 <code>ray.wait(futures, k, timeout)</code>（等待最先完成的 k 个结果以消除异构长尾）。用户还可显式标注每个任务或 Actor 的异构资源需求（如 <code>num_gpus=1</code>）。</p>
+<p>在执行引擎内部，计算模型抽象为包含两类节点（不可变数据对象与任务/方法调用）和三类有向边（数据依赖边、嵌套调用产生的控制边、以及串联同一 Actor 连续方法调用顺序的有状态边）的动态任务图。主要评价指标包括：空任务水平扩展调度吞吐（tasks/s）、数据局部性调度延迟、共享内存对象存储读写吞吐/IOPS、GCS 故障切换延迟与血缘重放恢复速度，以及在 AllReduce、分布式 SGD、嵌入式服务、异构仿真与端到端 RL 算法（Evolution Strategies 与 PPO）上相对专业定制系统（Horovod、Clipper、OpenMPI、专门化 Redis ES 实现）的执行速度与集群成本。</p>
+<h2>采用了什么方法</h2>
+<p>Ray 在架构上将运行 API 的应用层（Driver、无状态 Worker、有状态 Actor）与负责状态管理、调度及数据传移的系统后端解耦，核心设计支柱在于“控制状态外置”与“调度局部化”。</p>
+<div class="diagram"><pre>  [Application Layer]  Driver / Stateless Workers / Stateful Actors (per-node)
+                              |  data (zero-copy Apache Arrow)     |  submit tasks
+                              v                                    v
+  [Node System]        Shared-Mem Object Store &lt;-----------&gt; Local Scheduler
+                              ^                                    | (only if overloaded
+                              |  object loc / callbacks            |  or missing resource)
+  [Cluster Control]    Global Control Store (GCS: Sharded Redis + Chain Replication)
+                       (Object Table / Task Table / Function Table / Event Logs)
+                              ^                                    v
+                       [Global Scheduler Replicas] &lt;---------------+</pre></div>
+<p><strong>分片全局控制存储（GCS）与无状态组件</strong>：传统系统常将对象元数据与任务调度逻辑耦合在单点 Master 中，导致调度器处于每次跨节点数据拉取的关键路径上，一旦遇到 AllReduce 等高并发通信原语便迅速过载。Ray 反其道而行之，将全部控制面元数据（Object Table、Task Table、Function Table 与事件日志）抽象为具备 pub-sub 能力的键值存储，按 Object/Task ID 水平分片至多个 Redis 实例，并采用每分片链式复制（chain replication）保障强一致与高可用。得益于 GCS 接管了血缘关系与控制状态，局部/全局调度器和对象存储均可保持完全无状态，不仅可各自独立水平扩容或宕机秒级重启，还将所有状态暴露给可视化与性能剖析工具。为防止长时任务把 GCS 内存撑爆，系统支持周期性将历史血缘刷盘截断。</p>
+<p><strong>自底向上（Bottom-Up）分布式调度</strong>：为避免集中式调度成为毫秒级任务的瓶颈，应用提交的任务首先落入本节点单线程事件驱动的 <strong>Local Scheduler</strong>。只要本节点资源满足且局部队列未超阈值，任务直接在本地零网络开销分派；只有当本地过载或缺少特定异构资源（如 GPU）时，局部调度器才将任务向上转发给 <strong>Global Scheduler</strong>。全局调度器根据各节点心跳汇报的队列负载以及向 GCS 查询到的输入对象所在位置，估算“排队等待时间 + 远程输入拉取时间”之和最小的节点下发任务；若全局调度器自身成为瓶颈，可借助共享 GCS 随时增加副本。</p>
+<p><strong>共享内存对象存储与统一血缘容错</strong>：每节点维护基于 Apache Arrow 的单节点不可变对象存储，同节点 Worker 通过共享内存零拷贝读取，跨节点依赖由调度后的目标节点对象存储异步多 TCP 流条带拉取并本地缓存（消除热点读取瓶颈）。容错方面，无状态任务通过 GCS 记录的数据边自动重算恢复；有状态 Actor 则把方法调用序列通过“有状态边”直接嵌入同一张血缘图中，并辅以用户周期性 checkpoint 将重放长度从上万步压低至数百步，实现“恰好一次（exactly-once）”语义与抢占式低价实例（spot instances）容错。</p>
+<h2>优点和缺点</h2>
+<p><strong>优点（定性对比与核心结果）</strong>：在 AWS 集群评测中，Ray 验证了统一引擎与专用系统的对比优势。微基准测试下，Ray 随集群规模呈近线性扩展：60 节点突破 100 万任务/秒，100 节点达到 <strong>180 万任务/秒</strong>（54 秒完成 1 亿个空任务）；单机对象存储写吞吐超 <strong>15 GB/s</strong>、小对象达 18K IOPS；GCS 链式复制节点故障重配置最大客户端延迟低于 <strong>30 ms</strong>。在构建块层面，纯用 Ray API 实现的 Ring AllReduce 在 16 节点 100 MB/1 GB 传输上因多线程并发跑满 25 Gbps 带宽，反而比单线程收发的 OpenMPI 1.10 快 <strong>1.5× 与 2×</strong>（且注入 5–10 ms 人工调度延迟即可令其跌落近半，直接印证低延迟本地调度的必要性）；嵌入式小模型策略服务吞吐相对 REST 架构的 Clipper 最高拉开一个数量级以上（4 KB 输入达 6,200 vs 4,400 states/s，100 KB 大输入达 6,900 vs 290 states/s）；同步 SGD 吞吐追平 Horovod 并处于分布式 TF 的 10% 以内；Pendulum-v0 异步仿真在 256 核上达到 <strong>4.03M timesteps/s</strong>，较块同步 MPI 快 <strong>1.8×</strong>。端到端 RL 上，基于分层 Actor 归约树的 Evolution Strategies 扩展至 8,192 核并在 <strong>3.7 分钟</strong>内解决 Humanoid-v1（专有 Redis 基线在 2,048 核即崩溃失败）；PPO 利用异构资源调度分离 CPU 仿真与 GPU 训练，结合容错与 Spot 实例将成本压缩至 MPI 基线的 <strong>1/18</strong>。论文提出的动态任务图 + GCS 状态外置 + 自底向上调度范式深刻塑造了此后分布式 AI 与多智能体基础设施，属于毫无疑问的 <strong>Fundamental</strong> 系统杰作。</p>
+<p><strong>缺点与局限</strong>：审视系统实现与实验设计，也存在若干局限与工程权衡。第一，<strong>特定对比条件下的胜出带有非机制性红利</strong>：例如 Ring AllReduce 胜过 OpenMPI 1.10 主要是利用多线程多 TCP 流对比当时单线程默认配置（小消息上 Ray 仍不如 OpenMPI）；服务对比 Clipper 则是将同机共享内存调用对比跨进程 REST HTTP，本身面向的应用场景（嵌入式同机调用 vs 外部微服务）不同。第二，<strong>无状态单节点对象上限与静态感知缺失</strong>：对象存储假定每个独立对象必须能装入单节点内存（大矩阵需靠应用层拆成 Future 集合），且动态调度意味着系统无法提前窥见完整计算图，难以施展全图级算子融合或内存静态规划优化。第三，<strong>GCS 成为新的单点架构约束</strong>：原文实验期间 GCS 刷盘与垃圾回收尚属早期机制（未开启时 5,000 万空任务即耗尽内存导致挂起），且在后续数年的工业演进中，Redis 分片的内存瓶颈与跨节点同步延迟迫使 Ray 2.x 逐步将部分所有权（ownership）与元数据管理重新下放至分布式 Worker 与原生 C++ GCS。</p>
+  </div>
+  <footer class="article-footer">
+    <div><a href="eyeriss-isca2016.html">← Eyeriss</a></div>
+    <div><a href="constable-isca2024.html">Constable →</a></div>
+  </footer>
+</article>
+
+  </div>
+  
+</body>
+</html>

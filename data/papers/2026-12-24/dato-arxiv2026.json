@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-24",
+  "order": 6,
+  "slug": "dato-arxiv2026",
+  "short_title": "Dato",
+  "title": "Dato: A Task-Based Programming Model for Dataflow Accelerators",
+  "authors": "Shihan Fang, Hongzheng Chen, Niansong Zhang, Jiajie Li, Han Meng, Adrian Liu, Zhiru Zhang (Cornell University, UC Merced, UCLA)",
+  "venue": "arXiv '26",
+  "bucket": "Frontier · Spatial",
+  "nature": "Fundamental",
+  "tags": ["Spatial", "Dataflow", "Compiler"],
+  "paper_id": "arXiv:2509.06794",
+  "pdf_url": "https://arxiv.org/pdf/2509.06794",
+  "source_url": "https://arxiv.org/abs/2509.06794",
+  "local_pdf": "papers/2026-12-24/06_dato_arxiv2026.pdf",
+  "read_scope": "Full text (21p, Sec 1–8)",
+  "one_liner": "将硬件 FIFO 流（线性能力令牌）与 SPMD 分片布局（待完成集合通信效应 Π）提升为前端一等类型，配合虚拟到物理空间映射同时打通 AMD NPU 与 FPGA。"
+}

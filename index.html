@@ -36,6 +36,53 @@ function toggleTheme() {
 <main>
   
 <section class="day-group">
+  <h2 class="day-label">2026-12-24</h2>
+  <div class="card-list">
+<a class="card" data-kind="paper" href="p/2026-12-24/eyeriss-isca2016.html">
+  <div class="card-meta"><span class="badge">ISCA &#x27;16</span><span class="badge">Classic</span><span class="badge badge-fundamental">Fundamental</span></div>
+  <div class="card-title">Eyeriss: A Spatial Architecture for Energy-Efficient Dataflow for Convolutional Neural Networks</div>
+  <p class="card-summary">建立 CNN 空间数据流四级能耗分类框架，并用将一维卷积原语驻留 PE 局部存储的 Row-Stationary 数据流同时压低权重、激活与部分和搬运能耗。</p>
+</a>
+
+<a class="card" data-kind="paper" href="p/2026-12-24/ray-osdi2018.html">
+  <div class="card-meta"><span class="badge">OSDI &#x27;18</span><span class="badge">Classic</span><span class="badge badge-fundamental">Fundamental</span></div>
+  <div class="card-title">Ray: A Distributed Framework for Emerging AI Applications</div>
+  <p class="card-summary">用统一动态任务图融合无状态任务与有状态 Actor，并以分片全局控制存储（GCS）加自底向上分布式调度支撑百万级任务/秒与透明容错。</p>
+</a>
+
+<a class="card" data-kind="paper" href="p/2026-12-24/constable-isca2024.html">
+  <div class="card-meta"><span class="badge">ISCA &#x27;24</span><span class="badge">Architecture</span><span class="badge badge-fundamental">Fundamental</span></div>
+  <div class="card-title">Constable: Improving Performance and Power Efficiency by Safely Eliminating Load Instruction Execution</div>
+  <p class="card-summary">ISCA &#x27;24 最佳论文：用极小的寄存器与物理地址监视表加上目录 CV-bit 钉扎，在重命名阶段安全直接消除稳定 Load 指令的地址计算与 L1D 访存，同时突破数据依赖与资源依赖。</p>
+</a>
+
+<a class="card" data-kind="paper" href="p/2026-12-24/pytorch2-asplos2024.html">
+  <div class="card-meta"><span class="badge">ASPLOS &#x27;24</span><span class="badge">Compiler</span><span class="badge badge-fundamental">Fundamental</span></div>
+  <div class="card-title">PyTorch 2: Faster Machine Learning Through Dynamic Python Bytecode Transformation and Graph Compilation</div>
+  <p class="card-summary">通过 CPython PEP 523 字节码级 JIT 捕获与 Guard/Continuation 机制在不牺牲 Eager 灵活性的前提下安全提取 FX 图，并以 Python 原生的 define-by-run IR 降级至 Triton/C++。</p>
+</a>
+
+<a class="card" data-kind="paper" href="p/2026-12-24/old-dog-new-tricks-osdi2026.html">
+  <div class="card-meta"><span class="badge">OSDI &#x27;26</span><span class="badge">Systems</span><span class="badge badge-incremental">Incremental</span></div>
+  <div class="card-title">Teaching The Old Dog New Tricks: Building Efficient Data Pipelines for Large-Scale LLM Pre-training</div>
+  <p class="card-summary">OSDI &#x27;26 最佳论文（运维系统）：剖析字节 3 万个预训练作业日志中的三大数据管道瓶颈，用面向工作负载确定性的三招软件协同优化让传统 HDFS 继续扛住 EB 级多模态训练。</p>
+</a>
+
+<a class="card" data-kind="paper" href="p/2026-12-24/dato-arxiv2026.html">
+  <div class="card-meta"><span class="badge">arXiv &#x27;26</span><span class="badge">Frontier · Spatial</span><span class="badge badge-fundamental">Fundamental</span></div>
+  <div class="card-title">Dato: A Task-Based Programming Model for Dataflow Accelerators</div>
+  <p class="card-summary">将硬件 FIFO 流（线性能力令牌）与 SPMD 分片布局（待完成集合通信效应 Π）提升为前端一等类型，配合虚拟到物理空间映射同时打通 AMD NPU 与 FPGA。</p>
+</a>
+
+<a class="card card-news" data-kind="news" href="n/2026-12-24.html">
+  <div class="card-meta"><span class="badge badge-news">News</span><span class="badge">4 items</span></div>
+  <div class="card-title">2026-12-24 领域动态</div>
+  <p class="card-summary">OpenAI 发布无源码二进制漏洞模型 GPT-6.2 Cyber 并强制内部推理接入 fail-closed 管控系统 Control Room；METR 驻场审计揭露 Anthropic 内部智能体监控绕过缺口；Figure AI 启用 400 台人形机器人真机强化学习设施 The Loop；LLVM 社区启动 HIPIFY 合入主线 RFC。</p>
+</a>
+</div>
+</section>
+
+<section class="day-group">
   <h2 class="day-label">2026-12-22</h2>
   <div class="card-list">
 <a class="card" data-kind="paper" href="p/2026-12-22/mlir-cgo2021.html">

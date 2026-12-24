@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-24",
+  "order": 5,
+  "slug": "old-dog-new-tricks-osdi2026",
+  "short_title": "Old Dog New Tricks",
+  "title": "Teaching The Old Dog New Tricks: Building Efficient Data Pipelines for Large-Scale LLM Pre-training",
+  "authors": "Luofan Chen, Chenhan Wang, Weidong Zhang, Jinxin Chi, Wencong Xiao, Kang Chen, Cheng Li, et al. (USTC, ByteDance Seed, Tsinghua University)",
+  "venue": "OSDI '26",
+  "bucket": "Systems",
+  "nature": "Incremental",
+  "tags": ["Systems", "Storage", "Pre-training"],
+  "paper_id": "OSDI26-old-dog",
+  "pdf_url": "https://www.usenix.org/system/files/osdi26-chen-luofan.pdf",
+  "source_url": "https://www.usenix.org/conference/osdi26/presentation/chen-luofan",
+  "local_pdf": "papers/2026-12-24/05_old_dog_osdi2026.pdf",
+  "read_scope": "Full text (14p, Sec 1–8)",
+  "one_liner": "OSDI '26 最佳论文（运维系统）：剖析字节 3 万个预训练作业日志中的三大数据管道瓶颈，用面向工作负载确定性的三招软件协同优化让传统 HDFS 继续扛住 EB 级多模态训练。"
+}

@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-24",
+  "order": 1,
+  "slug": "eyeriss-isca2016",
+  "short_title": "Eyeriss",
+  "title": "Eyeriss: A Spatial Architecture for Energy-Efficient Dataflow for Convolutional Neural Networks",
+  "authors": "Yu-Hsin Chen, Joel Emer, Vivienne Sze (MIT, NVIDIA Research)",
+  "venue": "ISCA '16",
+  "bucket": "Classic",
+  "nature": "Fundamental",
+  "tags": ["Architecture", "Spatial", "Dataflow"],
+  "paper_id": "ISCA16-eyeriss",
+  "pdf_url": "http://www.rle.mit.edu/eems/wp-content/uploads/2016/04/eyeriss_isca_2016.pdf",
+  "source_url": "https://eyeriss.mit.edu/",
+  "local_pdf": "papers/2026-12-24/01_eyeriss_isca2016.pdf",
+  "read_scope": "Full text (13p, Sec I–VIII)",
+  "one_liner": "建立 CNN 空间数据流四级能耗分类框架，并用将一维卷积原语驻留 PE 局部存储的 Row-Stationary 数据流同时压低权重、激活与部分和搬运能耗。"
+}

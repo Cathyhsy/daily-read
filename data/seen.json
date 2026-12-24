@@ -124,5 +124,47 @@
     "title": "Ask, Don't Equip: Question-Driven Coding Agents for Deep Kernel Optimization",
     "venue": "arXiv '26",
     "id": "arXiv:2611.03517"
+  },
+  {
+    "date": "2026-12-24",
+    "slug": "eyeriss-isca2016",
+    "title": "Eyeriss: A Spatial Architecture for Energy-Efficient Dataflow for Convolutional Neural Networks",
+    "venue": "ISCA '16",
+    "id": "ISCA16-eyeriss"
+  },
+  {
+    "date": "2026-12-24",
+    "slug": "ray-osdi2018",
+    "title": "Ray: A Distributed Framework for Emerging AI Applications",
+    "venue": "OSDI '18",
+    "id": "OSDI18-ray"
+  },
+  {
+    "date": "2026-12-24",
+    "slug": "constable-isca2024",
+    "title": "Constable: Improving Performance and Power Efficiency by Safely Eliminating Load Instruction Execution",
+    "venue": "ISCA '24",
+    "id": "arXiv:2406.18786"
+  },
+  {
+    "date": "2026-12-24",
+    "slug": "pytorch2-asplos2024",
+    "title": "PyTorch 2: Faster Machine Learning Through Dynamic Python Bytecode Transformation and Graph Compilation",
+    "venue": "ASPLOS '24",
+    "id": "ASPLOS24-pytorch2"
+  },
+  {
+    "date": "2026-12-24",
+    "slug": "old-dog-new-tricks-osdi2026",
+    "title": "Teaching The Old Dog New Tricks: Building Efficient Data Pipelines for Large-Scale LLM Pre-training",
+    "venue": "OSDI '26",
+    "id": "OSDI26-old-dog"
+  },
+  {
+    "date": "2026-12-24",
+    "slug": "dato-arxiv2026",
+    "title": "Dato: A Task-Based Programming Model for Dataflow Accelerators",
+    "venue": "arXiv '26",
+    "id": "arXiv:2509.06794"
   }
 ]

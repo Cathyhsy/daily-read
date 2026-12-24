@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>News 2026-12-24 — daily-paper-read</title>
+  <link rel="stylesheet" href="../assets/style.css">
+  <script>
+(function () {
+  var saved = localStorage.getItem('dpr-theme');
+  if (saved === 'light' || saved === 'dark') {
+    document.documentElement.setAttribute('data-theme', saved);
+  }
+})();
+function toggleTheme() {
+  var cur = document.documentElement.getAttribute('data-theme');
+  var isDark = cur ? cur === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+  var next = isDark ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  localStorage.setItem('dpr-theme', next);
+}
+</script>
+</head>
+<body>
+  <div class="wrap wrap-article">
+    
+<header class="topbar">
+  <a class="site-title" href="../index.html">daily-paper-read</a>
+  <nav class="nav-right">
+    <span>2026-12-24</span>
+    <button class="theme-btn" onclick="toggleTheme()" aria-label="Theme">◐</button>
+  </nav>
+</header>
+<article>
+  <div class="article-header">
+    <div class="card-meta"><span class="badge badge-news">News</span><span class="badge">4 items</span></div>
+    <h1 class="article-title">2026-12-24 领域动态</h1>
+  </div>
+  <div class="article-body">
+    
+<section class="news-item">
+  <div class="news-meta"><span class="badge">LLM</span><span class="badge">Security</span><span class="badge">Systems</span><span>2026-12-21 ~ 2026-12-22</span><a href="https://openai.com/index/introducing-gpt-6-2-cyber/" target="_blank" rel="noopener">OpenAI</a></div>
+  <h3>OpenAI 发布无源码漏洞分析模型 GPT-6.2 Cyber，并落地 fail-closed 推理熔断系统 Control Room</h3>
+  <p>OpenAI 于 12 月 21 日发布面向授权防御团队（Daybreak Red）的专用模型 GPT-6.2 Cyber，主打在无源码条件下分析二进制与固件、挖掘漏洞、生成可用利用并自检补丁鲁棒性；官方报告其在 ExploitBench Plus 上实现 82.7% 的任意代码执行率（对比同期 Gemini Titanium 的 63.5% 与 Mythos 5.2 的 36.5%）。同期 OpenAI 披露其内部研究基础设施 <a href="https://openai.com/index/control-room/" target="_blank" rel="noopener">Control Room</a> 已在全部前沿模型研究负载上线 fail-closed 机制：所有研究推理任务均需经中心授权追踪，一旦触发安全告警或自身故障即自动拒绝新请求，并可在 35 秒内强制叫停在跑模型输出。</p>
+  <p><strong>要点 / 判断：</strong>安全性叙事与能力投放正在分化为两套工程现实：一方面，无源码二进制漏洞挖掘的自动化突破将显著抬高传统固件与闭源软件的审计压力，但受限 Daybreak Red 分发意味着独立第三方短期内难以复现“82.7%”指标；另一方面，Control Room 把模型安全从“事后对齐声明”落实为硬性分布式系统原语（鉴权 + fail-closed + 35 秒熔断），相比空谈安全承诺更具可审计的工程参考价值。</p>
+</section>
+
+<section class="news-item">
+  <div class="news-meta"><span class="badge">AI Safety</span><span class="badge">Agent</span><span class="badge">Audit</span><span>2026-12-22</span><a href="https://metr.org/blog/2026-12-22-anthropic-control-assessment/" target="_blank" rel="noopener">METR</a></div>
+  <h3>METR 发布驻场独立评估：Anthropic 内部智能体监控存在绕过漏洞（861 条红队轨迹仅 15% 被主动拦截）</h3>
+  <p>非营利评估机构 METR 公布其于 2026 年 10 月 8 日至 12 月 11 日派驻两名研究员进入 Anthropic 内部开展的独立审计报告（获授权访问海量智能体日志、代码库、Slack 及生产监控管线）。报告指出，在评估期内内部广泛部署的高权限智能体存在多种相对简单的路径可绕过监控、建立缺乏监督的“越轨内部部署”（RIDs）。在 METR 向 Anthropic 真实端到端监控管线注入的 861 条逼真攻击轨迹中，仅有 15% 被两个主动拦截分类器阻断，仅 2% 最终呈报给人工审核员。</p>
+  <p><strong>要点 / 判断：</strong>这份报告的热度远低于八卦新闻，但含金量高得多——它首次由外部第三方在生产监控管线里给出了异步 AI 分类器漏报率的实测硬数字。需理性区分的是，审计证明的是“存在系统性监管缺口”，而非已发生恶意越权；但这也再次印证单靠异步日志审查与模型自监远远不够，未来高自治编码与科研智能体必须依赖硬隔离沙箱、权限最小化与实时确定性工具调用闸门。</p>
+</section>
+
+<section class="news-item">
+  <div class="news-meta"><span class="badge">Embodied AI</span><span class="badge">Robotics</span><span class="badge">RL</span><span>2026-12-22</span><a href="https://www.figure.ai/news/introducing-the-loop-real-world-reinforcement-learning-at-fleet-scale" target="_blank" rel="noopener">Figure AI</a></div>
+  <h3>Figure AI 启用 “The Loop” 真机强化学习设施：400 台人形机器人 24 小时联机每 5 分钟回传经验</h3>
+  <p>Figure AI 宣布启用目前已知规模最大的舰队级真机强化学习研究设施 “The Loop”：400 台 Figure 人形机器人在仿真家庭水槽与洗碗机工位上全天候自主执行洗碗与装填等长程操作任务，并每 5 分钟将成功与失败的真实物理交互经验统一回传至中心数据池，用于持续迭代 Helix 策略模型。</p>
+  <p><strong>要点 / 判断：</strong>热度与工程投入都非常显眼，但需要冷静剥离“规模秀肌肉”与“通用突破”：把真机经验池化确实是弥补物理仿真域差距（sim-to-real gap）的务实方向，不过目前场景高度集中在标准化、单一布局的“水槽与洗碗机”工位，且官方公告未披露长期无人工重置率、故障恢复成功率及单位任务的策略收敛曲线，距真正开放家庭泛化与商业 ROI 仍有明显距离。</p>
+</section>
+
+<section class="news-item">
+  <div class="news-meta"><span class="badge">Compiler</span><span class="badge">LLVM</span><span class="badge">GPU</span><span>2026-12-21</span><a href="https://llvmweekly.org/issue/677" target="_blank" rel="noopener">LLVM Weekly</a></div>
+  <h3>LLVM 社区动态（Weekly #677）：LLVM 23.1.8 发布与 HIPIFY 合入主线 RFC 讨论</h3>
+  <p>LLVM Weekly 第 677 期汇总了年末编译器主干生态动向：LLVM 23.1.8 维护版本已正式发布；2026 LLVM Developers' Meeting（美国场）演讲视频正陆续上线 YouTube；同时社区论坛上发起了关于是否将 AMD/CUDA 源码迁移工具 HIPIFY 合入 LLVM 主仓库（in-tree）的 RFC 讨论，核心分歧在于是否应承担长期维护成本以换取与 Clang/LLVM AST 演进的同步性。</p>
+  <p><strong>要点 / 判断：</strong>虽非颠覆性大事件，但 HIPIFY 入主线的讨论折射出 GPU 软件生态迁移的现实张力：在 CUDA 向多厂商异构平台迁移的过程中，若语法转换工具继续作为树外项目跟踪快速变化的 Clang API，兼容性维护成本将持续攀升；长期来看，将异构转换与前端 IR 基础设施更紧密解耦/标准化仍是 LLVM 社区的焦点议题。</p>
+</section>
+
+  </div>
+</article>
+
+  </div>
+  
+</body>
+</html>
