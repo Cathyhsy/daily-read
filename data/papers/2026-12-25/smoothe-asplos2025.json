@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-25",
+  "order": 4,
+  "slug": "smoothe-asplos2025",
+  "short_title": "SmoothE",
+  "title": "SmoothE: Differentiable E-Graph Extraction",
+  "authors": "Yaohui Cai, Kaixin Yang, Chenhui Deng, Cunxi Yu, Zhiru Zhang (Cornell University, University of Maryland)",
+  "venue": "ASPLOS '25",
+  "bucket": "Compiler",
+  "nature": "Fundamental",
+  "tags": ["Compiler", "E-Graph", "GPU"],
+  "paper_id": "ASPLOS25-smoothe",
+  "pdf_url": "https://www.csl.cornell.edu/~yc2632/data/smoothe_asplos2025_final.pdf",
+  "source_url": "https://doi.org/10.1145/3669940.3707262",
+  "local_pdf": "papers/2026-12-25/04_smoothe_asplos2025.pdf",
+  "read_scope": "Full text (15p, Sec 1–7 + App A)",
+  "one_liner": "ASPLOS '25 最佳论文：用概率连续松弛与 GPU 并行信念传播、配合 NOTEARS 连续无环惩罚和 SCC 分解，把 NP-hard 的 E-Graph 提取转化为可微分梯度优化并支持非线性机器学习代价模型。"
+}

@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-25",
+  "order": 1,
+  "slug": "shidiannao-isca2015",
+  "short_title": "ShiDianNao",
+  "title": "ShiDianNao: Shifting Vision Processing Closer to the Sensor",
+  "authors": "Zidong Du, Robert Fasthuber, Tianshi Chen, Paolo Ienne, Ling Li, Tao Luo, Xiaobing Feng, Yunji Chen, Olivier Temam (ICT CAS, UCAS, EPFL, Inria)",
+  "venue": "ISCA '15",
+  "bucket": "Classic",
+  "nature": "Fundamental",
+  "tags": ["Architecture", "Spatial", "Vision"],
+  "paper_id": "ISCA15-shidiannao",
+  "pdf_url": "https://www.epfl.ch/labs/lap/wp-content/uploads/2018/05/DuJun15_ShiDianNaoShiftingVisionProcessingCloserToTheSensor_ISCA15.pdf",
+  "source_url": "https://doi.org/10.1145/2749469.2750389",
+  "local_pdf": "papers/2026-12-25/01_shidiannao_isca2015.pdf",
+  "read_scope": "Full text (13p, Sec 1–12)",
+  "one_liner": "利用 CNN 权值共享带来的小模型体积把整网塞进 288 KB 片上 SRAM 并直接贴近 CMOS/CCD 传感器流式处理，配合 2D PE 网格互连复用彻底消除 DRAM 访问。"
+}

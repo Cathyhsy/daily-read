@@ -1,0 +1,34 @@
+{
+  "date": "2026-12-25",
+  "title": "2026-12-25 领域动态",
+  "headline": "Google DeepMind 上线实时神经符号智能体安全监督层；三星电机半导体玻璃基板首家通过 Broadcom + TSMC 封装级可靠性验证；NVIDIA GEAR 公布人形机器人统一纯视觉移动操作策略 SuperSONIC。",
+  "items": [
+    {
+      "title": "Google DeepMind 发布并上线实时智能体安全监督代理（Security Oversight Agent）",
+      "published": "2026-12-21",
+      "source": "Google DeepMind",
+      "url": "https://deepmind.google/blog/bringing-real-time-security-oversight-to-ai-agents/",
+      "tags": ["AI Safety", "Agent", "Security"],
+      "summary": "Google DeepMind 由 Pushmeet Kohli 与 Raluca Ada Popa 联合发文并发布技术白皮书，披露其内置于智能体执行链路之前的实时安全监督代理（Security Oversight Agent），现已保护 Google 内部数千万次开发者动作并在 Google Antigravity Auto 模式（命令行执行与网页链接访问）及 Gemini 应用代码执行中启动个人用户灰度推送。该框架采用“经典确定性安全规则 + Google 安全生态工具 + 选择性 AI 推理”的神经符号混合设计，对常规动作静默放行（内部工作流约 99% 无感通过），对未知外发或高危删除触发询问确认，对注入攻击直接阻断。实测显示其相比纯 AI 监控将开源框架直接攻击成功率降低 4 倍，在 Gray Swan AI 第三方测评（Gemini 3.8 Flash）中将间接提示词注入成功率降低近 3 倍，并使自动化多智能体红队攻破率减半。",
+      "takeaway": "与日前 METR 审计曝光的“纯异步 AI 监控仅拦截 15% 攻击轨迹”形成鲜明技术对照：将确定性安全原语前置到工具调用执行闸门，远比事后依赖大模型自查更抗间接注入。不过仍需保持理性预期——“攻击减少 4 倍”是相对纯 AI 监控基线而言而非绝对零绕过，且这套混合监督在跨仓库复杂开发场景下的误报干扰与推理延迟代价，仍有待外部开发者长期实测。"
+    },
+    {
+      "title": "三星电机（Samsung Electro-Mechanics）半导体玻璃基板首家通过 Broadcom + TSMC 封装级可靠性测试",
+      "published": "2026-12-24",
+      "source": "The Elec",
+      "url": "https://www.thelec.net/news/articleView.html?idxno=16764",
+      "tags": ["Chips", "Packaging", "Hardware"],
+      "summary": "据韩国《The Elec》12 月 24 日独家报道，三星电机面向 AI 半导体的玻璃核心封装基板（glass substrate）已通过美国芯片设计厂商 Broadcom 的初步可靠性评估，且此次测试并非裸基板样品，而是搭载 AI 计算芯片与无源器件的完整组装成品封装（由台积电 TSMC 负责封装与测试），重点考核电气特性与冷热循环耐久性。随着 AI 计算芯片与 HBM 高带宽内存合封导致封装面积急剧放大，传统有机基板极易产生翘曲（warpage）从而限制微米级布线；玻璃基板热变形小且表面极其平整，三星电机此次率先跨过组装后的可靠性关卡，有望加速其 GlaSSEM 产线建设。",
+      "takeaway": "热度与实质工程意义兼备：过去业界对玻璃基板的普遍怀疑并不在“能不能做出玻璃芯”，而在于上片回流焊的反复冷热循环极易诱发玻璃与铜/绝缘层之间的横向裂纹（SeWaRe）——通过 Broadcom + TSMC 的成品封装验证说明工艺良率跨越了关键门槛。但“初步可靠性通过”距离规模量产良率爬坡、TSV 玻璃通孔电镀成本压降及替代主流大尺寸 ABF 有机基板，仍有数个季度的工程长跑要走。"
+    },
+    {
+      "title": "NVIDIA GEAR 实验室公开人形机器人统一纯视觉移动操作策略 SuperSONIC",
+      "published": "2026-12-18 ~ 2026-12-24",
+      "source": "NVIDIA GEAR",
+      "url": "https://nvlabs.github.io/SuperSONIC/",
+      "tags": ["Embodied AI", "Robotics", "Foundation Model"],
+      "summary": "NVIDIA 通用具身智能研究团队（GEAR）发布 SuperSONIC（Scaling and Unifying Perceptive Skills for Humanoid Loco-manipulation），将导航、上下台阶、开关门抽屉与物体抓取整合为单套纯视觉驱动的层次化全身控制策略，并部署于搭载 Jetson Thor 机载算力的宇树 G1 人形机器人完成长达 4 分多钟的公寓杂物清理连续展示。其核心工程设计在于将全身运动与策略学习解耦并构建“可跨控制器复用的数据飞轮”：底层 System 0 基于约 3,328 小时（144 万段）全身动作训练；上层 System 1 结合 8,827.9 小时仿真与 1,467.5 小时真机遥操数据（含 20,660 次真机抓取经 Real-to-Sim-to-Real 扩增至 153 万仿真片段），并通过动作重分词（motion retokenization）使 90% 采集于旧版控制器的历史真机数据直接迁移给新版 System 0。团队宣布将在近期开源代码与模型权重。",
+      "takeaway": "相较市面上常见“单一技能切镜头演示”，SuperSONIC 把全身移动与灵巧操作统一进同一视觉策略，并用力矩/扰动对齐的重分词挽救旧控制器积累的千小时真机数据，系统工程含金量颇高，也直接催化了本周全球人形机器人供应链概念行情。但冷静审视：目前开源代码与权重仍处于“Coming soon”状态，4 分半钟展示虽令人印象深刻，仍缺少跨场景零样本成功率统计、碰撞/跌倒自恢复率及无人工干预的长程稳定性量化评测。"
+    }
+  ]
+}

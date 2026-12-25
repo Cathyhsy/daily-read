@@ -166,5 +166,47 @@
     "title": "Dato: A Task-Based Programming Model for Dataflow Accelerators",
     "venue": "arXiv '26",
     "id": "arXiv:2509.06794"
+  },
+  {
+    "date": "2026-12-25",
+    "slug": "shidiannao-isca2015",
+    "title": "ShiDianNao: Shifting Vision Processing Closer to the Sensor",
+    "venue": "ISCA '15",
+    "id": "ISCA15-shidiannao"
+  },
+  {
+    "date": "2026-12-25",
+    "slug": "rdd-nsdi2012",
+    "title": "Resilient Distributed Datasets: A Fault-Tolerant Abstraction for In-Memory Cluster Computing",
+    "venue": "NSDI '12",
+    "id": "NSDI12-rdd"
+  },
+  {
+    "date": "2026-12-25",
+    "slug": "llm265-micro2025",
+    "title": "VcLLM: Video Codecs are Secretly Tensor Codecs",
+    "venue": "MICRO '25",
+    "id": "arXiv:2407.00467"
+  },
+  {
+    "date": "2026-12-25",
+    "slug": "smoothe-asplos2025",
+    "title": "SmoothE: Differentiable E-Graph Extraction",
+    "venue": "ASPLOS '25",
+    "id": "ASPLOS25-smoothe"
+  },
+  {
+    "date": "2026-12-25",
+    "slug": "cortenmm-sosp2025",
+    "title": "CortenMM: Efficient Memory Management with Strong Correctness Guarantees",
+    "venue": "SOSP '25",
+    "id": "SOSP25-cortenmm"
+  },
+  {
+    "date": "2026-12-25",
+    "slug": "artisan-arxiv2026",
+    "title": "ARTISAN: Unlocking LLM Kernel Optimization on Hardware Agents Have Yet to Master",
+    "venue": "arXiv '26",
+    "id": "arXiv:2612.36066"
   }
 ]

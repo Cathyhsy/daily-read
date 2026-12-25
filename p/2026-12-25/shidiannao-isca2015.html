@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ShiDianNao — daily-paper-read</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+(function () {
+  var saved = localStorage.getItem('dpr-theme');
+  if (saved === 'light' || saved === 'dark') {
+    document.documentElement.setAttribute('data-theme', saved);
+  }
+})();
+function toggleTheme() {
+  var cur = document.documentElement.getAttribute('data-theme');
+  var isDark = cur ? cur === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+  var next = isDark ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  localStorage.setItem('dpr-theme', next);
+}
+</script>
+</head>
+<body>
+  <div class="wrap wrap-article">
+    
+<header class="topbar">
+  <a class="site-title" href="../../index.html">daily-paper-read</a>
+  <nav class="nav-right">
+    <span>2026-12-25</span>
+    <button class="theme-btn" onclick="toggleTheme()" aria-label="Theme">◐</button>
+  </nav>
+</header>
+<article>
+  <div class="article-header">
+    <div class="card-meta"><span class="badge">ISCA &#x27;15</span><span class="badge">Classic</span><span class="badge badge-fundamental">Fundamental</span><span class="badge">Architecture</span><span class="badge">Spatial</span><span class="badge">Vision</span></div>
+    <h1 class="article-title">ShiDianNao: Shifting Vision Processing Closer to the Sensor</h1>
+    <p class="article-sub">Zidong Du, Robert Fasthuber, Tianshi Chen, Paolo Ienne, Ling Li, Tao Luo, Xiaobing Feng, Yunji Chen, Olivier Temam (ICT CAS, UCAS, EPFL, Inria) · Full text (13p, Sec 1–12)</p>
+    <div class="article-links"><a href="https://www.epfl.ch/labs/lap/wp-content/uploads/2018/05/DuJun15_ShiDianNaoShiftingVisionProcessingCloserToTheSensor_ISCA15.pdf" target="_blank" rel="noopener">PDF</a><a href="https://doi.org/10.1145/2749469.2750389" target="_blank" rel="noopener">Source</a><span class="article-local">papers/2026-12-25/01_shidiannao_isca2015.pdf</span></div>
+  </div>
+  <div class="tldr-box"><strong>一句话：</strong>利用 CNN 权值共享带来的小模型体积把整网塞进 288 KB 片上 SRAM 并直接贴近 CMOS/CCD 传感器流式处理，配合 2D PE 网格互连复用彻底消除 DRAM 访问。</div>
+  <div class="article-body">
+    <h2>解决了什么问题</h2>
+<p>本文针对嵌入式与移动端视觉识别场景中卷积神经网络（CNN）加速器受限于片外 DRAM 访存带宽与能耗的问题，提出了贴近 CMOS/CCD 图像传感器部署的纯片上存储空间加速器 ShiDianNao，并完成了从微架构、映射调度到 TSMC 65 nm 物理版图的完整实现。传统神经网络加速器即使具备专门的片上缓冲区，仍需频繁访问主存读取权重和整帧图像；而 ShiDianNao 在仅 4.86 mm² 面积和 320.10 mW 功耗（1 GHz）的预算下，实现 194 GOP/s 峰值算力，平均相对高频 GPU 实现约 28.94× 加速和 4,688× 能效提升，相对同规模基准版 DianNao 实现 1.87× 加速和 63.48× 能效提升。</p>
+<p>本文的核心 contribution 有三点：第一，指出 CNN 因平移不变性带来的权值共享使其模型与特征图足迹远小于全连接 DNN，从而可将整网参数与控制流完全驻留于 288 KB 片上 SRAM 并置于传感器 CSI-2 串行流路径旁，彻底取消外部 DRAM 接口与整帧缓存；第二，设计了与二维图像拓扑匹配的 2D 网格 Neural Functional Unit（NFU）及水平/垂直 PE 间 FIFO 数据传播机制，将卷积滑窗重叠带来的片上 SRAM 读带宽需求压低逾 70%；第三，提出基于两级层次化有限状态机（HFSM）的指令压缩方案，将 50K 周期级 CNN 控制流压缩至 1 KB 指令存储内，同时支持卷积、池化、归一化（LRN/LCN）及全连接分类层的灵活映射。</p>
+<h2>为什么会发现这样的问题</h2>
+<p>在计算机体系结构演进中，算术运算本身的晶体管能耗远低于数据搬运开销，其中片外 DRAM 访存往往占据系统总能耗的绝大部分。此前同一团队提出的 DianNao 虽然借助专用片上缓冲区（NBin、NBout、SB）显著提升了通用神经网络吞吐，但为了兼容无权值复用的大型 DNN，其执行过程中依然高度依赖外部 DRAM——论文实测指出 DianNao 超过 95% 的能耗消耗在 DRAM 访问上。此外，DianNao 将二维特征图展平为一维向量送入计算阵列，在执行 CNN 时无法利用邻域像素在二维空间上的滑窗复用，导致片上缓冲区与计算单元之间仍面临高带宽压力。</p>
+<p>从应用侧与工业界集成条件看，智能手机、可穿戴设备（如当时兴起的智能眼镜与手表）及车载视觉等场景的原始图像直接来自 CMOS/CCD 传感器。传统路径需要将整帧图像先写入系统 DRAM，再由 CPU/GPU 读回识别，既浪费功耗又拖垮移动端续航；而在商业图像处理器芯片（如 STMicroelectronics 方案）中，传感器经 CSI-2 接口输出的是连续局部图像行流，片内仅配约 256 KB 级 SRAM 且不设外挂 DRAM。与此同时，早期基于 FPGA 或脉动阵列的 CNN 加速器往往针对固定卷积核大小或单层参数硬连线，缺乏跨网络通用性。因此，利用 CNN 本身的参数紧凑性彻底移除 DRAM、将二维空间复用下沉到传感器端处理，是一个切中系统级能耗痛点的真问题。</p>
+<h2>问题的具体定义</h2>
+<p>ShiDianNao 的系统边界设定在商用嵌入式图像处理器芯片内部：经 CSI-2 串行接口从传感器接收局部图像条带流（partial frame sections），在受限的微控制器辅助下完成端到端 CNN 推理（不包含离线训练），仅向宿主总线或应用处理器输出少量识别结果字节（如类别标签与坐标），全程不设外部 DRAM 控制器，也不进行高分辨率整帧图像（例如 800 万像素需数 MB）的片上缓存。</p>
+<p>评估负载选取了 10 个来自真实视觉识别应用的代表性 CNN（包含 LeNet-5、CNP、MPCNN、Face Recognition、Simple Conv、CFF、NEO、ConvNN、Gabor 与 Face Alignment），涵盖标准卷积层、最大/平均池化层、LRN/LCN 局部归一化层及全连接分类层。其中最大单层神经元特征图占用 45 KB，最大模型权重占用 118.30 KB，整网总存储需求在 5.36 KB 至 136.11 KB 之间。优化目标是在保持 16-bit 定点计算精度不明显损失（已有研究验证相对 FP32 几乎无损）的前提下，同时最小化片外/片内数据搬运能耗、芯片面积与控制开销，并满足 640×480 视频流的实时处理吞吐要求。</p>
+<h2>采用了什么方法</h2>
+<p>ShiDianNao 的总体架构由四大组件构成：分离式片上 SRAM 缓冲组（NBin、NBout、SB）、执行 16-bit 定点二维运算的 8×8 网格 NFU、负责非线性激活与除法的轻量级 ALU，以及基于两级 HFSM 的指令缓冲（IB）与译码控制单元。</p>
+<div class="diagram"><pre>Sensor (CSI-2 stream) ---&gt; [NBin SRAM: 64 KB (2*Py banks)] &lt;==swap==&gt; [NBout SRAM: 64 KB]
+                                |   ^                                     ^
+                                v   | (6 read modes / 1 write mode)       |
+[SB SRAM: 128 KB] -------&gt; +-----------------------------------------+    |
+(Synapse weights)          |  NFU: Px * Py (8x8) 2D Mesh of PEs      |----+---&gt; [ALU]
+                           |  [PE] &lt;-&gt; [PE]  (FIFO-H &amp; FIFO-V shift) |    (tanh/sigmoid/div)
+[IB SRAM: 32 KB] --------&gt; |  Each PE binds 1 output neuron          |
+(61-bit HFSM inst.)        +-----------------------------------------+</pre></div>
+<p><strong>计算阵列与二维数据流（Owner-Computes Output-Stationary）</strong>：与将卷积核映射到 PEs 或将特征图展平为 1D 向量的做法不同，ShiDianNao 的 NFU 由 Px×Py（实现为 8×8=64 个）PE 组成二维网格，每个 PE 专门绑定并驻留计算一个输出神经元，直到该神经元全部输入突触累加完成才切换到下一输出节点，从而避开了变长卷积核下复杂的多路复用器（MUX）网络。在卷积层执行中，SB 在每周期向所有 PE 广播同一个共享卷积核权重 ωi,j；各 PE 仅在首周期从 NBin 读入初始像素并在内部移位，随后利用左右/上下相邻输出神经元卷积窗口的高度重叠特性，直接通过每个 PE 内置的水平移位队列（FIFO-H，深度 Sx）和垂直移位队列（FIFO-V，深度 Sx×Sy）向右邻和下邻 PE 传递已读取的输入神经元。在 64-PE 规模的 LeNet-5 C1 层实测中，这一 PE 间传播机制将 NBin 到 NFU 的内部读带宽需求降低了 73.88%。</p>
+<p><strong>面向不同层类型的多模式片上存储组织</strong>：为了避免全连接层、池化层与卷积层互相干扰，片上 288 KB SRAM 被物理拆分为 64 KB NBin、64 KB NBout（各 2×Py 个 bank，每 bank 宽 Px×2 字节）、128 KB SB（Py 个 bank）与 32 KB IB。NBin 与 NBout 在层间切换时互换输入输出角色，其控制器支持 6 种读模式——包括一次读取前/后 Py 个 bank（对应二维块加载）、单 bank 读（行加载）、每 bank 读单个神经元（列偏移加载）、单神经元广播（用于无权值共享的分类层，每周期同时从 SB 读取 64 个不同权重配对同一输入像素）以及非单位步长跨步读。对于 LRN 与 LCN 归一化层，硬件并未增设专用电路，而是将其拆解为卷积、元素级平方、矩阵加、分类子层以及 ALU 的指数/除法（分段 16 段线性插值近似激活函数）组合执行，保证控制路径统一。</p>
+<p><strong>基于两级 HFSM 的高密度指令控制</strong>：如果直接把全部控制信号按周期显式存储，每周期需 97-bit，一个 50K 周期的 CNN 需要超过 600 KB 指令 SRAM，足以抵消省下的面积。作者利用 CNN 层内规则的行列循环结构，设计了两级层次化有限状态机：一级状态区分任务类别（卷积、池化、分类、ALU、矩阵算术等），二级状态刻画层内行/列扫描与窗口填充阶段。每条 61-bit 指令仅编码一个 HFSM 状态及特征图/核尺寸参数，即可自主驱动数十至上百周期的精确控制信号。该方案将 50K 周期 CNN 的控制代码压至 1 KB，译码器在 65 nm 下仅占 0.03 mm²。</p>
+<h2>优点和缺点</h2>
+<p><strong>优点（定性对比与核心结果）</strong>：与需要外部 DRAM 或依赖主机重度调度的早期加速器相比，ShiDianNao 真正证明了在视觉领域把“数据流 + 存储层次 + 传感器接口”联合设计可以彻底摆脱主存墙。在 65 nm 版图后仿评测中（所有基准的外部输入图像均按公平原则保守计入访存能耗），ShiDianNao 平均比 Xeon E7-8830 CPU 快 46.38×，比 NVIDIA K20M GPU（Caffe）快 28.94× 且能效高 4,688.13×；对比按同等 64 乘加器规模重实现、且给足 62.5 GB/s 假想带宽的 DianNao，ShiDianNao 在 10 个基准中 9 个更快（均值 1.87×），总能耗降低 63.48×。更具说服力的消融对比是：即便把 DianNao 的主存访存能耗强制设为零（DianNao-FreeMem），ShiDianNao 凭借分离式片上缓冲与 PE 间二维传播依然保持 1.66× 能效优势；若直接嵌入传感器从 CSI 流写入 NBin，能效优势进一步扩大至 87.39×（vs DianNao）和 2.37×（vs DianNao-FreeMem），且 4 个片上 SRAM 仅占总能耗的 11.43%。就范式突破与领域影响而言，本文属于毫无疑问的 <strong>Fundamental</strong> 奠基工作。</p>
+<p><strong>缺点与局限</strong>：从现代深度学习尺度与公平对比角度审视，本文存在四项明显局限。第一，<strong>模型规模假设严重受限于早期轻量化 CNN</strong>：论文评测的 10 个网络总存储均 ≤136 KB（最大如 LeNet-5 为 136.11 KB），且输入需裁剪或分块滑窗至 64×36 级处理（640×480 图像需切分 1,073 个重叠区域，ConvNN 仅勉强达 20 FPS）；即便同期 ImageNet 上的 AlexNet（约 60M 参数）也完全无法装入 288 KB SRAM，因此“零 DRAM 访存”的论断仅在特定小型端侧视觉模型成立，无法外推至现代大模型或高分辨率骨干网。第二，<strong>小特征图下存在严重的 PE 阵列欠利用问题</strong>：由于每个 PE 固定绑定同一输出特征图上的一个输出神经元，当深层特征图尺寸小于 8×8（例如 Simple Conv 的 C2 层仅 5×5，或全连接层输出神经元较少）时，大量 PE 处于闲置状态，导致 Simple Conv 上 ShiDianNao 反而慢于 DianNao 基准；作者明确承认出于简化编程模型放弃了多特征图并行映射。第三，<strong>基线比较的工艺与硬件口径存在偏差</strong>：65 nm 的 ShiDianNao 对比的是 28 nm 的 K20M GPU，后者在小核（small kernel）与低批大小下难以填满 2,496 个线程，且全精度 FP32 算子未针对 16-bit 定点优化；同时对比的 64-MAC 版 DianNao 仅是论文作者按比例缩减的估算模型而非官方流片芯片。第四，论文<strong>未给出 16-bit 定点截断及 16 段线性激活近似在 10 个基准上的实测精度退化数据</strong>，仅引用前人经验结论，且架构完全只面向推理而缺乏任何稀疏或低比特压缩支持。</p>
+  </div>
+  <footer class="article-footer">
+    <div></div>
+    <div><a href="rdd-nsdi2012.html">Spark RDD →</a></div>
+  </footer>
+</article>
+
+  </div>
+  
+</body>
+</html>

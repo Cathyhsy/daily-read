@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-25",
+  "order": 5,
+  "slug": "cortenmm-sosp2025",
+  "short_title": "CortenMM",
+  "title": "CortenMM: Efficient Memory Management with Strong Correctness Guarantees",
+  "authors": "Junyang Zhang, Xiangcan Xu, Yonghao Zou, Zhe Tang, Xinyi Wan, Kang Hu, Siyuan Wang, Wenbo Xu, Di Wang, Hao Chen, Lin Huang, Shoumeng Yan, Yuval Tamir, Yingwei Luo, Xiaolin Wang, Huashan Yu, Zhenlin Wang, Hongliang Tian, Diyu Zhou (Peking University, Ant Group, CertiK, UCLA, Michigan Tech)",
+  "venue": "SOSP '25",
+  "bucket": "Systems",
+  "nature": "Fundamental",
+  "tags": ["Systems", "OS Kernel", "Verification"],
+  "paper_id": "SOSP25-cortenmm",
+  "pdf_url": "http://web.cs.ucla.edu/~tamir/papers/sosp25.pdf",
+  "source_url": "https://doi.org/10.1145/3731569.3764836",
+  "local_pdf": "papers/2026-12-25/05_cortenmm_sosp2025.pdf",
+  "read_scope": "Full text (17p, Sec 1–8)",
+  "one_liner": "SOSP '25 最佳论文：指出传统 OS 虚拟内存瓶颈源自 VMA 与页表双层抽象的同步泥潭，彻底移除软件 VMA 层并提出基于单层页表描述符的事务性 RCursor 接口与 Verus 形式化验证。"
+}

@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SmoothE — daily-paper-read</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+(function () {
+  var saved = localStorage.getItem('dpr-theme');
+  if (saved === 'light' || saved === 'dark') {
+    document.documentElement.setAttribute('data-theme', saved);
+  }
+})();
+function toggleTheme() {
+  var cur = document.documentElement.getAttribute('data-theme');
+  var isDark = cur ? cur === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+  var next = isDark ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  localStorage.setItem('dpr-theme', next);
+}
+</script>
+</head>
+<body>
+  <div class="wrap wrap-article">
+    
+<header class="topbar">
+  <a class="site-title" href="../../index.html">daily-paper-read</a>
+  <nav class="nav-right">
+    <span>2026-12-25</span>
+    <button class="theme-btn" onclick="toggleTheme()" aria-label="Theme">◐</button>
+  </nav>
+</header>
+<article>
+  <div class="article-header">
+    <div class="card-meta"><span class="badge">ASPLOS &#x27;25</span><span class="badge">Compiler</span><span class="badge badge-fundamental">Fundamental</span><span class="badge">Compiler</span><span class="badge">E-Graph</span><span class="badge">GPU</span></div>
+    <h1 class="article-title">SmoothE: Differentiable E-Graph Extraction</h1>
+    <p class="article-sub">Yaohui Cai, Kaixin Yang, Chenhui Deng, Cunxi Yu, Zhiru Zhang (Cornell University, University of Maryland) · Full text (15p, Sec 1–7 + App A)</p>
+    <div class="article-links"><a href="https://www.csl.cornell.edu/~yc2632/data/smoothe_asplos2025_final.pdf" target="_blank" rel="noopener">PDF</a><a href="https://doi.org/10.1145/3669940.3707262" target="_blank" rel="noopener">Source</a><span class="article-local">papers/2026-12-25/04_smoothe_asplos2025.pdf</span></div>
+  </div>
+  <div class="tldr-box"><strong>一句话：</strong>ASPLOS '25 最佳论文：用概率连续松弛与 GPU 并行信念传播、配合 NOTEARS 连续无环惩罚和 SCC 分解，把 NP-hard 的 E-Graph 提取转化为可微分梯度优化并支持非线性机器学习代价模型。</div>
+  <div class="article-body">
+    <h2>解决了什么问题</h2>
+<p>本文针对编译器优化、硬件综合与定理证明中基于等式饱和（equality saturation）的等价图（e-graph）提取难题，提出了首个完全可微分的 GPU 加速提取框架 SmoothE。当重写规则在 e-graph 中饱和展开后，如何从海量等价表达中提取出满足完整性与无环约束的最优子图已被证明为 NP-hard 问题；现有整数线性规划（ILP）求精方法在大规模图上耗时极长且只能支持线性可加代价函数，而传统贪心启发式方法因忽略公共子表达式（CSE）复用而频频陷入次优解。SmoothE 将离散二值决策连续松弛为概率优化，在 5 个真实编译器/硬件综合数据集的线性代价评测中以秒级 GPU 耗时（相对 ILP 提速 8×–37×）取得逼近商业求解器 CPLEX 10 小时 Oracle 的求解质量，同时首次原生支持非线性乃至基于神经网络（MLP）的端到端学习型代价模型。</p>
+<p>本文的核心 contribution 包括三方面：第一，提出概率化可微分提取公式，引入条件选择概率 <code>cp</code> 经由并行环状信念传播（LBP）映射到边际概率 <code>p</code> 以满足完备性约束，并借助 NOTEARS 矩阵指数惩罚项保证无环性；第二，在 PyTorch 中围绕稀疏张量（SpMV）、多随机种子批量并行（seed batching）、强连通分量（SCC）分解以及批量矩阵指数均值近似实现全流程 GPU 向量化优化，相对未优化 CPU 基线最高取得逾两个数量级的端到端提速且避免显存溢出；第三，在 DSP 向量化、CGRA 映射、FPGA HLS、算术数据通路综合及深度学习张量图超优化五大真实数据集和合成非线性 MLP 代价模型上完成系统对比，证明 SmoothE 在可扩展性、求解质量与代价模型表达力之间打破了传统二元对立。</p>
+<h2>为什么会发现这样的问题</h2>
+<p>在现代编译器（如 Cranelift、Tensat、Diospyros、Allo）和硬件数据通路优化（ROVER、IMPRESS、E-syn）中，基于 egg/egglog 的等式饱和之所以流行，正是因为它能同时保留所有重写方向而彻底绕开传统串行优化的 phase ordering 困境。然而，等式饱和把难题后移到了“提取（extraction）”阶段：当 e-graph 包含数万至数十万个 e-node 与海量等价环路（例如交换律/结合律产生的相互依赖）时，提取阶段瞬间成为全流程瓶颈。</p>
+<p>既有的两类主流方案均存在结构性缺陷。一方面，基于工作队列的自底向上启发式算法（如 egg 默认提取器及 extraction-gym 中的 heuristic+）虽然毫秒级出解，但按单类局部代价累加的方式天然忽略了跨父节点的公共子表达式复用——哪怕像 <code>tan α</code> 被两处复用这样的简单场景也会选出代价高达 27 而非全局最优 19 的方案；在 Tensat 张量图上启发式解甚至比 Oracle 劣化达 46.4%（均值 11.9%–12.1%）。另一方面，TenSat 等采用的 MILP 精确求解虽能捕获 CSE 与拓扑约束，但只运行在 CPU 上且在中等规模 e-graph 上就极易触发 15 分钟超时甚至无可行解（开源求解器 SCIP 与 CBC 在多个数据集频频失败）。更重要的是，真实编译/综合场景的代价往往高度非线性（例如 E-syn 中的工艺映射聚类效应需要 XGBoost 排序，ROVER 中的功耗需要 RTL 翻转率代理模型），线性代价模型无法刻画算子间的二阶交互，而 ILP 与工作队列启发式根本无法直接优化黑盒或可微 ML 代价模型。因此，寻找一种能跑在 GPU 上且兼容复杂非线性目标的新型提取范式，对编译与综合领域具有极高的现实价值。</p>
+<h2>问题的具体定义</h2>
+<p>设输入 e-graph 包含 N 个 e-node（记为 <code>{nᵢ}</code>）与 M 个 e-class（记为 <code>{mⱼ}</code>，其中根 e-class 索引为 <code>0</code>）。<code>chᵢ</code> 表示 e-node <code>nᵢ</code> 依赖的子 e-class 集合，<code>paⱼ</code> 表示依赖 e-class <code>mⱼ</code> 的父 e-node 集合，<code>ec(i)</code> 为 <code>nᵢ</code> 所属的 e-class。目标是求二值选择向量 <code>s ∈ {0, 1}ᴺ</code>，在满足以下三条合法性约束的前提下最小化用户给定代价 <code>f_b(s)</code>：</p>
+<ol><li><strong>根节点完备性</strong>：根 e-class <code>m₀</code> 中必须恰好选中 1 个 e-node（<code>∑_{k ∈ m₀} s_k = 1</code>）。</li><li><strong>子孙完备性</strong>：若任一 e-node <code>nᵢ</code> 被选中，则其每个子 e-class <code>j ∈ chᵢ</code> 中必须选中至少（采样时恰好）1 个 e-node（<code>∀i, ∀j ∈ chᵢ, sᵢ ≤ ∑_{k ∈ mⱼ} s_k</code>）。</li><li><strong>无环性（Acyclicity）</strong>：被选中 e-node 与 e-class 构成的依赖子图不得包含任何有向环路，避免生成无限递归或不可求值的非法程序。</li></ol>
+<p>评测涵盖两大类代价模型：线性代价 <code>f_b(s) = u⊤s</code>（例如 GPU 执行时间或 FPGA 资源占用）与非线性 ML 代价 <code>f(x) = f_linear(x) + f_non-linear(x)</code>（以 4 层 ReLU MLP 模拟跨算子交互修正）。工作负载来自 5 个真实编译/综合数据集——<code>diospyros</code>（DSP 向量化，最大 218,933 e-node）、<code>flexc</code>（CGRA 映射）、<code>impress</code>（FPGA 大整数乘法 HLS，最大 90,312 e-class）、<code>rover</code>（算术数据通路）、<code>tensat</code>（ResNet-50/BERT 等张量图）——外加 2 个富含公共子表达式的对抗性 NP-hard 转化图（<code>set</code> 最小集合覆盖与 <code>maxsat</code>）。核心评估指标为相对于 CPLEX 运行 10 小时所得 Oracle 解的归一化代价增量百分比、求解 wall-clock 耗时、不可行失败次数以及随时（anytime）收敛曲线。</p>
+<h2>采用了什么方法</h2>
+<p>SmoothE 的整体思路是将离散二值向量 <code>s ∈ {0, 1}ᴺ</code> 连续松弛为各 e-node 的无条件选中概率 <code>p ∈ [0, 1]ᴺ</code>，并将三条硬约束拆解为“条件概率参数化 + 可微概率传播 + 连续无环惩罚”，经由 PyTorch 反向传播联合优化，每轮迭代末尾再从收敛概率中快速采样还原离散合法解。</p>
+<div class="diagram"><pre>Free logits theta (B seeds x N) --Softmax within e-class--&gt; Conditional prob cp (sum=1)
+        |                                                           |
+        | (Backprop gradient of L)                                  | Parallel LBP phi(cp)
+        |                                                           v
+[Total Loss L = f(p) + lambda * sum_SCC h(A_t)] &lt;--- Marginal prob p in [0,1]^N
+        |
+        +--&gt; Greedy Top-Down Sampling from root m_0 (each step) ---&gt; Best valid discrete s*</pre></div>
+<p><strong>条件概率重参数化与并行环状信念传播（LBP）</strong>：如果直接优化无条件概率 <code>p</code>，不仅要显式维护复杂的跨层不等式约束（1b–1c），而且父节点变化会破坏约束满足。SmoothE 巧妙地改以条件概率 <code>cpᵢ = P(nᵢ chosen | m_{ec(i)} chosen)</code> 作为优化变量，对每个 e-class 内的自由变量 <code>θ</code> 施以 <code>Softmax</code>，天然保证同类节点条件概率和为 1。随后通过可微函数 <code>p = ϕ(cp)</code> 递推计算边际概率：<code>pᵢ = cpᵢ · P(m_{ec(i)} chosen)</code>。对于父节点相关性，SmoothE 给出了三种可微假设：独立假设 <code>1 − ∏_{k ∈ pa}(1 − p_k)</code>、完全正相关假设 <code>max_k p_k</code> 以及两者的算术平均（默认采用混合假设，各数据集亦可通过单图轻量网格搜索选优）。为避开含环 e-graph 无法按拓扑序串行更新的问题，SmoothE 从根节点置 <code>1</code>、其余类置 <code>0</code> 开始，对全图并行迭代执行矩阵乘更新直至 <code>p</code> 收敛——这一“去顺序依赖”的并行调度天然契合 GPU SIMT 向量化。</p>
+<p><strong>基于 NOTEARS 与 SCC 分解的连续无环惩罚</strong>：为在连续空间禁止环路，SmoothE 引入结构学习领域的 NOTEARS 定理：将 e-class 间的转移概率矩阵定义为 <code>A_t[i, j] = ∑_{n_k ∈ mᵢ, mⱼ ∈ ch_k} cp_k</code>，当且仅当矩阵指数迹约束 <code>h(A_t) = tr(e^{A_t}) − d = 0</code> 时图严格无环。由此目标函数化为无约束（仅 <code>cp</code> 经 Softmax 约束）的 <code>L = f(p) + λ · h(A_t)</code>。然而直接对整个大稀疏图求 Padé 近似矩阵指数涉及高耗内存的线性方程组求解，极易爆显存。SmoothE 实施了两项关键加速：其一，先做有向图强连通分量（SCC）分解，因为有向环只可能存在于同一 SCC 内部，只需对各独立 SCC 分别累加 <code>h(A_t)</code> 即可大幅缩减矩阵尺寸；其二，面对多随机种子并行批次 <code>B</code>，用单个平均转移矩阵的矩阵指数 <code>tr(e^{(1/B)∑ A_t[i]})</code> 近似 B 个矩阵指数的均值，直接将最昂贵的矩阵指数算子开销压缩为 <code>1/B</code>（论文指出正是该优化消除了大型 e-graph 的 GPU OOM）。</p>
+<p><strong>稀疏实现、Seed Batching 与离散采样</strong>：针对 e-graph 平均边密度极低（<code>4.7×10⁻⁵</code> 至 <code>1.2×10⁻²</code>）的特点，SmoothE 全程采用 <code>{0, 1}ᴹˣᴺ</code> 稀疏张量（<code>torch_sparse</code> SpMV）避免 <code>min(M, N)²</code> 稠密矩阵。针对图算法跨 GPU 切分通信开销大的痛点，SmoothE 放弃单图模型并行，转而采用 <strong>Seed Batching</strong>：在单卡上同时批量优化 <code>B</code> 个不同随机初始化的 <code>θ</code> 副本（最高 <code>B=256</code>），在 <code>rover/box_3</code> 消融中，<code>B &lt; 64</code> 时耗时呈远低于线性的增长且 256 种子将方差压至 0。每次迭代后，采样器从根 e-class 出发，沿途贪心挑选条件概率 <code>cp</code> 最大的节点并展开其子 e-class，天然满足完备性且耗时仅占总运行时间的 4.8%–21.8%，随时记录最优合法离散解 <code>s*</code>。</p>
+<h2>优点和缺点</h2>
+<p><strong>优点（定性对比与核心结果）</strong>：在线性代价真实数据集（表 2）上，SmoothE 展现出极佳的“质量-速度”帕累托前沿：在 15 分钟时限内，开源 ILP 求解器 SCIP 与 CBC 屡屡超时或产生高达 66.6%–260% 的代价劣化乃至无法给出可行解；商业求解器 CPLEX 虽质量优异，但在 <code>rover</code>、<code>tensat</code> 与 <code>diospyros</code> 上分别耗时 520.4 s、678.2 s 与 211.8 s；而 SmoothE 在 A100 GPU 上全部在 4.6–24.4 s 内完成（相对 ILP 提速 8×–37×），在 <code>diospyros</code>/<code>flexc</code>/<code>impress</code>/<code>rover</code> 上相对 10 小时 Oracle 的均值劣化仅 <code>0.0%–0.2%</code>，在最难的 <code>tensat</code> 上均值劣化 <code>4.6%</code>（明显优于 <code>egg</code> 启发式的 <code>12.1%</code>，且在 <code>NASRNN</code> 等子图上取得比 CPLEX 15 分钟更好的解 0.956 vs 1.036）。在非线性 MLP 代价实验（图 5）中，面对完全无法编码非线性交互的近似 <code>ILP*</code> 与易陷局部最优的遗传算法，SmoothE 在全部 5 个数据集上均取得最低代价且单图耗时均不超过 1 分钟；图 6 消融也证实 GPU 向量化与矩阵指数优化各自带来约 10× 加速。在 e-graph 提取这一基础编译器难题上开辟可微分连续松弛新路线，本文属于当之无愧的 <strong>Fundamental</strong> 工作。</p>
+<p><strong>缺点与局限</strong>：严格审视全文细节，SmoothE 仍存在四点明显不足。第一，<strong>离散采样阶段并未在结构上硬保证无环性</strong>：采样器在逐层挑选最大 <code>cp</code> 节点时仅保证完备性（a）（b），无环性完全依赖惩罚项 <code>λ·h(A_t)</code> 在优化中将环路边概率压零；若提前终止或超参 <code>λ</code> 失调，采样仍可能撞上残余环路（文中第 3.5 节坦承采样仅保证 a/b）。第二，<strong>非线性代价评测依赖合成代理而非真实下游编译器/综合器</strong>：第 5.5 节因 E-syn/ROVER 等外部非线性代码未开源，作者用随机负值回归拟合了一个合成 4 层 MLP 来充当“对抗性非线性代价”，虽验证了管线可微优化能力，却未能证明提取出的程序在实际 FPGA/GPU/工艺库上真能兑现比线性提取更快的实机编译收益。第三，<strong>硬件门槛与显存可扩展性受限</strong>：主实验依托 80 GB 显存的 A100 GPU，移植到 11 GB 消费级 RTX 2080 Ti（表 5）时即便将种子数缩小 8×，仍在 <code>diospyros</code>（3 例）和 <code>tensat</code>（1 例）上发生单种子 OOM 失败；此外不同数据集需人工切换甚至网格搜索“独立/正相关/混合”三种概率假设（表 2 注脚明确按数据集手工指定了不同假设），而非全自动自适应。第四，在结构信息匮乏的纯组合对抗图（<code>set</code> 与 <code>maxsat</code>，表 4）上，所有 ILP 均在 33 s 内求得 0% 误差精确解，而 SmoothE 仍留有 21.9%–22.9% 的平均差距，说明其在无图局部结构的纯组合难题上无法取代精确分支定界求解器。</p>
+  </div>
+  <footer class="article-footer">
+    <div><a href="llm265-micro2025.html">← LLM.265 / VcLLM</a></div>
+    <div><a href="cortenmm-sosp2025.html">CortenMM →</a></div>
+  </footer>
+</article>
+
+  </div>
+  
+</body>
+</html>

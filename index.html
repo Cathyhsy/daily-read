@@ -36,6 +36,53 @@ function toggleTheme() {
 <main>
   
 <section class="day-group">
+  <h2 class="day-label">2026-12-25</h2>
+  <div class="card-list">
+<a class="card" data-kind="paper" href="p/2026-12-25/shidiannao-isca2015.html">
+  <div class="card-meta"><span class="badge">ISCA &#x27;15</span><span class="badge">Classic</span><span class="badge badge-fundamental">Fundamental</span></div>
+  <div class="card-title">ShiDianNao: Shifting Vision Processing Closer to the Sensor</div>
+  <p class="card-summary">利用 CNN 权值共享带来的小模型体积把整网塞进 288 KB 片上 SRAM 并直接贴近 CMOS/CCD 传感器流式处理，配合 2D PE 网格互连复用彻底消除 DRAM 访问。</p>
+</a>
+
+<a class="card" data-kind="paper" href="p/2026-12-25/rdd-nsdi2012.html">
+  <div class="card-meta"><span class="badge">NSDI &#x27;12</span><span class="badge">Classic</span><span class="badge badge-fundamental">Fundamental</span></div>
+  <div class="card-title">Resilient Distributed Datasets: A Fault-Tolerant Abstraction for In-Memory Cluster Computing</div>
+  <p class="card-summary">NSDI &#x27;12 最佳论文：用只读、基于粗粒度确定性变换的血统（Lineage）抽象替代细粒度可变共享内存，在不复制数据的前提下实现百倍级迭代加速与并行局部容错。</p>
+</a>
+
+<a class="card" data-kind="paper" href="p/2026-12-25/llm265-micro2025.html">
+  <div class="card-meta"><span class="badge">MICRO &#x27;25</span><span class="badge">Architecture</span><span class="badge badge-fundamental">Fundamental</span></div>
+  <div class="card-title">VcLLM: Video Codecs are Secretly Tensor Codecs</div>
+  <p class="card-summary">MICRO &#x27;25 最佳论文（arXiv 版 VcLLM）：揭示视频编解码器中的 DCT 变换、帧内预测与 CTU 变长划分天然契合 LLM 张量分布特性，直接复用 GPU 内置 NVENC/NVDEC 并提出面积仅 ~3 mm² 的专用张量编解码器 T.265。</p>
+</a>
+
+<a class="card" data-kind="paper" href="p/2026-12-25/smoothe-asplos2025.html">
+  <div class="card-meta"><span class="badge">ASPLOS &#x27;25</span><span class="badge">Compiler</span><span class="badge badge-fundamental">Fundamental</span></div>
+  <div class="card-title">SmoothE: Differentiable E-Graph Extraction</div>
+  <p class="card-summary">ASPLOS &#x27;25 最佳论文：用概率连续松弛与 GPU 并行信念传播、配合 NOTEARS 连续无环惩罚和 SCC 分解，把 NP-hard 的 E-Graph 提取转化为可微分梯度优化并支持非线性机器学习代价模型。</p>
+</a>
+
+<a class="card" data-kind="paper" href="p/2026-12-25/cortenmm-sosp2025.html">
+  <div class="card-meta"><span class="badge">SOSP &#x27;25</span><span class="badge">Systems</span><span class="badge badge-fundamental">Fundamental</span></div>
+  <div class="card-title">CortenMM: Efficient Memory Management with Strong Correctness Guarantees</div>
+  <p class="card-summary">SOSP &#x27;25 最佳论文：指出传统 OS 虚拟内存瓶颈源自 VMA 与页表双层抽象的同步泥潭，彻底移除软件 VMA 层并提出基于单层页表描述符的事务性 RCursor 接口与 Verus 形式化验证。</p>
+</a>
+
+<a class="card" data-kind="paper" href="p/2026-12-25/artisan-arxiv2026.html">
+  <div class="card-meta"><span class="badge">arXiv &#x27;26</span><span class="badge">Frontier · Agentic Opt</span><span class="badge badge-incremental">Incremental</span></div>
+  <div class="card-title">ARTISAN: Unlocking LLM Kernel Optimization on Hardware Agents Have Yet to Master</div>
+  <p class="card-summary">通过“专家-智能体实测对比阶梯 + 独立写作检验”在不改模型权重的前提下自动习得诊断工具 ϕ 与实现指南 g，在 Trainium 2/3 与 Tenstorrent 网格加速器上超越现有搜索与经验学习框架 1.16–3.43×。</p>
+</a>
+
+<a class="card card-news" data-kind="news" href="n/2026-12-25.html">
+  <div class="card-meta"><span class="badge badge-news">News</span><span class="badge">3 items</span></div>
+  <div class="card-title">2026-12-25 领域动态</div>
+  <p class="card-summary">Google DeepMind 上线实时神经符号智能体安全监督层；三星电机半导体玻璃基板首家通过 Broadcom + TSMC 封装级可靠性验证；NVIDIA GEAR 公布人形机器人统一纯视觉移动操作策略 SuperSONIC。</p>
+</a>
+</div>
+</section>
+
+<section class="day-group">
   <h2 class="day-label">2026-12-24</h2>
   <div class="card-list">
 <a class="card" data-kind="paper" href="p/2026-12-24/eyeriss-isca2016.html">

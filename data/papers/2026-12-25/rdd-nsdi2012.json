@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-25",
+  "order": 2,
+  "slug": "rdd-nsdi2012",
+  "short_title": "Spark RDD",
+  "title": "Resilient Distributed Datasets: A Fault-Tolerant Abstraction for In-Memory Cluster Computing",
+  "authors": "Matei Zaharia, Mosharaf Chowdhury, Tathagata Das, Ankur Dave, Justin Ma, Murphy McCauley, Michael J. Franklin, Scott Shenker, Ion Stoica (UC Berkeley)",
+  "venue": "NSDI '12",
+  "bucket": "Classic",
+  "nature": "Fundamental",
+  "tags": ["Systems", "Distributed", "Dataflow"],
+  "paper_id": "NSDI12-rdd",
+  "pdf_url": "https://www.usenix.org/system/files/conference/nsdi12/nsdi12-final138.pdf",
+  "source_url": "https://www.usenix.org/conference/nsdi12/technical-sessions/presentation/zaharia",
+  "local_pdf": "papers/2026-12-25/02_rdd_nsdi2012.pdf",
+  "read_scope": "Full text (14p, Sec 1–9)",
+  "one_liner": "NSDI '12 最佳论文：用只读、基于粗粒度确定性变换的血统（Lineage）抽象替代细粒度可变共享内存，在不复制数据的前提下实现百倍级迭代加速与并行局部容错。"
+}

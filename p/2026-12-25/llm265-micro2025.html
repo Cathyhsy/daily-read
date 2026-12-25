@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LLM.265 / VcLLM — daily-paper-read</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+(function () {
+  var saved = localStorage.getItem('dpr-theme');
+  if (saved === 'light' || saved === 'dark') {
+    document.documentElement.setAttribute('data-theme', saved);
+  }
+})();
+function toggleTheme() {
+  var cur = document.documentElement.getAttribute('data-theme');
+  var isDark = cur ? cur === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+  var next = isDark ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  localStorage.setItem('dpr-theme', next);
+}
+</script>
+</head>
+<body>
+  <div class="wrap wrap-article">
+    
+<header class="topbar">
+  <a class="site-title" href="../../index.html">daily-paper-read</a>
+  <nav class="nav-right">
+    <span>2026-12-25</span>
+    <button class="theme-btn" onclick="toggleTheme()" aria-label="Theme">◐</button>
+  </nav>
+</header>
+<article>
+  <div class="article-header">
+    <div class="card-meta"><span class="badge">MICRO &#x27;25</span><span class="badge">Architecture</span><span class="badge badge-fundamental">Fundamental</span><span class="badge">Architecture</span><span class="badge">Compression</span><span class="badge">Video Codec</span></div>
+    <h1 class="article-title">VcLLM: Video Codecs are Secretly Tensor Codecs</h1>
+    <p class="article-sub">Ceyu Xu, Yongji Wu, Xinyu Yang, Beidi Chen, Matthew Lentz, Danyang Zhuo, Lisa Wu Wills (Duke University, CMU) · Full text (13p, Sec I–VII)</p>
+    <div class="article-links"><a href="https://arxiv.org/pdf/2407.00467" target="_blank" rel="noopener">PDF</a><a href="https://arxiv.org/abs/2407.00467" target="_blank" rel="noopener">Source</a><span class="article-local">papers/2026-12-25/03_llm265_micro2025.pdf</span></div>
+  </div>
+  <div class="tldr-box"><strong>一句话：</strong>MICRO '25 最佳论文（arXiv 版 VcLLM）：揭示视频编解码器中的 DCT 变换、帧内预测与 CTU 变长划分天然契合 LLM 张量分布特性，直接复用 GPU 内置 NVENC/NVDEC 并提出面积仅 ~3 mm² 的专用张量编解码器 T.265。</div>
+  <div class="article-body">
+    <h2>解决了什么问题</h2>
+<p>本文（MICRO '25 最佳论文 <em>LLM.265</em> 的 arXiv 公开版）针对大语言模型在推理与分布式训练中面临的显存容量瓶颈与节点间通信带宽瓶颈，打破了传统量化方法必须按张量类型定制算法且依赖数据校准的局限，首次证明现代标准视频编解码器（H.264/H.265）是高效且通用的“张量编解码器”，并基于此构建了同时支持推理与训练压缩的框架 VcLLM，进一步推导出面向未来 GPU/加速器的极简专用硬件张量编解码器 T.264/T.265。通过仅启用视频编码器的帧内路径，VcLLM 无需任何校准集或训练微调即可把 LLaMA-3-70B 权重与 KV Cache 均压缩至 2.9 bits/值（5.5× 压缩率），配合 3.5 bits 流水线激活通信压缩，首次在 4 张仅 8 GB 显存的消费级边缘设备上跑通 128K 上下文的 70B 推理；在训练侧亦实现了无预热的数据并行与流水线并行通信压缩。</p>
+<p>本文的核心 contribution 有四点：第一，通过逐级消融实验揭示了视频编码流水线对 LLM 张量有效的底层物理原因——DCT 变换编码能将极少数破坏标准量化的离群值（outliers）能量均摊到整块频域系数中，而帧内预测天然捕捉到了按通道分布的边缘结构，唯独帧间运动估计反而恶化码率；第二，利用上述发现提出“先不相干旋转（Hadamard）+ 8-bit RTN，再经 H.265 帧内编码”的分数比特率、数据无关通用压缩管线，同时覆盖权重、KV Cache、前向激活、激活梯度与权重梯度五类张量；第三，在 PyTorch 与 DeepSpeed 中接入商用 GPU 硬件视频引擎（NVENC/NVDEC），验证了在 4×RTX 3090 上的端到端推理与训练收敛效果（甚至因去噪效应加快收敛）；第四，在 ASAP7 7 nm 工艺下对开源 H.264/H.265 RTL 进行综合布局布线，剔除无用的帧间预测与大型帧缓存后，给出面积仅约 0.6–2.4 mm²（达 100 Gbps 吞吐）、每比特能耗比 NCCL 通信低一个数量级的专用张量编解码器硬件方案 T.264/T.265。</p>
+<h2>为什么会发现这样的问题</h2>
+<p>传统模型压缩呈现严重的碎片化：针对权重的 GPTQ/AWQ 需要校准集与 Hessian 近似，针对激活的 SmoothQuant/QServe 主要加速 GEMM 计算而非跨机通信，针对梯度通信的 1-bit Adam/1-bit LAMB 不仅需要前期 15% 全精度预热并修改优化器状态，还完全无法压缩流水线并行中传输的激活梯度。更本质的限制在于，标量整数量化强制每个数值占用固定整数比特（如 3-bit 或 4-bit），一旦张量中存在高出中心分布几个数量级的离群值，就陷入“保离群值则中心精度崩塌、截断离群值则模型掉点”的两难。</p>
+<p>作者敏锐地察觉到，现代媒体芯片几乎标配硬核视频编解码器（如 NVIDIA GPU 上的 NVENC/NVDEC），而视频标准经过数十年演化早已内建了对抗空间非均匀性与符号分布冗余的成熟原语。通过在 LLaMA-2-7B 权重上固定均方误差 MSE &lt; 0.01 并逐一打开 H.265 编码模块（图 2），作者发现：原始 8-bit 直通经 CABAC 熵编码即降为 7.6 bit；开启 DCT 变换与量化后直接暴跌至 3.5 bit（减少 4.1 bit），因为正交 DCT 基把单点极大值（如 128）平滑分散成易于二进制编码的稀疏小系数；打开帧内预测利用通道维平滑分布再降至 2.9 bit；打开 CTU 四叉树自适应分块（等价于无硬件控制开销的隐式混合精度）降至 2.6 bit；但若继续打开帧间运动预测，比特率反而反弹至 3.1 bit（因为神经网络各层权重间缺乏类似视频连续帧的像素运动相关性）。这一反直觉的实证洞察构成了全篇工作的理论基石。</p>
+<h2>问题的具体定义</h2>
+<p>在资源受限的推理与分布式训练场景下，系统需对五类半精度（FP16/BF16）张量进行在线或离线压缩与解压：静态权重 W、动态增长的 KV Cache、流水线阶段间传递的激活 A、反向激活梯度 dA 以及数据并行 All-Reduce 中的权重梯度 dW。</p>
+<p>约束条件包括：第一，必须具备零样本（zero-shot）与数据无关性，即不得依赖任何下游任务校准数据集或训练后微调；第二，必须支持任意连续小数比特率（如 2.88 bits/值），以便按层与按张量敏感度细粒度调节；第三，解码与编码延迟和硬件面积代价必须显著低于网络/PCIe 传输耗时与能耗。评估指标涵盖推理侧在 WikiText-2 上的困惑度（PPL）与 8 项零样本常识推理准确率（PIQA、WinoGrande、HellaSwag 等）、训练侧在 Pile 子集（5M 样本）上 Pythia-160M/1.4B 的验证困惑度曲线，以及 7 nm RTL 综合的面积（mm²）、功耗（W）、每比特能耗（pJ/bit）与集群端到端通信建模加速比。</p>
+<h2>采用了什么方法</h2>
+<p>VcLLM 的工程框架运行在 PyTorch 与 DeepSpeed 之上，将任意高维张量切片重排为满足硬件视频编码器分辨率上限的 8-bit 灰度视频帧流（仅使用亮度 Luma 通道，色度通道置零），并强制关闭帧间 B/P 帧参考，仅以帧内（Intra-only）模式编码输出紧凑码流。</p>
+<div class="diagram"><pre>[FP16 Tensor: W / KV$ / Act / Grad]
+        |
+        +--&gt; (Weights only) Hadamard Incoherent Rotation (W_out * P, P^T * W_in)
+        v
+[8-bit RTN Quantization] ---&gt; [Tile/Chunk into 2D Luma Frames (Chroma=0)]
+        |
+        v
++-----------------------------------------------------------------------+
+| Repurposed Video Codec (H.265 / NVENC) or Stripped Tensor Codec T.265 |
+|  [1. CTU Quad-Tree Partition] -&gt; [2. Intra Prediction (Channel edges)]|
+|  [3. DCT Transform &amp; Quant]   -&gt; [4. CABAC Entropy Coding -&gt; Bitstream]|
++-----------------------------------------------------------------------+
+        |  (Stored in VRAM or sent over Network/PCIe)
+        v
+[NVDEC / T.265 Dec] ---&gt; [Dequantize to FP16] ---&gt; PyTorch / DeepSpeed Compute</pre></div>
+<p><strong>权重、KV Cache 与激活的双阶段编码策略</strong>：由于 NVENC 硬件仅接受 8-bit 整数像素输入，VcLLM 采用两阶段管线：对于静态权重，第一阶段借鉴 QuIP/QuaRot 的计算不变性，将随机符号对角阵与 Hadamard 矩阵乘积构成的正交矩阵 P 及其转置 P⊤ 分别折叠进相邻线性层权重（WoutP 与 P⊤Win），在不增设任何推理运行期参数的条件下事前打平权重离群值，再做 8-bit 通道级 RTN 量化；第二阶段送入禁用帧间预测的 H.265 编码器，利用 CTU 四叉树在块级自适应分配更小量化步长实现隐式混合精度，并将每层目标码率细调至平均 2.88 bits/值。对于运行时动态生成的 KV Cache 与流水线激活，由于无法离线旋转权重吸收，直接对其做通道级 RTN 至 INT8 后送入 H.265 编码器压至 2.9 bits（KV）和 3.5 bits（激活）。</p>
+<p><strong>面向训练梯度的残差补偿机制</strong>：在 Pythia-1.4B 流水线训练中，直接把前向激活压到 3.5 bits 不仅节省 78% 通信量，意外地还加速了收敛（8K 步验证 PPL 从未压缩的 42.7 降至 24.1），作者将其归因于有损变换等价于去噪与隐式梯度裁剪。然而反向传播中的梯度方差随训练推进跨 1–3 个数量级拉大，直接压缩激活梯度会在数百步后发散。为此，VcLLM 对激活梯度引入两阶段残差补偿：先将梯度 G 压缩为 3.5 bits 的 Comp(G)，前 2,500 步再用 VcLLM 将残差 G−Comp(G) 压成 3.5 bits，2,500 步后残差改用 8-bit RTN 量化，在全程保持约 10.1 bits 平均码宽（仍比 16-bit 节省 37% 通信）下实现比全精度更低的验证困惑度（36.7）。在 Pythia-160M 数据并行权重梯度压缩中，VcLLM 无需任何预热步或篡改 Adam 优化器即可从第 0 步稳定压缩至 2.6 bits（PPL 51.0，逼近未压缩 48.2）。</p>
+<p><strong>从视频编解码器到硬件张量编解码器（T.264/T.265）</strong>：实测显示消费级 RTX 3090 上的商用 NVENC/NVDEC 仅提供约 900 MB/s 与 1,100 MB/s 吞吐，只适合带宽 ≤10 Gbps 的链路。作者提取开源 H.264/H.265 RTL 在 ASAP7 7 nm 下分析版图，发现大量面积与功耗被帧间预测与大型参考帧缓存占据。剔除帧间路径后重构出的专用张量编解码器 T.264 与 T.265 在聚合至 100 Gbps 吞吐时，T.264 编/解码总面积仅 1.0 mm²（总功耗 1.0 W），T.265 编/解码总面积仅 2.9 mm²（编码 2.4 mm²/2.3 W，解码 0.5 mm²/0.9 W），仅为 RTX 3090 芯片面积的约 0.5%；T.264 编码加解码每比特总能耗为 97.8+63.5=161.3 pJ/bit，比实测 NCCL 端到端通信能耗（5,120 pJ/bit）低 31.7×，即使按 5× 压缩率折算通信依然带来 4.32× 集群能效收益。</p>
+<h2>优点和缺点</h2>
+<p><strong>优点（定性对比与核心结果）</strong>：VcLLM 的最大亮点在于跳出了算法孤岛，用单一架构原语横跨离线静态权重、在线动态 KV Cache、分布式激活及训练梯度。在 LLaMA-3-70B 上，无校准的 VcLLM（2.88 bits）在 PIQA/WinoGrande/HellaSwag 达到 81.5/77.5/63.7，以更低平均比特率追平依赖 WikiText-2 校准的 3.25-bit GPTQ-128G（80.6/77.1/63.5）和 AWQ-128G（81.4/78.6/63.5），且大幅领先无分组的 3-bit GPTQ/AWQ；配合 2.9-bit KV Cache（128K 上下文由 40 GB 压至 7.2 GB）与 3.5-bit 流水线激活，4 张 8 GB 设备仅需每卡 6.3 GB 模型 + 1.8 GB KV 即可运行 70B 推理（PIQA 仅从 81.5% 微降至 80.7%）。在 Pythia-160M 数据并行训练中，2.6-bit VcLLM（PPL 51.0）击败了需要 15% 预热的 3.25-bit 1-bit Adam（54.6）与 1-bit LAMB（79.0）。从启发硬件未来十年的角度，将多媒体硬件模块跨界重定义为 AI 互连压缩单元具有极强的原创性与系统视野，属于 <strong>Fundamental</strong> 工作。</p>
+<p><strong>缺点与局限</strong>：审慎研读全文后，仍有五处关键短板不可忽视。第一，<strong>现有 GPU 上“软件可行、吞吐受阻”</strong>：商用 NVENC/NVDEC 仅 ~1 GB/s 的带宽在 100G/400G/NVLink 数据中心集群中反而是致命瓶颈，若不改芯片硬件（集成 T.265）则仅适用于低带宽消费卡或边缘互联；此外，视频解码器只能还原为 FP16/INT8 后才能送入 Tensor Core 做 GEMM，因此推理时<strong>无法像 W4A16 融合内核那样直接在片上寄存器解包并节省 HBM 访存带宽</strong>，反而可能增加 SRAM/VRAM 往返搬运与 RTN/Hadamard 前后处理开销——论文在 LLaMA-3-70B 边缘推理实验中也未给出实际每秒 Token 吞吐（tokens/s）和首字延迟（TTFT）实测，仅聚焦内存占用与准确率。第二，<strong>训练实验规模偏小且存在启发式调参</strong>：训练验证止步于 160M（DP）和 1.4B（PP）Pythia 模型的 8K 步（5M 样本子集），未能检验 7B/70B 规模全周期预训练中两阶段残差压缩（尤其 2,500 步切换阈值）的稳定性。第三，<strong>基线比较中 LLaMA-3-70B 与 LLaMA-2-7B 随规模扩大差距收窄</strong>：论文自己也坦承在 70B 上无校准 VcLLM 与校准类 PTQ 的优势不如 7B 明显；而在 KV Cache 对比中仅与极弱的原始 min-max RTN 比较，未对比 KIVI、Gear 等主流 KV 压缩基线。第四，<strong>H.265 帧头与分块粒度对极小张量（如 decode 阶段 batch=1 的单 token KV 追加）的切块开销与延迟</strong>在文中未做细粒度微基准剖析，且 7 nm T.264/T.265 的硬件对比基于开源轻量 IP 综合推算（真实集群加速比靠分析模型而非实际流片测得）。</p>
+  </div>
+  <footer class="article-footer">
+    <div><a href="rdd-nsdi2012.html">← Spark RDD</a></div>
+    <div><a href="smoothe-asplos2025.html">SmoothE →</a></div>
+  </footer>
+</article>
+
+  </div>
+  
+</body>
+</html>

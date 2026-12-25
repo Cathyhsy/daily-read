@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-25",
+  "order": 3,
+  "slug": "llm265-micro2025",
+  "short_title": "LLM.265 / VcLLM",
+  "title": "VcLLM: Video Codecs are Secretly Tensor Codecs",
+  "authors": "Ceyu Xu, Yongji Wu, Xinyu Yang, Beidi Chen, Matthew Lentz, Danyang Zhuo, Lisa Wu Wills (Duke University, CMU)",
+  "venue": "MICRO '25",
+  "bucket": "Architecture",
+  "nature": "Fundamental",
+  "tags": ["Architecture", "Compression", "Video Codec"],
+  "paper_id": "arXiv:2407.00467",
+  "pdf_url": "https://arxiv.org/pdf/2407.00467",
+  "source_url": "https://arxiv.org/abs/2407.00467",
+  "local_pdf": "papers/2026-12-25/03_llm265_micro2025.pdf",
+  "read_scope": "Full text (13p, Sec I–VII)",
+  "one_liner": "MICRO '25 最佳论文（arXiv 版 VcLLM）：揭示视频编解码器中的 DCT 变换、帧内预测与 CTU 变长划分天然契合 LLM 张量分布特性，直接复用 GPU 内置 NVENC/NVDEC 并提出面积仅 ~3 mm² 的专用张量编解码器 T.265。"
+}

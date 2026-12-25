@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-25",
+  "order": 6,
+  "slug": "artisan-arxiv2026",
+  "short_title": "ARTISAN",
+  "title": "ARTISAN: Unlocking LLM Kernel Optimization on Hardware Agents Have Yet to Master",
+  "authors": "Yufan Du, Xuanfei Ren, Shaojie Xiang, Jason Cong (UCLA, University of Wisconsin–Madison, Amazon)",
+  "venue": "arXiv '26",
+  "bucket": "Frontier · Agentic Opt",
+  "nature": "Incremental",
+  "tags": ["Agentic Opt", "Spatial", "Kernel"],
+  "paper_id": "arXiv:2612.36066",
+  "pdf_url": "https://arxiv.org/pdf/2612.36066",
+  "source_url": "https://arxiv.org/abs/2612.36066",
+  "local_pdf": "papers/2026-12-25/06_artisan_arxiv2026.pdf",
+  "read_scope": "Full text (21p, Sec 1–6 + App A–G)",
+  "one_liner": "通过“专家-智能体实测对比阶梯 + 独立写作检验”在不改模型权重的前提下自动习得诊断工具 ϕ 与实现指南 g，在 Trainium 2/3 与 Tenstorrent 网格加速器上超越现有搜索与经验学习框架 1.16–3.43×。"
+}
