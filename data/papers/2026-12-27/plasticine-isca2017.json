@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-27",
+  "order": 1,
+  "slug": "plasticine-isca2017",
+  "short_title": "Plasticine",
+  "title": "Plasticine: A Reconfigurable Architecture For Parallel Patterns",
+  "authors": "Raghu Prabhakar, Yaqi Zhang, David Koeplinger, Matt Feldman, Tian Zhao, Stefan Hadjis, Ardavan Pedram, Christos Kozyrakis, Kunle Olukotun (Stanford University)",
+  "venue": "ISCA '17",
+  "bucket": "Classic",
+  "nature": "Fundamental",
+  "tags": ["Architecture", "CGRA", "Spatial Dataflow"],
+  "paper_id": "ISCA17-plasticine",
+  "pdf_url": "https://stanford-ppl.github.io/website/papers/isca17-raghu-plasticine.pdf",
+  "source_url": "https://doi.org/10.1145/3079856.3080256",
+  "local_pdf": "papers/2026-12-27/01_plasticine_isca2017.pdf",
+  "read_scope": "Full text (14p, Sec 1–6)",
+  "one_liner": "以并行模式（Map/FlatMap/Fold/HashReduce）直接自顶向下协同定义粗粒度可重构阵列（PCU + PMU + 三层静态互连），确立了现代空间数据流 RDU 架构的硬件蓝本。"
+}

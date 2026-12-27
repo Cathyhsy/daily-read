@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-27",
+  "order": 4,
+  "slug": "exo2-asplos2025",
+  "short_title": "Exo 2",
+  "title": "Exo 2: Growing a Scheduling Language",
+  "authors": "Yuka Ikarashi, Kevin Qian, Samir Droubi, Alex Reinking, Gilbert Louis Bernstein, Jonathan Ragan-Kelley (MIT CSAIL, Adobe, University of Washington)",
+  "venue": "ASPLOS '25",
+  "bucket": "Compiler",
+  "nature": "Fundamental",
+  "tags": ["Compiler", "Scheduling", "Meta-Programming"],
+  "paper_id": "arXiv:2411.07211",
+  "pdf_url": "https://arxiv.org/pdf/2411.07211",
+  "source_url": "https://arxiv.org/abs/2411.07211",
+  "local_pdf": "papers/2026-12-27/04_exo2_asplos2025.pdf",
+  "read_scope": "Full text (35p, Sec 1–8 + Appendix A–D)",
+  "one_liner": "用 Action–Inspection–Reference 三元组与“光标（Cursors）”前向追踪机制，让用户能在编译器外部安全编写可复用的调度库，用一套基元统一复现 ELEVATE 与 Halide 并媲美 MKL。"
+}

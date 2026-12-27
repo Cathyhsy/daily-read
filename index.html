@@ -36,6 +36,53 @@ function toggleTheme() {
 <main>
   
 <section class="day-group">
+  <h2 class="day-label">2026-12-27</h2>
+  <div class="card-list">
+<a class="card" data-kind="paper" href="p/2026-12-27/plasticine-isca2017.html">
+  <div class="card-meta"><span class="badge">ISCA &#x27;17</span><span class="badge">Classic</span><span class="badge badge-fundamental">Fundamental</span></div>
+  <div class="card-title">Plasticine: A Reconfigurable Architecture For Parallel Patterns</div>
+  <p class="card-summary">以并行模式（Map/FlatMap/Fold/HashReduce）直接自顶向下协同定义粗粒度可重构阵列（PCU + PMU + 三层静态互连），确立了现代空间数据流 RDU 架构的硬件蓝本。</p>
+</a>
+
+<a class="card" data-kind="paper" href="p/2026-12-27/raft-atc2014.html">
+  <div class="card-meta"><span class="badge">USENIX ATC &#x27;14</span><span class="badge">Classic</span><span class="badge badge-fundamental">Fundamental</span></div>
+  <div class="card-title">In Search of an Understandable Consensus Algorithm</div>
+  <p class="card-summary">把“可理解性”确立为分布式共识协议的一等设计目标，通过强领导者、问题分解与状态空间压缩重构了复制状态机协议，并成为工业界分布式存储的事实基石。</p>
+</a>
+
+<a class="card" data-kind="paper" href="p/2026-12-27/dynamollm-hpca2025.html">
+  <div class="card-meta"><span class="badge">HPCA &#x27;25</span><span class="badge">Architecture</span><span class="badge badge-incremental">Incremental</span></div>
+  <div class="card-title">DynamoLLM: Designing LLM Inference Clusters for Performance and Energy Efficiency</div>
+  <p class="card-summary">面向异构请求长度与潮汐负载，将实例扩缩容、NVLink 二分匹配张量并行重分片与 GPU DVFS 协同纳管进分层控制器，在满足延迟 SLO 下显著压缩推理集群能耗与碳排。</p>
+</a>
+
+<a class="card" data-kind="paper" href="p/2026-12-27/exo2-asplos2025.html">
+  <div class="card-meta"><span class="badge">ASPLOS &#x27;25</span><span class="badge">Compiler</span><span class="badge badge-fundamental">Fundamental</span></div>
+  <div class="card-title">Exo 2: Growing a Scheduling Language</div>
+  <p class="card-summary">用 Action–Inspection–Reference 三元组与“光标（Cursors）”前向追踪机制，让用户能在编译器外部安全编写可复用的调度库，用一套基元统一复现 ELEVATE 与 Halide 并媲美 MKL。</p>
+</a>
+
+<a class="card" data-kind="paper" href="p/2026-12-27/mooncake-fast2025.html">
+  <div class="card-meta"><span class="badge">FAST &#x27;25</span><span class="badge">Systems</span><span class="badge badge-fundamental">Fundamental</span></div>
+  <div class="card-title">Mooncake: Trading More Storage for Less Computation — A KVCache-centric Architecture for Serving LLM Chatbot</div>
+  <p class="card-summary">围绕集群闲置 CPU/DRAM/SSD/RDMA 构建分布式 KVCache 池与 P/D 分离调度核心，结合长上下文分段流水、层间异步重叠与预测早拒，支撑 Kimi 高并发长上下文服务。</p>
+</a>
+
+<a class="card" data-kind="paper" href="p/2026-12-27/tileloom-arxiv2025.html">
+  <div class="card-meta"><span class="badge">arXiv &#x27;25</span><span class="badge">Frontier · Spatial</span><span class="badge badge-incremental">Incremental</span></div>
+  <div class="card-title">TileLoom: Automatic Dataflow Planning for Tile-Based Languages on Spatial Dataflow Accelerators</div>
+  <p class="card-summary">用多层 MLIR 硬件方言 df 将 Triton/Helion 等 tile 级前端自动时空映射、NoC 广播复用与循环外提到 Tenstorrent 空间数据流阵列，填补了多核跨片调度的编译空白。</p>
+</a>
+
+<a class="card card-news" data-kind="news" href="n/2026-12-27.html">
+  <div class="card-meta"><span class="badge badge-news">News</span><span class="badge">4 items</span></div>
+  <div class="card-title">2026-12-27 领域动态</div>
+  <p class="card-summary">vLLM 落地 754B 循环层 MoE 模型 GLM-5.4 Day-0 异构支持与 Mooncake 卸载；Meta 启动 WhatsApp 混合 PQC 端到端加密；美国会通过 S. 6088 强化 AI 芯片与云租用管制；中国商务部 63 号公告将足式机器人与高转矩关节纳入出口许可（12 月 29 日生效）。</p>
+</a>
+</div>
+</section>
+
+<section class="day-group">
   <h2 class="day-label">2026-12-25</h2>
   <div class="card-list">
 <a class="card" data-kind="paper" href="p/2026-12-25/shidiannao-isca2015.html">

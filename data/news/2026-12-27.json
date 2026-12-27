@@ -1,0 +1,43 @@
+{
+  "date": "2026-12-27",
+  "title": "2026-12-27 领域动态",
+  "headline": "vLLM 落地 754B 循环层 MoE 模型 GLM-5.4 Day-0 异构支持与 Mooncake 卸载；Meta 启动 WhatsApp 混合 PQC 端到端加密；美国会通过 S. 6088 强化 AI 芯片与云租用管制；中国商务部 63 号公告将足式机器人与高转矩关节纳入出口许可（12 月 29 日生效）。",
+  "items": [
+    {
+      "title": "vLLM 发布 GLM-5.4（754B 循环层 MoE）Day-0 支持：整合 Mooncake Store 卸载与跨四种异构硬件零偏差 RL",
+      "published": "2026-12-23",
+      "source": "vLLM Blog",
+      "url": "https://blog.vllm.ai/blog/2026-12-23-glm54-day0",
+      "tags": ["Systems", "LLM Serving", "MoE"],
+      "summary": "vLLM 团队联合 Inferact 发布针对 Z.ai 多模态 MoE 模型 GLM-5.4 的 Day-0 推理栈支持。该模型总参 754B（约 32B 激活、1M 上下文），采用“循环解码器”架构——权重仅存 78 层，但中间 28 层通过门控混合运行两遍，单 token 实际执行 106 层计算，并结合 MLA 与 DSA 稀疏注意力。工程落地上，vLLM 在 8×NVIDIA Blackwell（GB300/B300）上启用 MXFP8 权重、NVFP4 KV 缓存、DeepGEMM MegaMoE（DP+EP）以及基于 NIXL + Mooncake Store 卸载的 P/D 分离，单智能体会话 P90 达 465 tok/s，高并发 AgentX 负载达 65K tok/s/GPU；同步给出 AMD Instinct MI350X、华为昇腾及阿里平头哥真武 PPU 适配方案，并在 41 步 RL 训练中实现推理 rollout 与 Megatron-LM 训练间 1,860 万 token 零 log-probs 偏差。",
+      "takeaway": "把循环层参数复用、Mooncake KVCache 池与四家异构芯片 Day-0 跑通是实打实的系统硬功夫，也印证了“P/D 分离 + KVCache 分层卸载 + 推理/训练 bit-identical”已成为超大规模 MoE Agent 基础设施的标准配置。但冷静拆解性能数字：“65K tok/s/GPU”属于极高并发与低精度（MXFP8+NVFP4）条件下的峰值吞吐，且目前跨厂对比（MI350X/Ascend/Zhenwu）尚未提供统一延迟 SLO 下的横向性能基准表。"
+    },
+    {
+      "title": "Meta 发布工程路线图：WhatsApp 一对一聊天开始部署混合后量子端到端加密，全公司 PQC 迁移提速至 2027 年底",
+      "published": "2026-12-21",
+      "source": "Engineering at Meta",
+      "url": "https://engineering.fb.com/2026/12/21/security/accelerating-metas-migration-to-post-quantum-cryptography/",
+      "tags": ["Crypto", "PQC", "Security"],
+      "summary": "Meta 安全工程团队发布官方技术长文，宣布将全公司向 NIST 标准化后量子密码（ML-KEM 密钥封装与 ML-DSA 数字签名）的迁移期限大幅提前至 2027 年底完成，并披露已在 WhatsApp 端到端加密（E2EE）中启动面向一对一文本聊天的混合后量子加密（hybrid PQC）灰度部署（此前 App 与服务器传输层已部署抗“先窃取后解密”SNDL 的混合保护）。团队明确表示，提速诱因并非出现了能立刻攻破现网加密的量子计算机，而是近期 AI 辅助密码分析不断压缩传统公钥密码的理论安全余量。",
+      "takeaway": "继微软将死线提前至 2027 年底后，Meta 直接在十亿级用户的 WhatsApp E2EE 链路中落下实锤，意味着 PQC 已从标准化与合规演习迈入大规模生产握手阶段。不过工程上采用“经典算法 + PQC”双保险混合机制且仅覆盖一对一单聊，群聊密钥协商、多端同步与媒体附件的全栈升级及密钥交换字节膨胀对弱网端侧延迟的影响，要到 2027 年上半年才见分晓。"
+    },
+    {
+      "title": "美国国会通过《2026 出口管制现代化法案》（S. 6088）：AI 芯片硬件防篡改追踪与境外云端算力租用首次入法",
+      "published": "2026-12-20 ~ 2026-12-21",
+      "source": "U.S. Congress / Legislative Records",
+      "url": "https://en.wikipedia.org/wiki/Export_Controls_Modernization_Act_of_2026",
+      "tags": ["Chips", "Systems", "Policy"],
+      "summary": "继参议院 12 月 20 日一致同意通过后，美国众议院于 12 月 21 日以 331–0 的压倒性票数通过《2026 出口管制现代化法案》（S. 6088）。该一揽子法案整合了 AI Overwatch、RASA（远程访问安全）、Chip Security（芯片硬件安全）、MATCH（半导体制造设备盟友对齐）及 BLADE（模型窃取制裁）多项提案，自 2018 年 ECRA 以来首次从联邦法典层面强制要求高算力 AI 芯片出口实施逐案许可与 15 天国会通报、对境外受控云集群远程算力租赁设立审查义务、引入芯片级防走私安全追踪机制，并将违法民事罚款上限翻倍至交易额 4 倍、追诉时效延长至 10 年。",
+      "takeaway": "比起过往依赖商务部行政规则（BIS Rule）的频繁补丁，S. 6088 把限制边界推进到了两个直接冲击体系结构与云系统层的环节：一是跨区云算力租用的客户合规穿透（RASA），二是面向芯片封装/固件侧的物理位置校验与防旁路机制（Chip Security Act）。短期内芯片安全模块的硬件面积/认证标准细则与第三国数据中心监管的可执行性仍将引发产业博弈。"
+    },
+    {
+      "title": "中国商务部、海关总署第 63 号公告（12 月 29 日生效）：高性能足式机器人、高转矩集成关节及训练仿真软件纳入出口管制",
+      "published": "2026-12-29 (Effective)",
+      "source": "中国商务部 / 海关总署",
+      "url": "https://www.mofcom.gov.cn",
+      "tags": ["Embodied AI", "Robotics", "Supply Chain"],
+      "summary": "根据商务部与海关总署联合发布的 2026 年第 63 号公告，自 12 月 29 日起对部分两用物项及技术正式实施出口许可管制：涵盖达到特定指标的高机动足式/轮足机器人整机（如最高速度 ≥ 20 km/h、续航 ≥ 15 km、越障 ≥ 30 cm 或含电池整重 ≥ 80 kg 等七项指标之一，单/双足非组合构型除外）、峰值扭矩 > 200 N·m 且扭矩密度 > 100 N·m/kg 的高转矩集成关节模组、专用机器人操作系统/虚拟仿真与数采训练软件，以及灵巧手、柔顺关节、多模态感知与群体协同等十类核心技术。",
+      "takeaway": "规则落地窗口恰在年底（12 月 29 日），精准卡位具身智能从实验室迈向大规模出货的供应链关键节点——核心约束并不在常规展示型双足硬件本身，而是高功率密度执行器关节、全套数采仿真工具链与运动控制技术栈。虽属许可制而非全面禁运，但对于高度依赖中国关节电机与整机代工的海外机器人及科研采购链而言，元旦后的交期与合规摩擦已不可避免。"
+    }
+  ]
+}

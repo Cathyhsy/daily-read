@@ -208,5 +208,47 @@
     "title": "ARTISAN: Unlocking LLM Kernel Optimization on Hardware Agents Have Yet to Master",
     "venue": "arXiv '26",
     "id": "arXiv:2612.36066"
+  },
+  {
+    "date": "2026-12-27",
+    "slug": "plasticine-isca2017",
+    "title": "Plasticine: A Reconfigurable Architecture For Parallel Patterns",
+    "venue": "ISCA '17",
+    "id": "ISCA17-plasticine"
+  },
+  {
+    "date": "2026-12-27",
+    "slug": "raft-atc2014",
+    "title": "In Search of an Understandable Consensus Algorithm",
+    "venue": "USENIX ATC '14",
+    "id": "ATC14-raft"
+  },
+  {
+    "date": "2026-12-27",
+    "slug": "dynamollm-hpca2025",
+    "title": "DynamoLLM: Designing LLM Inference Clusters for Performance and Energy Efficiency",
+    "venue": "HPCA '25",
+    "id": "arXiv:2408.00741"
+  },
+  {
+    "date": "2026-12-27",
+    "slug": "exo2-asplos2025",
+    "title": "Exo 2: Growing a Scheduling Language",
+    "venue": "ASPLOS '25",
+    "id": "arXiv:2411.07211"
+  },
+  {
+    "date": "2026-12-27",
+    "slug": "mooncake-fast2025",
+    "title": "Mooncake: Trading More Storage for Less Computation — A KVCache-centric Architecture for Serving LLM Chatbot",
+    "venue": "FAST '25",
+    "id": "arXiv:2407.00079"
+  },
+  {
+    "date": "2026-12-27",
+    "slug": "tileloom-arxiv2025",
+    "title": "TileLoom: Automatic Dataflow Planning for Tile-Based Languages on Spatial Dataflow Accelerators",
+    "venue": "arXiv '25",
+    "id": "arXiv:2512.22168"
   }
 ]

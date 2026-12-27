@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Raft — daily-paper-read</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+(function () {
+  var saved = localStorage.getItem('dpr-theme');
+  if (saved === 'light' || saved === 'dark') {
+    document.documentElement.setAttribute('data-theme', saved);
+  }
+})();
+function toggleTheme() {
+  var cur = document.documentElement.getAttribute('data-theme');
+  var isDark = cur ? cur === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+  var next = isDark ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  localStorage.setItem('dpr-theme', next);
+}
+</script>
+</head>
+<body>
+  <div class="wrap wrap-article">
+    
+<header class="topbar">
+  <a class="site-title" href="../../index.html">daily-paper-read</a>
+  <nav class="nav-right">
+    <span>2026-12-27</span>
+    <button class="theme-btn" onclick="toggleTheme()" aria-label="Theme">◐</button>
+  </nav>
+</header>
+<article>
+  <div class="article-header">
+    <div class="card-meta"><span class="badge">USENIX ATC &#x27;14</span><span class="badge">Classic</span><span class="badge badge-fundamental">Fundamental</span><span class="badge">Systems</span><span class="badge">Consensus</span><span class="badge">Distributed</span></div>
+    <h1 class="article-title">In Search of an Understandable Consensus Algorithm</h1>
+    <p class="article-sub">Diego Ongaro, John Ousterhout (Stanford University) · Full text (16p, Sec 1–10)</p>
+    <div class="article-links"><a href="https://www.usenix.org/system/files/conference/atc14/atc14-paper-ongaro.pdf" target="_blank" rel="noopener">PDF</a><a href="https://www.usenix.org/conference/atc14/technical-sessions/presentation/ongaro" target="_blank" rel="noopener">Source</a><span class="article-local">papers/2026-12-27/02_raft_atc2014.pdf</span></div>
+  </div>
+  <div class="tldr-box"><strong>一句话：</strong>把“可理解性”确立为分布式共识协议的一等设计目标，通过强领导者、问题分解与状态空间压缩重构了复制状态机协议，并成为工业界分布式存储的事实基石。</div>
+  <div class="article-body">
+    <h2>解决了什么问题</h2>
+<p>本文针对分布式复制状态机（Replicated State Machine）领域长期由 Paxos 主导、但协议晦涩难懂且与工业工程实现存在严重鸿沟的问题，提出了以<strong>可理解性（understandability）</strong>为核心设计原则的新型共识算法 <strong>Raft</strong>。其核心 contribution 包括四点：第一，提出以“问题分解”和“状态空间压缩”为准则的协议设计方法论，在保证与 Multi-Paxos 等价的安全性、容错性与稳态性能的前提下，使算法逻辑具备清晰直觉；第二，围绕强领导者（strong leader）模型给出完整的工程级协议定义，将领导者选举、日志复制与安全性验证解耦，仅用 <code>RequestVote</code> 和 <code>AppendEntries</code> 两种 RPC 即可覆盖全流程；第三，提出基于联合共识（joint consensus）的两阶段在线集群成员变更机制，确保配置切换期间集群持续对外服务且绝不会裂脑；第四，通过斯坦福与伯克利 43 名学生的对照教学实验、TLA+ 形式化规范与机械化证明以及 C++ 原型评测，从认知、形式化与性能三维度验证了 Raft 的有效性。</p>
+<h2>为什么会发现这样的问题</h2>
+<p>在长达十余年的时间里，Lamport 的 Paxos 几乎成了分布式共识的代名词，但作者在自身耗时近一年才吃透 Paxos 并在 NSDI 2012 对资深学者调研后发现，哪怕是系统领域的专家也普遍对 Paxos 感到吃力。论文精准剖析了这一困境的两大结构性根源：</p>
+<p>首先是<strong>单决议（single-decree）分解的认知陷阱</strong>。Paxos 以“对单条日志达成一致”的二阶段协议为基石，再将其组合为多条目日志的 Multi-Paxos。然而单决议 Paxos 两个阶段之间耦合隐晦，难以建立独立直觉；叠加 Multi-Paxos 后规则复杂度陡增。其次是<strong>理论抽象与工程实践的巨大断层</strong>。Lamport 原文对 Multi-Paxos 仅作草图式描述，且底层采用对等（peer-to-peer）架构、允许日志出现空洞（holes）及乱序提交；而实际工业系统（如 Chubby、ZooKeeper、Spanner）无一例外需要围绕连续有序日志、明确的主节点与自动化成员变更重新设计架构。正如 Chubby 团队坦言“Paxos 算法描述与真实系统需求之间存在巨大鸿沟，最终落地往往是一套未经证明的协议”。当开发者无法对协议建立准确直觉时，工程扩展（如快照、成员变更、防脑裂）便极易埋下隐蔽的正确性漏洞。因此，重塑一个“理论可证、工程直给、人类易懂”的共识基座具有极高的学术与产业刚需。</p>
+<h2>问题的具体定义</h2>
+<p>Raft 面向非拜占庭故障模型（crash-recovery，允许网络延迟、分区、丢包、乱序与重复，节点宕机后可从稳定存储恢复）下的复制状态机集群（典型如 5 节点容忍 2 节点故障）。所有节点维护一条由有序索引（从 1 开始）和任期号（<code>term</code>）标记的命令日志，核心目标是在满足以下不变量与可用性条件的同时最小化机制复杂度与理解门槛：</p>
+<ul><li><strong>安全性不变量</strong>：① Election Safety（单任期内至多选出一名 Leader）；② Leader Append-Only（Leader 永不覆盖或删除自身日志）；③ Log Matching（若两份日志在某索引处任期相同，则该索引及此前全部日志完全一致）；④ Leader Completeness（某任期已提交条目必存在于所有更高任期 Leader 的日志中）；⑤ State Machine Safety（任一节点对给定索引应用某状态机命令后，其他节点绝不会在该索引应用不同命令）。</li><li><strong>核心约束与目标</strong>：安全性<strong>不依赖物理时钟或消息时序</strong>；只要多数派存活且连通即可对外可用；稳态下仅需一轮并发 RPC 到多数派即可完成提交；同时满足在线变更配置时的不断服与教学/实现的低认知负担。</li></ul>
+<h2>采用了什么方法</h2>
+<p>Raft 的总体架构围绕两条主线展开：<strong>问题分解</strong>（将共识拆分为领导者选举、日志复制、安全性约束、成员变更四块相对正交的子问题）与<strong>状态空间压缩</strong>（禁止日志空洞、限制日志不一致的形态、强迫日志从 Leader 单向流向 Follower）。</p>
+<div class="diagram"><pre>  [Follower] ──(election timeout, term++)──► [Candidate] ──(majority votes)──► [Leader]
+      ▲                                           │                                │
+      │ (sees higher term / valid Leader RPC)     │ (split vote: random timeout)   │
+      └───────────────────────────────────────────┴────────────────────────────────┘
+                                                  │
+  稳态复制 (1 RTT): Client ─► Leader (append log[idx, term])
+                                │
+                                ├─► AppendEntries(prevLogIndex, prevLogTerm, entries) ─► Followers
+                                ◄─ majority ack (matchIndex ≥ N &amp; log[N].term == currentTerm)
+                                └─► commitIndex = N ─► Apply to State Machine &amp; Reply Client</pre></div>
+<p><strong>任期逻辑时钟与强领导者选举</strong>：时间被划分为单调递增的整数任期（<code>term</code>），每次通信都携带当前任期号，发现任期落后立即退回 Follower，从而自动淘汰陈旧 Leader。当 Follower 在随机化选举超时（如 150–300 ms）内未收到心跳（空 <code>AppendEntries</code>）时，自增任期转为 Candidate 并发起并发 <code>RequestVote</code>。作者放弃了最初设计的“按节点编号排序退让”机制——因为该方案在微调时不断暴露活锁边角——转而用<strong>随机退避超时</strong>以极小的机制代价迅速打破平票僵局，使无主窗口在常见情况下可控在数十毫秒内。</p>
+<p><strong>单向日志复制与一致性收敛</strong>：所有写请求均由 Leader 接收并顺序追加，随后通过 <code>AppendEntries</code> 广播至 Follower。为维护 Log Matching 性质，每次请求都会携带前一条日志的 <code>(prevLogIndex, prevLogTerm)</code> 作为归纳检查点；一旦发生历史领导者崩溃导致的日志缺失或分叉，Follower 拒绝追加，Leader 只需简单递减该节点的 <code>nextIndex</code> 并重试，直到找到双方最后一条一致条目后强制覆盖 Follower 后续冲突日志。与 Viewstamped Replication（VR）允许选举期间反向传日志不同，Raft 在 <code>RequestVote</code> 中直接嵌入<strong>选举限制</strong>：候选人必须至少与投票者多数派中所有节点的日志一样新（先比较最后条目的任期号，再比日志长度），确保任何当选的新 Leader 从上任第一刻起就拥有全部已提交条目，从而彻底保证<strong>日志仅从 Leader 向 Follower 单向流动</strong>。同时，为防止图 8 所示“老任期条目虽在多数派上却仍可能被未来任期覆盖”的幽灵提交问题，Raft 规定 Leader <strong>只能通过统计副本数提交当前任期的新条目</strong>，再借助 Log Matching 性质间接提交此前历史条目。</p>
+<p><strong>联合共识（Joint Consensus）在线变更</strong>：集群配置变更直接作为特殊日志条目写入并复制。为避免直接从 <code>Cold</code> 切往 <code>Cnew</code> 因各节点生效时差导致两个独立多数派同时选主，Raft 引入两阶段过渡配置 <code>Cold,new</code>：任何选举或日志提交均须同时获得 <code>Cold</code> 与 <code>Cnew</code> 各自多数派的同意；待 <code>Cold,new</code> 提交后再追加并提交 <code>Cnew</code>。为消除工程可用性隐患，论文补充了三项精巧设计：新节点先以非投票成员追赶日志、不在 <code>Cnew</code> 中的旧 Leader 在提交 <code>Cnew</code> 后自动退位，以及节点在最小选举超时内收到有效 Leader 心跳时忽略外来 <code>RequestVote</code>（防止被移出的孤立节点反复自增任期打断线上服务）。</p>
+<h2>优点和缺点</h2>
+<p><strong>优点（定性对比与核心结果）</strong>：相比 Paxos 的二阶段多条目拼装以及 VR/ZooKeeper 多达 10 种消息类型与双向日志传输，Raft 仅用 <strong>4 种消息类型</strong>（两种 RPC 及其响应）便完整支撑选主、复制与动态成员变更，逻辑清晰且 2,000 行 C++ 即已接入 RAMCloud 生产配置管理。用户对照实验（斯坦福与伯克利共 43 名学生，刻意给予 Paxos 更长授课时间且 15 名学生有 Paxos 先验经验）表明，<strong>33/43 的学生在 Raft 测验中得分高于 Paxos</strong>（平均 25.7 vs 20.8/60，线性回归消除先验经验偏差后 Raft 优势达 12.5 分），且 33/41 认为 Raft 更易实现与讲解；同时 TLA+ 形式化规范仅约 400 行并机械化证明了 Log Completeness 性质。在性能上，5 节点集群（广播时延约 15 ms）在 <code>150–200 ms</code> 随机超时下最坏选主耗时仅 513 ms（对比无随机性超过 10 秒），<code>12–24 ms</code> 超时下平均故障恢复时间可压低至 35 ms。凭其“以可理解性重构共识基座”的方法论突破与对 etcd、Consul、TiKV、CockroachDB 等现代云原生系统的深远塑造，本文属于无可争议的 <strong>Fundamental</strong> 殿堂级工作。</p>
+<p><strong>缺点与局限</strong>：首先，<strong>以强领导者与单向流换取简单性也牺牲了一定的结构灵活性</strong>：所有写请求及（标准配置下的）读序列化均须经过单点 Leader，Leader 的网络与 CPU 成为吞吐瓶颈（虽可在工程上加批处理、流水线或租约读优化，但原文未评测吞吐扩展性，第 8.3 节性能实验仅测了选主耗时，并未给出与 Multi-Paxos/EPaxos 的端到端吞吐延迟对比）。其次，<strong>受限于 16 页会议篇幅，原文截断了第 7 节（客户端线性一致性去重语义与日志压缩快照）</strong>，且文中提到的“联合共识两阶段变更”虽通用，但作者本人后来在博士论文中也补充了更简单的“单节点增删”方案以解决工程实现中的边界复杂性；此外，文中关于“被移除节点干扰”的最小超时豁免机制在极端非对称网络分区下仍存在 Pre-Vote 扩展需求。第三，<strong>形式化验证尚不完全</strong>：TLA+ 机械化证明仅覆盖了 Log Completeness（且未机械检查类型安全），完整的 State Machine Safety 依赖约 3,500 词的人工非形式化证明；而 43 人教学实验的“主观易实现问卷”也可能存在学生猜测研究假设带来的期望偏差（且回归模型观察到先考 Paxos 后考 Raft 分数反而低 6.3 分的未解噪声）。</p>
+  </div>
+  <footer class="article-footer">
+    <div><a href="plasticine-isca2017.html">← Plasticine</a></div>
+    <div><a href="dynamollm-hpca2025.html">DynamoLLM →</a></div>
+  </footer>
+</article>
+
+  </div>
+  
+</body>
+</html>

@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-27",
+  "order": 3,
+  "slug": "dynamollm-hpca2025",
+  "short_title": "DynamoLLM",
+  "title": "DynamoLLM: Designing LLM Inference Clusters for Performance and Energy Efficiency",
+  "authors": "Jovan Stojkovic, Chaojie Zhang, Íñigo Goiri, Josep Torrellas, Esha Choukse (UIUC & Microsoft Azure Research)",
+  "venue": "HPCA '25",
+  "bucket": "Architecture",
+  "nature": "Incremental",
+  "tags": ["Architecture", "LLM Serving", "Energy Efficiency"],
+  "paper_id": "arXiv:2408.00741",
+  "pdf_url": "https://arxiv.org/pdf/2408.00741",
+  "source_url": "https://arxiv.org/abs/2408.00741",
+  "local_pdf": "papers/2026-12-27/03_dynamollm_hpca2025.pdf",
+  "read_scope": "Full text (14p, Sec I–VII)",
+  "one_liner": "面向异构请求长度与潮汐负载，将实例扩缩容、NVLink 二分匹配张量并行重分片与 GPU DVFS 协同纳管进分层控制器，在满足延迟 SLO 下显著压缩推理集群能耗与碳排。"
+}

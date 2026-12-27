@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-27",
+  "order": 5,
+  "slug": "mooncake-fast2025",
+  "short_title": "Mooncake",
+  "title": "Mooncake: Trading More Storage for Less Computation — A KVCache-centric Architecture for Serving LLM Chatbot",
+  "authors": "Ruoyu Qin, Zheming Li, Weiran He, Mingxing Zhang, Yongwei Wu, Weimin Zheng, Xinran Xu (Moonshot AI & Tsinghua University)",
+  "venue": "FAST '25",
+  "bucket": "Systems",
+  "nature": "Fundamental",
+  "tags": ["Systems", "LLM Serving", "KVCache"],
+  "paper_id": "arXiv:2407.00079",
+  "pdf_url": "https://arxiv.org/pdf/2407.00079",
+  "source_url": "https://arxiv.org/abs/2407.00079",
+  "local_pdf": "papers/2026-12-27/05_mooncake_fast2025.pdf",
+  "read_scope": "Full text (23p, Sec 1–11)",
+  "one_liner": "围绕集群闲置 CPU/DRAM/SSD/RDMA 构建分布式 KVCache 池与 P/D 分离调度核心，结合长上下文分段流水、层间异步重叠与预测早拒，支撑 Kimi 高并发长上下文服务。"
+}

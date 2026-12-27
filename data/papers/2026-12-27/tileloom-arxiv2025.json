@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-27",
+  "order": 6,
+  "slug": "tileloom-arxiv2025",
+  "short_title": "TileLoom",
+  "title": "TileLoom: Automatic Dataflow Planning for Tile-Based Languages on Spatial Dataflow Accelerators",
+  "authors": "Wei Li, Zhenyu Bai, Heru Wang, Pranav Dangi, Zhiqiang Zhang, Cheng Tan, Huiying Lan, Weng-Fai Wong, Tulika Mitra (NUS, ASU & Google, Lumai)",
+  "venue": "arXiv '25",
+  "bucket": "Frontier · Spatial",
+  "nature": "Incremental",
+  "tags": ["Compiler", "Spatial Dataflow", "MLIR"],
+  "paper_id": "arXiv:2512.22168",
+  "pdf_url": "https://arxiv.org/pdf/2512.22168",
+  "source_url": "https://arxiv.org/abs/2512.22168",
+  "local_pdf": "papers/2026-12-27/06_tileloom_arxiv2025.pdf",
+  "read_scope": "Full text (18p, Sec 1–5)",
+  "one_liner": "用多层 MLIR 硬件方言 df 将 Triton/Helion 等 tile 级前端自动时空映射、NoC 广播复用与循环外提到 Tenstorrent 空间数据流阵列，填补了多核跨片调度的编译空白。"
+}
