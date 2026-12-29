@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-29",
+  "order": 1,
+  "slug": "eie-isca2016",
+  "short_title": "EIE",
+  "title": "EIE: Efficient Inference Engine on Compressed Deep Neural Network",
+  "authors": "Song Han, Xingyu Liu, Huizi Mao, Jing Pu, Ardavan Pedram, Mark A. Horowitz, William J. Dally (Stanford & NVIDIA)",
+  "venue": "ISCA '16",
+  "bucket": "Classic",
+  "nature": "Fundamental",
+  "tags": ["Architecture", "Sparsity", "Compression"],
+  "paper_id": "arXiv:1602.01528",
+  "pdf_url": "https://arxiv.org/pdf/1602.01528",
+  "source_url": "https://arxiv.org/abs/1602.01528",
+  "local_pdf": "papers/2026-12-29/01_eie_isca2016.pdf",
+  "read_scope": "Full text (12p, Sec I–IX)",
+  "one_liner": "面向剪枝+权重共享后的压缩全连接层，用交叉存储的 CSC 格式与前导非零检测树把双侧稀疏矩阵乘塞进片上 SRAM，绕开 DRAM 功耗墙。"
+}

@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-29",
+  "order": 6,
+  "slug": "blackhole-hsdfg-arxiv2026",
+  "short_title": "Blackhole WCET",
+  "title": "Real-Time AI Acceleration on a 2D Spatial Dataflow Architecture",
+  "authors": "Shriram Raja, Anton Njavro, Richard West (Boston University)",
+  "venue": "arXiv '26",
+  "bucket": "Spatial · Real-Time",
+  "nature": "Incremental",
+  "tags": ["Spatial", "Dataflow", "Real-Time"],
+  "paper_id": "arXiv:2611.31556",
+  "pdf_url": "https://arxiv.org/pdf/2611.31556",
+  "source_url": "https://arxiv.org/abs/2611.31556",
+  "local_pdf": "papers/2026-12-29/06_blackhole_hsdfg_arxiv2026.pdf",
+  "read_scope": "Full text (13p, Sec I–VII)",
+  "one_liner": "依托 Tenstorrent Blackhole 全开源软件栈与显式数据流特性，首次用同构同步数据流图（HSDFG）与 BATA 虫洞 NoC 网络演算为其建立了单核及多核最坏执行时间（WCET）上界分析模型。"
+}

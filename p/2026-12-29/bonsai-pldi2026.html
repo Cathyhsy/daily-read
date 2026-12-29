@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bonsai — daily-paper-read</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+(function () {
+  var saved = localStorage.getItem('dpr-theme');
+  if (saved === 'light' || saved === 'dark') {
+    document.documentElement.setAttribute('data-theme', saved);
+  }
+})();
+function toggleTheme() {
+  var cur = document.documentElement.getAttribute('data-theme');
+  var isDark = cur ? cur === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+  var next = isDark ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  localStorage.setItem('dpr-theme', next);
+}
+</script>
+</head>
+<body>
+  <div class="wrap wrap-article">
+    
+<header class="topbar">
+  <a class="site-title" href="../../index.html">daily-paper-read</a>
+  <nav class="nav-right">
+    <span>2026-12-29</span>
+    <button class="theme-btn" onclick="toggleTheme()" aria-label="Theme">◐</button>
+  </nav>
+</header>
+<article>
+  <div class="article-header">
+    <div class="card-meta"><span class="badge">PLDI &#x27;26</span><span class="badge">Distinguished Paper</span><span class="badge badge-fundamental">Fundamental</span><span class="badge">Compiler</span><span class="badge">Query</span><span class="badge">Spatial</span></div>
+    <h1 class="article-title">Bonsai: Compiling Queries to Pruned Tree Traversals</h1>
+    <p class="article-sub">Alexander J. Root, Christophe Gyurgyik, Purvi Goel, Kayvon Fatahalian, Jonathan Ragan-Kelley, Andrew Adams, Fredrik Kjolstad (Stanford, MIT, Adobe) · Full text (29p, Sec 1–11 + Appendix A)</p>
+    <div class="article-links"><a href="https://arxiv.org/pdf/2511.15000" target="_blank" rel="noopener">PDF</a><a href="https://arxiv.org/abs/2511.15000" target="_blank" rel="noopener">Source</a><span class="article-local">papers/2026-12-29/04_bonsai_pldi2026.pdf</span></div>
+  </div>
+  <div class="tldr-box"><strong>一句话：</strong>将查询逻辑与树元数据解耦，借助融合重写与面向几何谓词扩展的符号区间分析，自动把任意集合过滤、归约和空间连接编译为高效剪枝树遍历。</div>
+  <div class="article-body">
+    <h2>解决了什么问题</h2>
+<p>本文针对数据库、图形学和科学计算中树加速结构（如 B-tree、R-tree、BVH）的剪枝遍历长期依赖专家手写、无法随查询谓词与聚合逻辑泛化的问题，提出了面向树遍历的数据无关编译器 Bonsai。其核心贡献包含三方面：第一，提出“查询语义与树元数据标注分离”的编程模型以及基于树遍历中间表示（TTIR）的融合下降（Lowering）算法，自动将集合过滤（filter）、映射（map）、结合律/幂等归约（reduce/min/argmin/any）乃至笛卡尔积连接编译并融合为单次遍历代码；第二，提出“谓词分析（Predicate Analysis）”，将标量符号区间分析线性扩展至拓扑与几何算子（如 <code>contains</code>、<code>intersects</code>、<code>disjoint</code>、<code>distmin</code> 等），自动从声明式查询谓词和子树元数据中推导出精确的充分条件（<code>always</code>）与必要条件（<code>maybe</code>）；第三，基于上述机制自动派生出广义单索引与双索引非等值连接（Non-Equijoin）遍历算法，在光线追踪、碰撞检测、最近点查询及复杂不等式/空间环面连接等任务上逼近甚至超越手工调优专家库，并让现有数据库被迫退化为线性扫描的复合谓词重获指数级剪枝加速。</p>
+<h2>为什么会发现这样的问题</h2>
+<p>在数据库与计算机图形学中，利用内部节点存储的包围盒或聚合值跳过无关子树（pruning）或整块纳入子树（inclusion）是最核心的加速原则。然而既有系统普遍将剪枝逻辑硬编码在具体算法里。数据库查询编译器通常把索引遍历当作不透明的黑盒算子，只靠模式匹配识别 <code>x ∈ [lo, hi]</code> 或 <code>x = 42</code> 等极少数模板；实测表明，即便是 <code>|x| ≤ 10</code>、<code>x² ≤ 100</code>、<code>round(x) = 10</code> 这类代数上完全等价于标准区间查询的谓词，Postgres、MySQL、DuckDB 和 SQLite 均无法触发索引剪枝而退化为全表线性扫描，更不用说多维圆环连接或空间交并查询。</p>
+<p>在图形学与通用抽象层面，传统可扩展索引框架（如 GiST）虽抽象出树接口，仍强制用户手动编写 <code>Consistent</code> 剪枝回调，且不支持利用子树局部聚合值的 <code>always</code> 整树纳入机制；而基于项重写或 e-graph 饱和的方案试图把复杂谓词规范化成极少数已知索引模板，不仅面临局部极小、非终止与搜索爆炸风险，一旦碰到多变量或几何交集谓词（如 <code>x² + y² &lt; 10</code> 或 <code>intersects(ray, tri)</code>）便束手无策。如果能仿照 Halide 将算法与调度解耦、仿照 TACO 将张量运算与稀疏存储格式解耦，将“查询语义”与“树节点元数据不变量”彻底分离，便能一举打通跨领域树遍历代码的自动生成。</p>
+<h2>问题的具体定义</h2>
+<p>Bonsai 的前端由两部分声明式语言构成。其一是<strong>无序有限集合/多重集查询语言</strong>，提供 <code>filter</code>、<code>map</code>、<code>reduce</code>、<code>product</code> 及幂等极值/布尔归约（<code>min</code>/<code>max</code>/<code>argmin</code>/<code>argmax</code>/<code>any</code>/<code>all</code>），谓词覆盖标量算术比较、逻辑联结词，以及 Egenhofer 空间拓扑关系（<code>contains</code>、<code>covers</code>、<code>disjoint</code>、<code>intersects</code>、<code>equals</code>、<code>touches</code>、<code>within</code>）、维度序关系和距离度量（<code>distmin</code>/<code>distmax</code>）。其二是<strong>带元数据增强标注的代数数据类型（ADT）树描述语言</strong>：用户在递归树定义中用 <code>with</code> 子句标注三类不变量——元素标签（<code>with data = p</code>）、子树范围/包围体界限（<code>with x in [xl, xh]</code> 或 <code>with AABB(low, high)</code>）以及紧凑聚合值（<code>with min(id) = idl</code>），目前聚焦于节点划分离散对象子集的对象层次结构（如 BVH/R-tree），暂不包括几何图元跨多节点切分的空间划分树（如 k-d tree）。</p>
+<p>编译目标是生成无中间集合物化、可直接在单线程原生 C++（结合 Scion 紧凑树布局）运行的剪枝遍历代码，在 1–5 ms 级交互式编译时间内产出遍历逻辑。评估对比涵盖图形学最先进手写库（FCPW 最近点查询与光线追踪、FCL 碰撞检测）及内存数据库（SQLite、DuckDB IEJoin、Postgres/MySQL 索引行为）。</p>
+<h2>采用了什么方法</h2>
+<p>Bonsai 的编译管线在抽象层把“怎么遍历与融合”和“何时剪枝与跳过”拆成两个正交阶段，先通过自底向上局部重写完成算子融合，再以 AST 线性符号分析填充 <code>always</code> 与 <code>maybe</code> 谓词实现。</p>
+<div class="diagram"><pre>  [Functional Set Query]            [ADT Tree Spec + Metadata Annotations]
+  (filter/reduce/product/geo)        (bounds: [xl, xh]/AABB, aggs: min/count)
+             |                                      |
+             v                                      |
+  +-----------------------------------------+       |
+  | Recursive TTIR Lowering &amp; Fusion        |&lt;------+
+  |  - yield / iter / scan / from / upd     |
+  |  - Single-index &amp; Dual-index Join       |
+  +-----------------------------------------+
+             |  (abstract always(P,t), maybe(P,t))
+             v
+  +-----------------------------------------+
+  | Predicate Analysis (Linear AST Pass)    |
+  |  - Scalar Symbolic Interval Analysis    |
+  |  - Geometric Bounds (Uniform vs Varying)|
+  +-----------------------------------------+
+             |
+             v
+  [Fused Pruned C++ Traversal (w/ Scion layout)]</pre></div>
+<p><strong>TTIR 与递归融合重写</strong>：Bonsai 定义了类比于 StreamFusion 的精简树遍历中间表示 TTIR，核心原语仅有五个：<code>yield</code>/<code>iter</code>（叶子产出单个或集合元素）、<code>scan</code>（汇总整棵子树，默认求并集也可承载聚合）、<code>from</code>（递归进入子节点）与 <code>upd</code>（原地更新运行累加器）。基础迭代器先将树变量展开为“叶子 <code>yield/iter</code>、内部节点 <code>scan</code>”。随后外层算子自底向上逐个局部重写内层 TTIR：遇到 <code>filter(P, S)</code> 时，将 <code>yield x</code> 守卫为 <code>if P(x)</code>，并将内部节点的 <code>scan tr</code> 改写为三分分支——若 <code>always(P, tr)</code> 成立则整棵直接 <code>scan tr</code>（免于逐层条件判定），若 <code>maybe(P, tr)</code> 成立则 <code>from tr</code> 递归，否则直接剪枝丢弃；遇到结合律归约 <code>reduce</code> 或幂等归约 <code>min</code>/<code>argmin</code>/<code>any</code> 时，<code>scan tr</code> 会进一步检查当前节点是否存有紧致的聚合元数据（例如 <code>min(id)</code>），一旦 <code>always(P, tr)</code> 成立即可 O(1) 读取子树预计算值直接更新累加器，即便仅满足 <code>maybe(P, tr)</code>，若节点下界已劣于当前最优解（如 <code>min_i ≥ acc</code>），仍可触发基于运行值的动态剪枝。这种局部改写天然将 <code>reduce(filter(...))</code> 融合成单趟遍历，彻底消除中间结果内存分配。</p>
+<p><strong>面向几何与拓扑的谓词分析</strong>：为避开通用归纳不变量合成的指数级搜索，Bonsai 用一次线性时间底向上 AST 遍历直接求取布尔表达式 E 的下界 <code>⌊E⌋</code>（即足够推导出 E 为真的充分条件 <code>always(E)</code>）和上界 <code>⌈E⌉</code>（即 E 为真所必需满足的必要条件 <code>maybe(E)</code>）。表达式变量被严格区分为跨数据变化且受节点元数据约束的“变化参数（varying）”与跨查询恒定的“一致参数（uniform）”。标量算术按单调性及端点极值传递区间（如 <code>⌈x − y⌉ = ⌈x⌉ − ⌊y⌋</code>、<code>⌊¬a⌋ = ¬⌈a⌉</code>）。针对 <code>intersects</code>、<code>contains</code> 等几何谓词，作者绕过对数百行底层三角形/包围盒相交代码做脆弱符号执行的误区，直接在语义层按参数组合建立代数界限规则：例如 <code>contains(u, v)</code> 在查询区域 u 一致、目标 v 被包围体 Vᵥ 约束时，上界为 <code>intersects(u, Vᵥ)</code>、下界为 <code>contains(u, Vᵥ)</code>；而 <code>intersects(u, v)</code> 上界为 <code>intersects(u, Vᵥ)</code>、下界为 <code>contains(u, Vᵥ)</code>；当连接操作令双侧参数 <code>v₀, v₁</code> 均变化时，大部分非否定拓扑谓词上界统一收束为 <code>intersects(V₀, V₁)</code>，而距离度量 <code>distmin(v₀, v₁)</code> 则由 <code>distmin(V₀, V₁)</code> 与 <code>distmax(V₀, V₁)</code> 给出双侧包络。</p>
+<p><strong>广义非等值连接派生</strong>：基于多参数扩展的 <code>LowerProduct</code>，Bonsai 无需任何特化连接算子即可自动生成两类非等值连接：其一为<strong>单索引连接</strong>（Outer 表迭代将元素固定为 uniform 参数，在 Inner 树中执行带剪枝的 filter 查询）；其二为<strong>双索引协同遍历连接</strong>（把 <code>filter(P, product(s₀, s₁))</code> 下降为对两棵树同时展开的 <code>Leaf×Leaf</code>、<code>Leaf×Interior</code> 与 <code>Interior×Interior</code> 交叉状态机），并在谓词分析的驱动下直接复现出图形学标准的双树碰撞检测逻辑。</p>
+<h2>优点和缺点</h2>
+<p><strong>优点与评价</strong>：作为 PLDI 2026 杰出论文，Bonsai 在编译抽象层面上给出了非常优雅且具有长期迁移价值的突破，应当判定为 <strong>Fundamental</strong> 工作。它把原本散落在数据库索引、碰撞检测和光线追踪工程中的手工剪枝智慧提炼为可组合、可机械推导的编译器理论，1–5 ms 即可完成单次查询编译。实测数据极具说服力：在图形学三类高频基准上，Bonsai 生成的单线程 C++ 代码在最近点查询（White Oak 0.87×、Dragon 1.38×、Hairball 0.97×）和光线追踪（1.04×–1.17×）上全面追平甚至因特化裁去冗余元数据而微幅超越手写库 FCPW，在碰撞检测上因消除 FCL 的虚函数派发与不可关闭剖析钩子取得 1.64×–2.36× 加速；在数据库场景下，其自动生成的双索引连接超越了 SQLite B-tree 索引连接与 DuckDB 特制的 IEJoin（即便计入未优化的建树耗时）；针对表 1 中传统 DBMS 全部退化为线性扫描的 10 个复杂滤波与多维约束查询（含多边形/圆域过滤及环面距离连接 <code>√((x₀−x₁)² + (y₀−y₁)²) ∈ [10, 20]</code>），Bonsai 不仅全部实现索引剪枝且融合计数较未融合版本在低选择率场景拉开最高近 10⁴ 倍差距。</p>
+<p><strong>缺点与局限</strong>：首先，Bonsai 本质上是一个算子编译器而非完整 DBMS：它不包含代价模型（无法自动判断双索引建树开销是否值得，如图 11a/b 中不同分布圆半径下最优连接策略会发生反转，也不决定连接顺序），亦未集成哈希/归并等非树物理算子。其次，由于采用标准区间分析而非等价饱和重写，若同一变量在表达式中出现相关性（如 <code>x − x</code>），符号区间会因缺乏关联消元而变得松散，从而削弱剪枝率；对于 <code>Filter(Q, Filter(P, x))</code> 也刻意放弃真值表完备展开以避免代码指数膨胀。第三，数据模型仅支持无重叠划分的对象树（BVH/R-tree），尚不支持图元可能横跨切分平面的空间划分树（k-d tree/octree）所需的去重编译机制；评估也全部限定在单线程 CPU 标量执行（图形学对比中 FCPW 借助 Eigen 具有更强 SIMD 向量化能力，而 Bonsai 尚未生成包追踪/GPU 波前调度代码），与 FCL 的提速很大程度上也源于对方框架自带虚调度与剖析开销而非剪枝算法本身更优。</p>
+  </div>
+  <footer class="article-footer">
+    <div><a href="rpu-hpca2026.html">← RPU</a></div>
+    <div><a href="leann-mlsys2026.html">LEANN →</a></div>
+  </footer>
+</article>
+
+  </div>
+  
+</body>
+</html>

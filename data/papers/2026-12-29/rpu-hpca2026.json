@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-29",
+  "order": 3,
+  "slug": "rpu-hpca2026",
+  "short_title": "RPU",
+  "title": "RPU – A Reasoning Processing Unit",
+  "authors": "Matthew Joseph Adiletta, Gu-Yeon Wei, David Brooks (Harvard University)",
+  "venue": "HPCA '26",
+  "bucket": "Best Paper",
+  "nature": "Fundamental",
+  "tags": ["Architecture", "Memory Wall", "Chiplets"],
+  "paper_id": "arXiv:2602.18568",
+  "pdf_url": "https://arxiv.org/pdf/2602.18568",
+  "source_url": "https://arxiv.org/abs/2602.18568",
+  "local_pdf": "papers/2026-12-29/03_rpu_hpca2026.pdf",
+  "read_scope": "Full text (17p, Sec I–XI)",
+  "one_liner": "针对推理大模型低 batch 解码的带宽瓶颈，联合重塑低容量高能效 HBM-CO 内存、高岸线芯粒封装与全 NUMA 解耦流水线，在等功耗下实现相对 H100 数十倍的低延迟加速。"
+}

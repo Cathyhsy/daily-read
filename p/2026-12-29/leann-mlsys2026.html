@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LEANN — daily-paper-read</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+(function () {
+  var saved = localStorage.getItem('dpr-theme');
+  if (saved === 'light' || saved === 'dark') {
+    document.documentElement.setAttribute('data-theme', saved);
+  }
+})();
+function toggleTheme() {
+  var cur = document.documentElement.getAttribute('data-theme');
+  var isDark = cur ? cur === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+  var next = isDark ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  localStorage.setItem('dpr-theme', next);
+}
+</script>
+</head>
+<body>
+  <div class="wrap wrap-article">
+    
+<header class="topbar">
+  <a class="site-title" href="../../index.html">daily-paper-read</a>
+  <nav class="nav-right">
+    <span>2026-12-29</span>
+    <button class="theme-btn" onclick="toggleTheme()" aria-label="Theme">◐</button>
+  </nav>
+</header>
+<article>
+  <div class="article-header">
+    <div class="card-meta"><span class="badge">MLSys &#x27;26</span><span class="badge">Best Paper</span><span class="badge badge-fundamental">Fundamental</span><span class="badge">Systems</span><span class="badge">Vector Search</span><span class="badge">RAG</span></div>
+    <h1 class="article-title">LEANN: A Low-Storage Overhead Vector Index</h1>
+    <p class="article-sub">Yichuan Wang, Zhifei Li, Shu Liu, Yongji Wu, Ziming Mao, Yilong Zhao, Xiao Yan, Zhiying Xu, Yang Zhou, Ion Stoica, Sewon Min, Matei Zaharia, Joseph E. Gonzalez (UC Berkeley, CUHK, AWS, UC Davis) · Full text (17p, Sec 1–9 + Appendix A–D)</p>
+    <div class="article-links"><a href="https://arxiv.org/pdf/2506.08276" target="_blank" rel="noopener">PDF</a><a href="https://arxiv.org/abs/2506.08276" target="_blank" rel="noopener">Source</a><span class="article-local">papers/2026-12-29/05_leann_mlsys2026.pdf</span></div>
+  </div>
+  <div class="tldr-box"><strong>一句话：</strong>利用近邻图检索仅访问极少数节点的特性与 RAG 生成主导端到端延迟的宽裕窗口，以按需在线重算、高压缩 PQ 两级筛选与保枢纽图剪枝将向量索引体积压至原始语料的 5% 以下。</div>
+  <div class="article-body">
+    <h2>解决了什么问题</h2>
+<p>本文针对检索增强生成（RAG）及语义搜索中向量索引存储开销远超原始语料（常达原文本体积的 2–3 倍）导致无法在个人终端（笔记本、本地工作站）或大规模冷数据湖经济部署的问题，提出了极低存储开销的图向量索引系统 LEANN。其核心贡献在于三点：第一，打破“向量库必须持久化全部稠密嵌入”的传统假设，提出基于图遍历的在线按需重算（Graph-based Recomputation）范式，配合高压缩乘积量化（PQ）引导的两级搜索与跨跳动态批处理（Dynamic Batching），在维持 90% 以上 Recall@3 与同等下游问答精度的前提下彻底丢弃原始全量向量；第二，针对图邻接表元数据自身占比高的问题，提出保留高频枢纽节点连通性的非均匀图剪枝算法（High-Degree Preserving Graph Pruning），在不损遍历收敛速度的条件下大幅削减边表存储；第三，设计受限存储预算下的分片 k-means 合并建库流水线及高效增删更新机制，将 76 GB 语料的完整索引压缩至 4 GB（不足原数据 5%，相比 HNSW 节省 47×、相比 DiskANN 节省 67.5× 空间），并把对端到端 RAG 延迟的额外开销控制在 20% 以内（长推理任务甚至低于 3%）。</p>
+<h2>为什么会发现这样的问题</h2>
+<p>该研究切中了端侧个人 AI 助手与隐私保护本地 RAG 场景的真实物理天花板。以论文评估的 76 GB 维基百科分块语料（6000 万个 256-token 文本块、768 维 Contriever 向量）为例，原始浮点向量即占 173 GB，加上 HNSW 图元数据（每节点最多 60 条 4-byte 邻接边）总计高达 188 GB，而扇区对齐的 DiskANN 更是膨胀至 270 GB，完全溢出常规 32 GB 内存笔记本甚至消费级工作站的容量。</p>
+<p>既有压缩方案始终陷入“存储—精度—延迟”的死结：以 35× 压缩率的纯 PQ 量化虽能把向量压到 5 GB，但剧烈的量化误差导致下游问答准确率跌至 17.9%，甚至不如传统关键词检索 BM25（18.3%）；且即便向量被压缩，15 GB 的 HNSW 邻接图元数据依然纹丝不动。另一方面，先前的按需重算探索（如基于聚类倒排的 EdgeRAG / IVF-Recompute）虽然也省去存储向量，但 IVF 索引必须遍历 O(√N) 级别的大量簇内向量，在 N=60M 规模下每次查询需重算上万条文本，检索延迟暴涨至 300–400 秒彻底不可用。作者敏锐捕捉到一个关键系统契机：在本地大模型 RAG 流水线中，LLM 生成响应动辄耗时 17–70 秒，检索环节并不需要亚毫秒极致响应，只要能将图检索的 O(log N) 重算开销压进 1–3 秒区间，就能用微不足道的检索延迟换取数十倍的存储解放。</p>
+<h2>问题的具体定义</h2>
+<p>给定规模为 N 的非结构化文本/图像集合及对应的嵌入模型，以及严格的存储空间预算 B，LEANN 的优化目标是构建一个紧凑的近邻图索引 G₁ 与辅助索引结构，在确保检索准确率 Acc(G₁) ≥ τ（主实验设定为 Recall@3 ≥ 0.90）且总存储 Space(G₁) + Space(PQ) ≤ B（目标低于原始语料大小的 5%）的同时，最小化单次查询期间必须在线重算的节点总数 T(G₁) = ∑|Vᵢ| 及端到端检索耗时。</p>
+<p>评估基准横跨四大开放域 RAG 数据集（NQ、TriviaQA、GPQA、HotpotQA，使用 Qwen3-4B 生成）以及个人/多模态垂直库（FinanceBench 金融文档、Enron 个人邮件、LAION 图文库使用 Qwen2.5-VL-7B），硬件平台覆盖消费级 RTX 4090（32 GB 内存）与 Apple M1 Ultra Mac（128 GB 内存）。对比基线涵盖内存图索引 HNSW、外存图索引 DiskANN、倒排簇 IVF / IVF-Disk / IVF-Recompute、PQ 压缩与 BM25。</p>
+<h2>采用了什么方法</h2>
+<p>LEANN 由离线构建与在线服务两阶段闭环组成，核心理念是“用高压缩 PQ 做粗筛路由，用精确动态批重算保证图导航方向不偏，用拓扑枢纽保真实现图结构瘦身”。</p>
+<div class="diagram"><pre>[Offline Stage]
+  Raw Chunks --&gt; K-Means Sharded Build (2 centroids/doc) --&gt; HNSW Graph
+                     |                                            |
+                     +--&gt; 100x Compressed PQ Codebook             v
+                     |                                High-Degree Preserving Pruning
+                     v                                (Top 2% hubs deg&lt;=M; 98% deg&lt;=m=M/5)
+              [PQ Table (~2 GB)]                             [Pruned Graph (~2 GB)]
+                     |                                            |
+[Online Stage]       +--------------------+-----------------------+
+                                          v
+  User Query --&gt; [Two-Level Search] &lt;---&gt; AQ (Approx PQ Queue)
+                     |  (Select top alpha% unvisited nodes from AQ)
+                     v
+                 [Dynamic Batch Scheduler] --(Accumulate across hops to target BS, e.g. 64)--&gt; [GPU Embedding Recompute]
+                     |                                                                                  |
+                     +&lt;----------------------- Insert exact distances into EQ --------------------------+
+                     v
+             Top-k Retrieved Chunks ---&gt; Downstream LLM Generation</pre></div>
+<p><strong>交错两级搜索与跨跳动态批处理</strong>：诸如 DiskANN 等传统两阶段方案先全程用近似 PQ 距离跑完图搜索，最后再重排 Top-100 候选。但在 100× 极高压缩比下，PQ 近似距离会在中途就把贪心搜索引向错误分支，事后重排也无法挽回丢掉的真近邻。为此，LEANN 在图探索的每一步将近似评估与精确重算交错执行：当前节点 u 的所有未访问邻居先用内存里的超紧凑 PQ 码本算出近似距离压入近似队列 AQ；随后仅从 AQ 中抽取排名前 α% 且尚未进入精确队列 EQ 的节点，送去本地 GPU 用原始嵌入模型重算精确向量并写入 EQ，下一跳依然严格以 EQ 中的精确距离驱动扩展。为解决“逐跳扩展、单步候选数过少导致 GPU 算力空转”的瓶颈，LEANN 引入动态批处理调度器，打破每跳同步的数据依赖，跨多个搜索跳数持续累积待重算节点直至凑满离线标定好的理想批大小（如 64）再统一触发前向编码，以极轻微的探索顺序陈旧度（staleness）换取显著的 GPU 吞吐飙升。</p>
+<p><strong>保枢纽图剪枝（High-Degree Preserving Pruning）</strong>：分析 HNSW 节点出度与访问频率可知，全图访问呈高度偏态分布，极少数高出度节点充当了跨簇跳转的“高速公路枢纽（hub）”，而直接随机删边或统一调小最大度数 M 都会严重破坏导航连通性。因此，LEANN 将原始图中度数排名前 β%（实证约 2%）的枢纽节点上限保留为 M，其余 98% 普通节点的初始出度上限压低至 m = M/5；但在双向加边阶段仍允许所有节点反向连入直至 M 上限，从而在不膨胀总边数的前提下确保普通节点依然能顺畅接入枢纽骨架。</p>
+<p><strong>受限峰值构建与低成本增量更新</strong>：为避免离线建图阶段全量暂存 173 GB 向量撑爆磁盘，LEANN 先对语料子集做 k-means 聚出 k 个中心，流式编码并将每个文本块软分配给最近的两个中心，随后逐分片重算建图、合并去重并即刻销毁向量（双中心重叠有效维系了跨分片全局连通性）。针对索引更新，系统通过距离缓存与简化反向边 RNG 剪枝将单条插入的理论复杂度从 O(M·efC + efC² + M³) 降至 O(M·efC)，结合延迟批量插入缓冲与 O(1) 标记软删除机制，在保持查询一致性的同时将单次插入加速最高 63.3×。</p>
+<h2>优点和缺点</h2>
+<p><strong>优点与价值判断</strong>：LEANN 精准抓住了“生成主导 RAG 延迟”的时代红利，将存储-计算帕累托前沿推进了近两个数量级，是系统层面对存储受限 AI 应用极具启发性的 <strong>Fundamental</strong> 突破（MLSys '26 Best Paper）。在 60M 规模数据集上，LEANN 总体积仅 4 GB（2 GB 剪枝图 + 2 GB PQ 表），相比 HNSW（188 GB）和 DiskANN（270 GB）分别压缩 47× 与 67.5×，使得原本在 32 GB RTX 4090 与 Mac 上直接 OOM 的大规模知识库得以纯本地高精运行；下游 NQ/TriviaQA/GPQA/HotpotQA 的 EM 与 F1 全面追平无损 HNSW，并大幅领先 BM25 与 PQ（EM 最高领先 11.8% 和 11.3%）；检索耗时控制在 1.12–7.12 秒，相比同为 &lt;5% 存储预算的 IVF-Recompute（307–429 秒）提速最高 200 倍。严谨的消融实验亦证实了各模块贡献：两级搜索平均提速 1.4×，叠加动态批处理达 1.8×–2.0×；在边数减半的约束下，保枢纽剪枝维持了接近原图一半边数的重算量，而 Random Prune 需多算 1.81×、Small M 需多算 5.76× 且在 94%/96% 召回率直接失效。</p>
+<p><strong>缺点与审慎局限</strong>：首先，LEANN 的核心妥协前提是“本地具备可用 GPU 算力且用户能容忍 1–7 秒（在 M1 Mac 上运行 RTX 4090 同等 Recall@3 甚至达 13.84–44.80 秒，HotpotQA 占比高达端到端耗时 50.1%）的检索延迟”。在无 GPU 的纯 CPU 端侧设备、或需要极高并发低延迟的云端多租户向量检索服务（要求 QPS 数千、单次检索 &lt; 20 ms）中，按需神经网络前向重算（占单批检索总时间 76.0%）会立刻成为不可承受的算力与功耗黑洞。其次，实验中的性能分析高度依赖两个有利假设：一是表 1 与主实验均以单次查询延迟为焦点，未评测高并发多请求争抢 GPU 编码器与生成模型显存/算力时的吞吐退化；二是测试均使用 110M 参数量的 Contriever 乃至 34M 的 GTE-small 这类相对轻量的文本编码器，若面对当下动辄 1B–7B 参数量的大尺寸多模态/重排嵌入模型，实时重算延迟将随模型参数线性甚至超线性恶化。最后，软删除机制目前缺乏自动阈值重建闭环，大规模高频删改场景下的图结构退化仍有待工程补全。</p>
+  </div>
+  <footer class="article-footer">
+    <div><a href="bonsai-pldi2026.html">← Bonsai</a></div>
+    <div><a href="blackhole-hsdfg-arxiv2026.html">Blackhole WCET →</a></div>
+  </footer>
+</article>
+
+  </div>
+  
+</body>
+</html>

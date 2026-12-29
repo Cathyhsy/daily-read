@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-29",
+  "order": 2,
+  "slug": "spanner-osdi2012",
+  "short_title": "Spanner",
+  "title": "Spanner: Google's Globally-Distributed Database",
+  "authors": "James C. Corbett, Jeffrey Dean, Michael Epstein, Andrew Fikes, Christopher Frost, JJ Furman, Sanjay Ghemawat, et al. (Google)",
+  "venue": "OSDI '12",
+  "bucket": "Classic · Best Paper",
+  "nature": "Fundamental",
+  "tags": ["Distributed Systems", "Database", "Consistency"],
+  "paper_id": "OSDI12-spanner",
+  "pdf_url": "https://www.usenix.org/system/files/conference/osdi12/osdi12-final-16.pdf",
+  "source_url": "https://www.usenix.org/conference/osdi12/technical-sessions/presentation/corbett",
+  "local_pdf": "papers/2026-12-29/02_spanner_osdi2012.pdf",
+  "read_scope": "Full text (14p, Sec 1–8 + Appendix A)",
+  "one_liner": "通过将时钟不确定性显式建模为 TrueTime 区间 [earliest, latest] 并结合 Paxos 与两阶段提交，首次在跨洲际广域网尺度实现了外部一致性分布式事务与无锁只读快照。"
+}

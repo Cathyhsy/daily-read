@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>News 2026-12-29 — daily-paper-read</title>
+  <link rel="stylesheet" href="../assets/style.css">
+  <script>
+(function () {
+  var saved = localStorage.getItem('dpr-theme');
+  if (saved === 'light' || saved === 'dark') {
+    document.documentElement.setAttribute('data-theme', saved);
+  }
+})();
+function toggleTheme() {
+  var cur = document.documentElement.getAttribute('data-theme');
+  var isDark = cur ? cur === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+  var next = isDark ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  localStorage.setItem('dpr-theme', next);
+}
+</script>
+</head>
+<body>
+  <div class="wrap wrap-article">
+    
+<header class="topbar">
+  <a class="site-title" href="../index.html">daily-paper-read</a>
+  <nav class="nav-right">
+    <span>2026-12-29</span>
+    <button class="theme-btn" onclick="toggleTheme()" aria-label="Theme">◐</button>
+  </nav>
+</header>
+<article>
+  <div class="article-header">
+    <div class="card-meta"><span class="badge badge-news">News</span><span class="badge">4 items</span></div>
+    <h1 class="article-title">2026-12-29 领域动态</h1>
+  </div>
+  <div class="article-body">
+    
+<section class="news-item">
+  <div class="news-meta"><span class="badge">Crypto</span><span class="badge">AI Safety</span><span class="badge">Gemini</span><span>2026-12-27</span><a href="https://deepmind.google/blog/dedicated-cryptanalysis-safeguards-for-gemini/" target="_blank" rel="noopener">Google DeepMind Blog</a></div>
+  <h3>Google DeepMind 为 Gemini Carbon/Neon 上线专用密码分析安全护栏并更新禁用政策</h3>
+  <p>Google DeepMind 宣布在前沿模型 Gemini Carbon 与 Neon 上部署专用密码分析防护机制，同步更新《生成式 AI 禁用使用政策》，将“削弱广泛部署密码方案安全性”列入与网络攻击、CBRN 同级的受限类别。新护栏重点拦截三类请求：破解现网主流加密协议、削弱密码学底层数学困难性假设，以及缩小计算复杂度类间隙以威胁密码安全；同时明确豁免后量子密码（PQC）代码迁移、标准库安全开发、安全审计、教科书式学术学习及类似 AlphaProof Code 的形式化证明生成与验证。</p>
+  <p><strong>要点 / 判断：</strong>热度与合规协同意义大于即时的商业端点攻防变化：公开版 Gemini 本就并非零日密码分析主力，推动政府（NSA/CISA 12 月初联合呼吁）与云厂商提速的仍是未公开内部模型的潜在数学推理风险。不过把“拦截削弱现有公钥”与“放行 PQC 迁移及形式化验证”切分清楚，总算减少了安全策略误伤正常系统与密码工程研究的摩擦。</p>
+</section>
+
+<section class="news-item">
+  <div class="news-meta"><span class="badge">AI Models</span><span class="badge">Formal Math</span><span class="badge">OpenAI</span><span>2026-12-25 ~ 2026-12-28</span><a href="https://github.com/openai/math" target="_blank" rel="noopener">openai/math (GitHub)</a></div>
+  <h3>OpenAI `openai/math` 增补数域阿贝尔簇强 BSD 猜想手稿，Lean 机检与数学界审视持续升温</h3>
+  <p>继 12 月 19 日发布 ℚ 上椭圆曲线弱 BSD 秩猜想及 Tate-Shafarevich 群有限性手稿后，OpenAI 在 <code>openai/math</code> 仓库（目前已收录 382+ 家族、764 份 AI 生成手稿，全库约 42% 顶层结论配有 Lean 形式化）于 12 月 25 日新增 Family 387 共 8 篇论文，声称对数域上的阿贝尔簇证明了强 BSD 猜想的 L 函数首项系数公式。此前 MIT 数论学者 Andrew Sutherland 已对 12 月 19 日批次的部分 Lean 形式化代码完成独立隔离内核检查并全部通过。</p>
+  <p><strong>要点 / 判断：</strong>热度极高且极易被标题党简化为“AI 拿下百万美元千禧难题”，理性拆解必须看清三道鸿沟：第一，外部学者独立机检通过的仅是此前弱 BSD 等部分 Lean 工件，全库尚有过半结论未完成形式化；第二，12 月 25 日新增的强 BSD 宏大框架及数百页证明细节远未经过人类专家同行评议；第三，在 Clay 数学研究所规则下，定理表述与形式化定义是否等价仍需数年社区检验。但即便如此，AI 产出的可机检证明规模已足够颠覆理论数学的工作流。</p>
+</section>
+
+<section class="news-item">
+  <div class="news-meta"><span class="badge">Embodied AI</span><span class="badge">RL</span><span class="badge">Open Source</span><span>2026-12-26 ~ 2026-12-27</span><a href="https://huggingface.co/OpenMOSS-Team/ETA-RL-27B" target="_blank" rel="noopener">Hugging Face (OpenMOSS-Team)</a></div>
+  <h3>OpenMOSS 开源 27B 具身智能体 ETA-RL-27B：纯仿真 RLVR 零人工遥操训练，Clean MCP 对接工具链</h3>
+  <p>OpenMOSS 团队联合上海创新研究院以 Apache 2.0 协议开源 270 亿参数多模态具身智能体 ETA-RL-27B（基于 Qwen3.8-27B 微调，262K 上下文）及配套投机解码草稿模型 ETA-RL-27B-DSpine。模型完全放弃人类遥操演示数据，直接在仿真环境中通过端到端可验证奖励强化学习（RLVR）试错训练，将多视角 RGB/RGB-D 与本体状态映射为 Clean MCP 工具调用，原生兼容 <code>codex</code>/<code>opencode</code> 等编码智能体框架。在跨 6 大基准 438 个任务（2,190 回合）的 Full-Bench 上取得 79.27% 综合成功率，在全 OOD 的 VLABench 五赛道上将基座成功率从 23.89% 拉升至 76.00%。</p>
+  <p><strong>要点 / 判断：</strong>把机器人长程操作统一到编码智能体成熟的 MCP 工具调用与 RLVR 范式下，是一次非常有启发性的架构收敛，也解释了为何能用单卡 80 GB 级消费/科研硬件闭环推进。但要冷静看待当前指标：模型卡明确标注全部评测均在纯仿真环境下完成，既不保证量化导出精度，也尚未给出真机物理接触、传感器噪声与执行器延迟下的 Sim-to-Real 实测成绩。</p>
+</section>
+
+<section class="news-item">
+  <div class="news-meta"><span class="badge">Chips</span><span class="badge">Policy</span><span class="badge">Systems</span><span>2026-12-27 ~ 2026-12-28</span><a href="https://en.wikipedia.org/wiki/Export_Controls_Modernization_Act_of_2026" target="_blank" rel="noopener">Legislative &amp; Market Reports</a></div>
+  <h3>白宫确认“不签署但放行”《2026 出口管制现代化法案》（S. 6088）成法，芯片股短线承压</h3>
+  <p>继参众两院全票及 331–0 高票通过 S. 6088 后，美国总统特朗普于 12 月 27 日公开表示拒绝签署该法案，称其“没有必要”且损害美中关系与农产品出口，但同时放弃行使否决权，令该法案在 10 天宪定窗口到期后自动生效为联邦法律。受条款进入法定落地倒计时（含 60 天内制定境外云端算力租用合规细则 RASA 与芯片物理位置校验机制）影响，12 月 28 日盘前 NVIDIA、AMD 及存储板块普遍回落，而代工枢纽 TSMC 股价韧性明显更强。</p>
+  <p><strong>要点 / 判断：</strong>白宫“嘴上批判、程序放行”的政治表态制造了短期情绪噪音，但对算力体系结构与云基础设施而言结果已彻底锁定：高算力芯片封装级防篡改位置校验与跨区云集群租用穿透审查正式从行政命令升级为不可逆的法定约束，相关软硬件合规开销将在 2027 年一季度实质兑现。</p>
+</section>
+
+  </div>
+</article>
+
+  </div>
+  
+</body>
+</html>

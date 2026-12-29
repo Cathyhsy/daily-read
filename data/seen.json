@@ -250,5 +250,47 @@
     "title": "TileLoom: Automatic Dataflow Planning for Tile-Based Languages on Spatial Dataflow Accelerators",
     "venue": "arXiv '25",
     "id": "arXiv:2512.22168"
+  },
+  {
+    "date": "2026-12-29",
+    "slug": "eie-isca2016",
+    "title": "EIE: Efficient Inference Engine on Compressed Deep Neural Network",
+    "venue": "ISCA '16",
+    "id": "arXiv:1602.01528"
+  },
+  {
+    "date": "2026-12-29",
+    "slug": "spanner-osdi2012",
+    "title": "Spanner: Google's Globally-Distributed Database",
+    "venue": "OSDI '12",
+    "id": "OSDI12-spanner"
+  },
+  {
+    "date": "2026-12-29",
+    "slug": "rpu-hpca2026",
+    "title": "RPU – A Reasoning Processing Unit",
+    "venue": "HPCA '26",
+    "id": "arXiv:2602.18568"
+  },
+  {
+    "date": "2026-12-29",
+    "slug": "bonsai-pldi2026",
+    "title": "Bonsai: Compiling Queries to Pruned Tree Traversals",
+    "venue": "PLDI '26",
+    "id": "arXiv:2511.15000"
+  },
+  {
+    "date": "2026-12-29",
+    "slug": "leann-mlsys2026",
+    "title": "LEANN: A Low-Storage Overhead Vector Index",
+    "venue": "MLSys '26",
+    "id": "arXiv:2506.08276"
+  },
+  {
+    "date": "2026-12-29",
+    "slug": "blackhole-hsdfg-arxiv2026",
+    "title": "Real-Time AI Acceleration on a 2D Spatial Dataflow Architecture",
+    "venue": "arXiv '26",
+    "id": "arXiv:2611.31556"
   }
 ]

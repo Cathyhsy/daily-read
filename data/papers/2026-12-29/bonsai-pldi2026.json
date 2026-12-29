@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-29",
+  "order": 4,
+  "slug": "bonsai-pldi2026",
+  "short_title": "Bonsai",
+  "title": "Bonsai: Compiling Queries to Pruned Tree Traversals",
+  "authors": "Alexander J. Root, Christophe Gyurgyik, Purvi Goel, Kayvon Fatahalian, Jonathan Ragan-Kelley, Andrew Adams, Fredrik Kjolstad (Stanford, MIT, Adobe)",
+  "venue": "PLDI '26",
+  "bucket": "Distinguished Paper",
+  "nature": "Fundamental",
+  "tags": ["Compiler", "Query", "Spatial"],
+  "paper_id": "arXiv:2511.15000",
+  "pdf_url": "https://arxiv.org/pdf/2511.15000",
+  "source_url": "https://arxiv.org/abs/2511.15000",
+  "local_pdf": "papers/2026-12-29/04_bonsai_pldi2026.pdf",
+  "read_scope": "Full text (29p, Sec 1–11 + Appendix A)",
+  "one_liner": "将查询逻辑与树元数据解耦，借助融合重写与面向几何谓词扩展的符号区间分析，自动把任意集合过滤、归约和空间连接编译为高效剪枝树遍历。"
+}

@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>EIE — daily-paper-read</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+(function () {
+  var saved = localStorage.getItem('dpr-theme');
+  if (saved === 'light' || saved === 'dark') {
+    document.documentElement.setAttribute('data-theme', saved);
+  }
+})();
+function toggleTheme() {
+  var cur = document.documentElement.getAttribute('data-theme');
+  var isDark = cur ? cur === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+  var next = isDark ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  localStorage.setItem('dpr-theme', next);
+}
+</script>
+</head>
+<body>
+  <div class="wrap wrap-article">
+    
+<header class="topbar">
+  <a class="site-title" href="../../index.html">daily-paper-read</a>
+  <nav class="nav-right">
+    <span>2026-12-29</span>
+    <button class="theme-btn" onclick="toggleTheme()" aria-label="Theme">◐</button>
+  </nav>
+</header>
+<article>
+  <div class="article-header">
+    <div class="card-meta"><span class="badge">ISCA &#x27;16</span><span class="badge">Classic</span><span class="badge badge-fundamental">Fundamental</span><span class="badge">Architecture</span><span class="badge">Sparsity</span><span class="badge">Compression</span></div>
+    <h1 class="article-title">EIE: Efficient Inference Engine on Compressed Deep Neural Network</h1>
+    <p class="article-sub">Song Han, Xingyu Liu, Huizi Mao, Jing Pu, Ardavan Pedram, Mark A. Horowitz, William J. Dally (Stanford &amp; NVIDIA) · Full text (12p, Sec I–IX)</p>
+    <div class="article-links"><a href="https://arxiv.org/pdf/1602.01528" target="_blank" rel="noopener">PDF</a><a href="https://arxiv.org/abs/1602.01528" target="_blank" rel="noopener">Source</a><span class="article-local">papers/2026-12-29/01_eie_isca2016.pdf</span></div>
+  </div>
+  <div class="tldr-box"><strong>一句话：</strong>面向剪枝+权重共享后的压缩全连接层，用交叉存储的 CSC 格式与前导非零检测树把双侧稀疏矩阵乘塞进片上 SRAM，绕开 DRAM 功耗墙。</div>
+  <div class="article-body">
+    <h2>解决了什么问题</h2>
+<p>本文针对深度神经网络（DNN）尤其是全连接（FC）层和循环神经网络（RNN/LSTM）在无批处理（batch size = 1）的实时推理场景下受困于片外 DRAM 访存功耗墙与带宽瓶颈的问题，提出了首个直接在压缩域上执行的专用加速器架构 EIE（Efficient Inference Engine）。其核心贡献在于四点：第一，直接支持经过剪枝与权重共享（Deep Compression）的稀疏模型执行，使 AlexNet、VGG-16 等大型网络的 FC 层能够完全驻留片上 SRAM，将单次权重读取能耗从 DRAM 的 640 pJ 降至 SRAM 的 5 pJ（约 120× 理论访存节能）；第二，同时利用权重矩阵的静态稀疏性（约 10% 密度）与输入激活向量的动态稀疏性（ReLU 后约 30% 非零），在稀疏矩阵乘稀疏向量（SpMSpV）过程中跳过约 97% 的无效乘加运算；第三，提出行交错的相对索引 CSC（Compressed Sparse Column）编码与基于激活队列的分布式并行架构，通过硬件前导非零检测四叉树广播激活值，在高度不规则的计算中实现跨 PE（Processing Element）的负载均衡与线性可扩展性；第四，在 TSMC 45 nm 工艺下完成综合与布局布线，仅以 40.8 mm² 面积和 0.59 W 功耗（64 PE）即在 AlexNet FC 层达到 1.88×10⁴ frames/s，相比通用 CPU/GPU 实现数量级的加速与数千倍能效提升。</p>
+<h2>为什么会发现这样的问题</h2>
+<p>作者的出发点来自实证功耗模型与当时主流加速器设计盲区之间的尖锐矛盾。依据 Horowitz 的 45 nm 工艺能耗表，一次 32-bit DRAM 读取耗能高达 640 pJ，是片上 32 KB SRAM 读取（5 pJ）的 128 倍、32-bit 浮点乘法（3.7 pJ）的 170 余倍以及整型加法（0.1 pJ）的 6400 倍。对于参数量动辄数千万到上亿的模型（如 AlexNet 含 60M 参数、VGG-16 含 130M 参数），其中超过 96% 的连接集中在几乎没有权重复用的 FC 层。CPU 与 GPU 通常依赖大 batching 来摊薄权重读取开销，但这在自动驾驶行人检测等低延迟实时推理中不可接受。</p>
+<p>梳理既有 related works 可以发现当时硬件与算法之间存在明显断层。在软件侧，Deep Compression 已证明可通过非结构化剪枝（仅保留 4%–25% 权重）和聚类量化（4-bit 码本索引）将模型体积压缩数十倍且不损精度，然而这种不规则稀疏与间接寻址在 CPU/GPU 上反而破坏缓存局部性与 SIMD 并行度，实测仅能带来约 3× 加速；在硬件侧，DianNao、DaDianNao、ShiDianNao 等早期稠密加速器无法利用稀疏性与权重共享，必须先解压还原再计算（例如 ShiDianNao 仅能容纳 64K 参数，DaDianNao 需 15.97 W 功耗的 eDRAM 且无法跳过零值）；而传统 SpMV 加速器虽然处理静态权重稀疏，却无法利用 ReLU 产生的动态激活稀疏，也缺乏 4-bit 权重共享解码机制。因此，在无 batch 约束下打通“模型压缩算法—稀疏存储格式—低功耗硬件微架构”的全链路，具有极强的体系结构必要性。</p>
+<h2>问题的具体定义</h2>
+<p>EIE 将问题形式化为在严格片上存储与毫瓦级功耗约束下高效执行压缩后的层间激活计算 b = ReLU(Wa + v)，其中输入激活向量 a ∈ ℝⁿ 与权重矩阵 W ∈ ℝᵐˣⁿ 均呈随机非结构化稀疏分布（典型密度分别为 30% 与 4%–25%）。经 Deep Compression 编码后，每个非零权重由 4-bit 码本索引 Iᵢⱼ 替代，指向包含 16 个 16-bit 定点真实权重的共享查找表 S，单元素计算退化为只对同时满足 Wᵢⱼ ≠ 0 且 aⱼ ≠ 0 的列索引 j 求和：bᵢ = ReLU(∑ⱼ∈Xᵢ∩Y S[Iᵢⱼ] · aⱼ)。</p>
+<p>输入负载涵盖来自 AlexNet（FC6/FC7/FC8）、VGG-16（FC6/FC7/FC8）和 NeuralTalk（We/Wd/LSTM）的 9 个真实全连接与循环网络基准层，向量长度从 600 到 25,088 不等。系统必须在 batch size = 1 的无批处理实时模式下输出精确对齐 16-bit 定点算术的结果，并在保持多 PE 分布式存储无权重复制的前提下最大化负载平衡率（1 − 饥饿气泡周期/总计算周期）与能效（Frames/J 及 Frames/s/mm²）。对比基线覆盖 Intel Core i7-5930k CPU（MKL GEMV/CSRMV）、NVIDIA Titan X GPU 与 Tegra K1 移动 GPU（cuBLAS/cuSPARSE），以及 DaDianNao、TrueNorth 等经典 ASIC。</p>
+<h2>采用了什么方法</h2>
+<p>EIE 的核心设计哲学是<strong>以行交错 CSC 表示统一静态与动态双侧稀疏，并以轻量异步 FIFO 与层次化非零广播消除全局同步瓶颈</strong>。不同于常见的按列切分或二维分块，EIE 将矩阵 W 按行对 N 个 PE 取模交错划分（PEₖ 持有所有满足 i mod N = k 的行、对应输出激活 bᵢ 及对应位置的输入激活 aᵢ）。由于输出向量 b 严格本地驻留于各 PE 内部，累加过程完全不需要跨 PE 归约通信，唯一需要的全局通信仅为输入非零激活的顺序广播。</p>
+<div class="diagram"><pre>[Distributed LNZD Quadtree (21 nodes / 64 PEs)] --(aj, j)--&gt; Central Control Unit (CCU)
+                                                                       | H-tree broadcast
+     +-----------------------------------------------------------------+
+     v  (Non-zero Act_j &amp; Col Index j)
++-----------------------------------------------------------------------------+
+| Processing Element (PE_k, 0.638 mm², 9.16 mW @ 800 MHz, 45 nm)              |
+|  [Act Queue (FIFO=8)] ---&gt; [Odd/Even Ptr SRAM (32 KB, 16b)]                 |
+|                                   | (pj, pj+1 in 1 cycle)                   |
+|                                   v                                         |
+|                            [SpMat SRAM (128 KB, 64b wide: 8×(4b v, 4b x))]  |
+|                                   |                                         |
+|        (4b v) ---&gt; [16-entry Codebook] ---&gt; [16b Fixed-pt MAC + Bypass]     |
+|        (4b x) ---&gt; [Running Row Accum] ---&gt; [Src/Dst Act Regs (64×16b) &amp;    |
+|                                              2 KB Act SRAM + ReLU + LNZD]   |
++-----------------------------------------------------------------------------+</pre></div>
+<p><strong>编码与访存格式</strong>：每个 PE 在本地以 CSC 变体存储属于自己的稀疏列切片。对每列 j，用两个等长 4-bit 数组分别记录非零虚拟权重索引 v 与该元素前导零的个数 z（相对行索引增量 x）；若连续零超过 15 个，则插入一个零权重元素并令 z = 15，构成填充零（padding zero）。为在一个周期内同时读出当前列的起止指针 pⱼ 与 pⱼ₊₁，指针表按地址最低位拆分为奇偶两个单端口 16-bit SRAM bank（共 32 KB）。稀疏矩阵本体（128 KB SpMat SRAM）按 64-bit 位宽组织，每次读取同时取回 8 个 8-bit 的 (v, x) 对——设计空间探索表明，4K 向量切分到 64 PE 且 10% 密度下每列平均恰有 6.4 个非零元，64-bit 位宽最能平衡单次读能耗与无效预取浪费。</p>
+<p><strong>四级流水线与双激活寄存器组</strong>：EIE 算术单元以 4 级流水线实现 1.15 ns 关键路径（800 MHz）：第一拍并行完成 4-bit 码本查表与相对行号累加；第二拍并行读取目标累加器旧值并完成权重与激活的 16-bit 定点乘法（含旁路路径防止连续两拍写同一地址的冒险）；第三拍移位相加；第四拍写回。PE 内部配备两组 64×16-bit 激活寄存器文件（源与目标），每层计算结束后只需逻辑对调两者角色即可进入下一层，无需搬移激活向量；超出 4K 长度的向量则分批借助 2 KB Act SRAM 暂存。</p>
+<p><strong>负载平衡与动态稀疏广播</strong>：由于各 PE 在同一列上的非零元素数目随机波动，EIE 在每个 PE 前端设置深度为 8 的激活 FIFO 队列作为工作缓冲（实验显示 FIFO 深度从 1 增至 8 时气泡大幅收敛，大于 8 后收益递减）。同时，每 4 个 PE 共享一个前导非零检测（LNZD）节点，通过 21 个节点组成的四叉树（在 64 PE 规模下面积占比不足 0.3%）找出全局下一个非零激活 aⱼ 及其索引 j，再经由 H-tree 广播至所有 PE，彻底跳过 70% 的零激活计算列。</p>
+<h2>优点和缺点</h2>
+<p><strong>优点与核心价值</strong>：本文在方法论和工程验证上均十分扎实，属于毫无争议的 <strong>Fundamental</strong> 开创性工作，开启了后续大量稀疏深度学习加速器（如 Cambricon-X、SCNN、Extensor、Ampere 2:4 稀疏张量核）的研究浪潮。在 9 个基准层上（batch size = 1），64 PE EIE 相比 Core i7 CPU、Titan X GPU 与 Tegra K1 分别取得 189×、13× 与 307× 的几何平均加速，能耗更是降低 24,000×、3,400× 与 2,700×；将工艺等比例缩放到 28 nm 并扩展至 256 PE 后，其吞吐、面积效率与能效分别达到同期稠密架构 DaDianNao 的 2.9×、3× 与 19×。更重要的是，论文对设计权衡的定量拆解极具说服力，包括 SRAM 位宽（32–512 bit）与读取能耗的 U 型曲线、FIFO 深度对负载均衡的边际效应，以及 PE 数量增加时“负载均衡略降但 4-bit 相对索引填充零同步减少”的相互抵消机制。</p>
+<p><strong>缺点与局限</strong>：首先，EIE 高度绑定非结构化逐层全连接 M×V 负载，对卷积层的支持仅限于将其重排或通过 Winograd 变换映射为矩阵向量乘的构想，未给出端到端 CNN 整网流水线的实测数据。其次，对比基线存在跨代与位宽不对等问题：GPU/CPU 基线运行 32-bit 浮点（FP32），而 EIE 使用 4-bit 权重索引与 16-bit 定点算术（论文承认 16-bit 定点带来约 0.5% 的 ImageNet 精度下降，8-bit 定点则骤降至 53% 不可用），且 45 nm 工艺下 SRAM 占比高达面积的 93.22%、功耗的 59.15%，面对更大参数量模型（如现代大语言模型数十 GB 权重）时，纯片上 SRAM 方案很快会撞上物理容量上限。第三，面对小尺寸矩阵（如 NT-We 仅 600 行），64 PE 分摊后每 PE 每列平均不足 1 个非零元，即使深度为 8 的 FIFO 也难以掩盖严重的长尾负载不均；同时，架构假定模型静态剪枝后权重不再变化，难以适应推理阶段 KV Cache 这类动态写入、逐 token 增长的稠密/半稠密数据结构。</p>
+  </div>
+  <footer class="article-footer">
+    <div></div>
+    <div><a href="spanner-osdi2012.html">Spanner →</a></div>
+  </footer>
+</article>
+
+  </div>
+  
+</body>
+</html>

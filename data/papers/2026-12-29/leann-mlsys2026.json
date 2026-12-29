@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-29",
+  "order": 5,
+  "slug": "leann-mlsys2026",
+  "short_title": "LEANN",
+  "title": "LEANN: A Low-Storage Overhead Vector Index",
+  "authors": "Yichuan Wang, Zhifei Li, Shu Liu, Yongji Wu, Ziming Mao, Yilong Zhao, Xiao Yan, Zhiying Xu, Yang Zhou, Ion Stoica, Sewon Min, Matei Zaharia, Joseph E. Gonzalez (UC Berkeley, CUHK, AWS, UC Davis)",
+  "venue": "MLSys '26",
+  "bucket": "Best Paper",
+  "nature": "Fundamental",
+  "tags": ["Systems", "Vector Search", "RAG"],
+  "paper_id": "arXiv:2506.08276",
+  "pdf_url": "https://arxiv.org/pdf/2506.08276",
+  "source_url": "https://arxiv.org/abs/2506.08276",
+  "local_pdf": "papers/2026-12-29/05_leann_mlsys2026.pdf",
+  "read_scope": "Full text (17p, Sec 1–9 + Appendix A–D)",
+  "one_liner": "利用近邻图检索仅访问极少数节点的特性与 RAG 生成主导端到端延迟的宽裕窗口，以按需在线重算、高压缩 PQ 两级筛选与保枢纽图剪枝将向量索引体积压至原始语料的 5% 以下。"
+}
