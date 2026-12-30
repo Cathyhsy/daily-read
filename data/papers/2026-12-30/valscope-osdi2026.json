@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-30",
+  "order": 5,
+  "slug": "valscope-osdi2026",
+  "short_title": "ValScope",
+  "title": "ValScope: Value-Semantics-Aware Metamorphic Testing for Detecting Logical Bugs in DBMSs",
+  "authors": "Li Lin, Liehang Chen, Rongxin Wu (Xiamen University)",
+  "venue": "OSDI '26",
+  "bucket": "Best Paper",
+  "nature": "Fundamental",
+  "tags": ["Systems", "DBMS Testing", "Metamorphic Testing"],
+  "paper_id": "OSDI26-valscope",
+  "pdf_url": "https://www.usenix.org/system/files/osdi26-lin-li.pdf",
+  "source_url": "https://www.usenix.org/conference/osdi26/presentation/lin-li",
+  "local_pdf": "papers/2026-12-30/05_valscope_osdi2026.pdf",
+  "read_scope": "Full text (18p, Sec 1–9 + Appendix)",
+  "one_liner": "OSDI '26 最佳论文：突破传统蜕变测试只查结果集等价或集合包含的盲区，将“值语义单调性”与 AST 传播分析引入 SQL 模糊测试，在六大主流数据库中挖出 67 个深层逻辑 Bug。"
+}

@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-30",
+  "order": 3,
+  "slug": "precise-exceptions-isca2025",
+  "short_title": "Relaxed Exceptions",
+  "title": "Precise exceptions in relaxed architectures",
+  "authors": "Ben Simner, Alasdair Armstrong, Thomas Bauereiss, Brian Campbell, Ohad Kammar, Jean Pichon-Pharabod, Peter Sewell (Cambridge / Edinburgh / Aarhus)",
+  "venue": "ISCA '25",
+  "bucket": "Best Paper",
+  "nature": "Fundamental",
+  "tags": ["Architecture", "Memory Model", "Formal Verification"],
+  "paper_id": "ISCA25-precise-exceptions",
+  "pdf_url": "https://2plus2a.com/files/publications/2025-ISCA-precise-exceptions.pdf",
+  "source_url": "https://arxiv.org/abs/2412.15140",
+  "local_pdf": "papers/2026-12-30/03_precise_exceptions_isca2025.pdf",
+  "read_scope": "Full text (14p, Sec 1–8)",
+  "one_liner": "ISCA '25 Best Paper：用 FDX 实例树和可执行 cat 公理模型首次精准刻画了 Arm-A 乱序处理器中精确异常、同步外部中止与核间中断（IPI/RCU）的松弛内存语义。"
+}

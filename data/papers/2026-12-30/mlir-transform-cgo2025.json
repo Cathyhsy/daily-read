@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-30",
+  "order": 4,
+  "slug": "mlir-transform-cgo2025",
+  "short_title": "MLIR Transform Dialect",
+  "title": "The MLIR Transform Dialect: Your compiler is more powerful than you think",
+  "authors": "Martin Paul Lücke, Oleksandr Zinenko, William S. Moses, Michel Steuwer, Albert Cohen (Univ. of Edinburgh / Google DeepMind / UIUC / TU Berlin)",
+  "venue": "CGO '25",
+  "bucket": "Compiler · CGO '25",
+  "nature": "Fundamental",
+  "tags": ["Compiler", "MLIR", "Scheduling Language"],
+  "paper_id": "arXiv:2409.03864",
+  "pdf_url": "https://arxiv.org/pdf/2409.03864",
+  "source_url": "https://arxiv.org/abs/2409.03864",
+  "local_pdf": "papers/2026-12-30/04_mlir_transform_cgo2025.pdf",
+  "read_scope": "Full text (19p, Sec 1–6)",
+  "one_liner": "把编译器调度与变换流水线本身提升为可组合、带 IRDL 前后置约束检查的 MLIR 一等方言，无需重编编译器即可精确驾驭通用编译器内部能力。"
+}

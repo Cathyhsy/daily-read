@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ValScope — daily-paper-read</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+(function () {
+  var saved = localStorage.getItem('dpr-theme');
+  if (saved === 'light' || saved === 'dark') {
+    document.documentElement.setAttribute('data-theme', saved);
+  }
+})();
+function toggleTheme() {
+  var cur = document.documentElement.getAttribute('data-theme');
+  var isDark = cur ? cur === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+  var next = isDark ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  localStorage.setItem('dpr-theme', next);
+}
+</script>
+</head>
+<body>
+  <div class="wrap wrap-article">
+    
+<header class="topbar">
+  <a class="site-title" href="../../index.html">daily-paper-read</a>
+  <nav class="nav-right">
+    <span>2026-12-30</span>
+    <button class="theme-btn" onclick="toggleTheme()" aria-label="Theme">◐</button>
+  </nav>
+</header>
+<article>
+  <div class="article-header">
+    <div class="card-meta"><span class="badge">OSDI &#x27;26</span><span class="badge">Best Paper</span><span class="badge badge-fundamental">Fundamental</span><span class="badge">Systems</span><span class="badge">DBMS Testing</span><span class="badge">Metamorphic Testing</span></div>
+    <h1 class="article-title">ValScope: Value-Semantics-Aware Metamorphic Testing for Detecting Logical Bugs in DBMSs</h1>
+    <p class="article-sub">Li Lin, Liehang Chen, Rongxin Wu (Xiamen University) · Full text (18p, Sec 1–9 + Appendix)</p>
+    <div class="article-links"><a href="https://www.usenix.org/system/files/osdi26-lin-li.pdf" target="_blank" rel="noopener">PDF</a><a href="https://www.usenix.org/conference/osdi26/presentation/lin-li" target="_blank" rel="noopener">Source</a><span class="article-local">papers/2026-12-30/05_valscope_osdi2026.pdf</span></div>
+  </div>
+  <div class="tldr-box"><strong>一句话：</strong>OSDI '26 最佳论文：突破传统蜕变测试只查结果集等价或集合包含的盲区，将“值语义单调性”与 AST 传播分析引入 SQL 模糊测试，在六大主流数据库中挖出 67 个深层逻辑 Bug。</div>
+  <div class="article-body">
+    <h2>解决了什么问题</h2>
+<p>本文（OSDI '26 Jay Lepreau Best Paper）针对关系型数据库管理系统（DBMS）中隐蔽性极强、不触发崩溃却静默返回错误数据的<strong>逻辑 Bug</strong>（尤其是涉及聚合函数、算术运算、分组与嵌套子查询的数值/值语义错误），提出了统一的 SQL 查询近似模型以及自动化蜕变测试框架 <strong>ValScope</strong>。其核心贡献在于三点：第一，突破现有蜕变测试只关注“结果集严格相等”或“元组集合包含关系”的范式限制，首次将<strong>值语义近似（value-semantic approximation）</strong>形式化并与集合语义近似统一，使测试预言机能够推理“元组集合未变、但聚合或计算数值应单调变化”的语义不变量；第二，设计了 26 种跨关系、谓词、聚合与表达式的近似变异算子及沿 SQL 抽象语法树（AST）自底向上推理全局语义极性的近似传播算法，系统性地打通 <code>Set ↔ Value</code> 跨维度联合推理；第三，构建了 13,455 行 Python 实现的端到端测试工具并在 MySQL、MariaDB、OceanBase、Percona、PolarDB、TiDB 六款经过长期严密测试的生产数据库中发现了 <strong>67 个此前未知的逻辑 Bug</strong>（其中 57 个已获官方确认，最老潜伏期达 20 年）。</p>
+<h2>为什么会发现这样的问题</h2>
+<p>DBMS 逻辑 Bug 测试最根本的难题在于<strong>测试预言机问题（Test Oracle Problem）</strong>：面对包含复杂嵌套子查询、<code>GROUP BY</code>/<code>HAVING</code>、<code>JOIN</code> 与聚合的随机 SQL，很难直接判定输出结果究竟对不对。近年来，学术界发展出等价蜕变测试（如 NoREC、TLP、EET）与集合近似蜕变测试（如 Pinolo），并已成为挖掘数据库逻辑缺陷的主力。</p>
+<p>然而作者敏锐指出，这两大流派都存在一个共同盲区：如 MySQL Bug #119321 所示，原查询计算 <code>SUM(DISTINCT t1.c4*2)</code> 返回 <code>72</code>，将其等价/单调变异为去掉 <code>*2</code> 的 <code>SUM(DISTINCT t1.c4)</code> 后本应返回 <code>36</code>，MySQL 却静默返回了 <code>NULL</code>。面对此类 Bug，传统等价蜕变测试（TLP/NoREC）往往无能为力，因为它们在受限的结构改写空间里保留了相同的 <code>SUM(DISTINCT)</code> 算子，导致原查询与变形查询“双双算错却返回一模一样的错误结果”；而基于集合包含近似的 Pinolo（仅检验 <code>R(q1) ⊆ R(q2)</code>）也完全束手无策，因为两句查询返回的行集和分组结构完全对齐，错误发生在把多行折叠成单个标量的<strong>数值计算与元数据传递语义</strong>内部——只要不涉及元组增减，集合包含检查就永远亮绿灯。更进一步，诸如 <code>GROUP BY</code> 聚合在 Pinolo 的集合包含模型下根本无法建立单调性，导致大批真实世界高频 SQL 构念长期处于模糊测试视野之外。</p>
+<h2>问题的具体定义</h2>
+<p>测试对象为支持丰富 DQL 语法（含 <code>SELECT DISTINCT</code>、多表 <code>INNER/LEFT/RIGHT/CROSS JOIN</code>、<code>WITH</code> CTE、嵌套标量/FROM 子查询、<code>GROUP BY</code>/<code>HAVING</code>、<code>ORDER BY</code>/<code>LIMIT</code>、集合运算 <code>UNION/INTERSECT/EXCEPT</code> 及行锁模式）的关系型 DBMS。对于任意随机生成的数据库实例 <code>D</code> 及种子查询 <code>q1</code>，框架需构造出语义受控的变异查询 <code>q2</code>，并自动推导两者结果 <code>R(q1, D)</code> 与 <code>R(q2, D)</code> 在全局应满足的近似偏序关系。</p>
+<p>在形式化指标上，框架定义两类互补偏序：<strong>集合语义近似</strong>（<code>q1 ⪯s q2</code> 当且仅当多重集满足 <code>R(q1, D) ⊆ R(q2, D)</code>）与<strong>值语义近似</strong>（在分组键或主/字典序确定性对齐键 <code>G</code> 所诱导的可比元组对上，对目标列 <code>Ct</code> 满足逐位置或逐组单调性 <code>Vq1(g, c) ≤ Vq2(g, c)</code>，记为 <code>q1 ⪯v q2</code>）。系统评价指标包括与 6 款 SOTA 基线工具（PQS、NoREC、TLP、DQP、Pinolo、EET）在 24 小时同台对比下的触发独立 Bug 数、长尾潜伏年数（历史版本溯源）、查询生成吞吐（queries/sec）与合法执行成功率。</p>
+<h2>采用了什么方法</h2>
+<p>ValScope 遵循“随机建库 → 生成种子查询 → 局部近似变异 → AST 近似传播分析 → 实机比对与缩减”的闭环流水线，其核心引擎是将局部单调性沿复杂 SQL AST 精确合成为全局预言机。</p>
+<div class="diagram"><pre>  [1. Type/Sign-Aware DB] ──&gt; [2. Seed SQL Generator] ──&gt; [3. SQLGlot AST Mutator (26 mutators)]
+                                                                         | (n_mut -&gt; n_mut&#x27;)
+                                                                         v
+  [5. Execute &amp; Check] &lt;── Global Relation (⪯s or ⪯v) &lt;── [4. Bottom-Up Propagation (Algorithm 1)]
+   (NULL/float-tolerant     (Set&lt;-&gt;Value + sign flips)      Walks [n_mut .. n_root], checks DependsOn
+    + SQLess minimization)                                  &amp; applies (α_in-&gt;α_out, σ ∈ {+1,-1})</pre></div>
+<p><strong>两维度 26 种近似变异算子</strong>：作者设计了 17 个集合语义变异算子（涵盖关系运算如 <code>UNION → UNION ALL</code>、<code>A EXCEPT B → A</code>，谓词放缩如 <code>&lt; → &lt;=</code>、<code>INNER JOIN → LEFT JOIN</code>）以及 9 个值语义变异算子（涵盖聚合替换如 <code>COUNT(DISTINCT c) → COUNT(c)</code>、<code>AVG(c) → MAX(c)</code>、<code>STDDEV_SAMP(c) → VAR_SAMP(c)</code>，以及依赖列符号控制的算术放缩 <code>expr → expr + k (k&gt;0)</code> 或 <code>expr * k</code>）。这些看似微小的局部扰动专门切中了查询优化器与执行引擎中最容易在类型推导、去重、空值处理和符号合并上出错的角落。</p>
+<p><strong>AST 近似传播分析（Algorithm 1）</strong>：面对嵌套多层的复杂 SQL，局部变异在根节点不一定维持原始极性或维度。ValScope 首先定位变异节点 <code>n_mut</code> 并提取至根节点 <code>n_root</code> 的祖先链，依节点类型初始化局部近似维度 <code>α ∈ {s, v}</code> 与累积符号 <code>sign = +1</code>。随后自底向上逐层检查 <code>DependsOn</code>（验证父节点是否真正引用了该子列或子查询），并按四类规范迁移规则更新 <code>(α, sign)</code>：</p>
+<ul><li><strong>Set → Set</strong>：单调算子（<code>JOIN</code>、<code>UNION</code>、<code>EXISTS</code>、<code>AND/OR</code>）保持 <code>σ = +1</code>，反单调算子（<code>NOT</code>、<code>NOT EXISTS</code>、<code>EXCEPT</code> 右分支）翻转极性 <code>σ = −1</code>；</li><li><strong>Set → Value</strong>：聚合算子将集合包含转化为标量大小，其中 <code>MAX</code>/<code>SUM</code>/<code>COUNT</code> 为正单调（<code>σ = +1</code>），而集合变大只会拉低最小值的 <code>MIN</code> 为负单调（<code>σ = −1</code>）；</li><li><strong>Value → Value</strong>：标量算术依常数符号与一元取反决定 <code>σ</code>；</li><li><strong>Value → Set</strong>：外层谓词过滤把数值变化再映射回结果集缩放（例如 <code>x &gt; c</code> 为 <code>σ = +1</code>，而 <code>x &lt; c</code> 因更大 <code>x</code> 更难满足故为 <code>σ = −1</code>）。 以论文中图 4 的嵌套查询为例，内层子查询将 <code>MAX(c1)</code> 变异为 <code>MIN(c1)</code>（初始 <code>α = v, σ = −1</code>），穿过 <code>FROM</code> 子查询映射为集合包含变化（<code>v → s, σ = +1</code>），再经外层 <code>WHERE x &gt; 100</code> 过滤维持集合维度并因分支极性翻转符号（<code>s → s, σ = −1</code>），最后在外层 <code>COUNT(*)</code> 聚合处重新折回值维度（<code>s → v, σ = +1</code>）；四步极性相乘 <code>(−1) × (+1) × (−1) × (+1) = +1</code>，从而精准推导出全局值语义偏序 <code>q1 ⪯v q2</code>。</li></ul>
+<p><strong>工程健壮性与降噪机制</strong>：为避免建库与语法报错拖累吞吐，ValScope 在建库阶段显式追踪数值列符号约束并注入极值/混合大小写边界测试数据；利用 <code>SQLess</code> 做 delta-debugging 最小化复现语句并按最早受影响历史版本去重；在结果比对阶段采用相对/绝对容差处理浮点舍入误差，并对 SQL 三值逻辑中的 <code>NULL</code> 做独立语义分类比较以压制误报。</p>
+<h2>优点和缺点</h2>
+<p><strong>优点与关键实验结论</strong>：在 6 款广泛应用的最新生产版数据库（MySQL 9.4.0、MariaDB 12.0.2、OceanBase 5.7.25、Percona 8.0.43-34、PolarDB 8.0.32、TiDB 8.0.11）上开展的约一个月测试中，ValScope 挖出了 <strong>67 个全新逻辑 Bug</strong>，<strong>57 个获官方确认</strong>（其中 1 个 MySQL Bug 被标为 serious，10 个 MariaDB Bug 被标为最高级别 Major；如 MariaDB #37888 揭露出 <code>AVG()</code> 未正确初始化 collation 元数据导致 <code>UNION ALL</code> 输出静默退化为十六进制二进制串）。解剖这 57 个确认 Bug 可见新理论的含金量：43 个直接违背了值语义近似，32 个必须依靠跨 <code>Set ↔ Value</code> 维度的传播分析才能捕获，45 个涉及嵌套子查询、22 个涉及 <code>GROUP BY/HAVING</code>；时间回溯表明 <strong>53/57（93%）在 2023 年前就已潜伏，48/57 甚至早于 2020 年，最长潜伏 20 年</strong>。在 24 小时同台竞技中，ValScope 触发 61 个 Bug（其中 <strong>48 个即 78.9%</strong> 为现有 6 种顶尖工具均无法检出的独占缺陷），远超 TLP（6 个）、Pinolo（3 个）、EET（3 个）与 PQS/NoREC/DQP（0 个），同时保持 ~1,923–2,000 queries/sec 的生成速率与 72%–93% 的高执行成功率。从范式角度看，本文补齐了数据库蜕变测试长期缺失的值语义半壁江山，属于典型的 <strong>Fundamental</strong> 贡献。</p>
+<p><strong>缺点与局限</strong>：首先，作者在第 7 节坦承方法高度依赖算子单调性，面对非单调确定性函数（<code>SIN</code>、<code>ABS</code>、<code>ROUND</code> 或复杂 <code>CASE</code> 分支）时，传播引擎无法穿透函数内部推理其值方向，只能退一步将其包装为原子表达式再套外层单调加乘（<code>exp + k</code>）去测外围；同时对非确定性函数（<code>RAND()</code>、<code>NOW()</code>）完全无能为力。其次，当前原型绑定 MySQL 语法家族，虽然可借助 QTRAN 等方言转换工具移植，但跨至 PostgreSQL、DuckDB 或 SQLite 等方言及扩展函数体系的实测效果尚未在本文中直接验证。最后，在浮点精度容差、厂商特定隐式类型转换方面，框架仍无法做到 100% 零误报全自动判定，上报前仍保留人工复核环节。</p>
+  </div>
+  <footer class="article-footer">
+    <div><a href="mlir-transform-cgo2025.html">← MLIR Transform Dialect</a></div>
+    <div><a href="spada-arxiv2025.html">SpaDA →</a></div>
+  </footer>
+</article>
+
+  </div>
+  
+</body>
+</html>

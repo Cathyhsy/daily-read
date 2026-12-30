@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-30",
+  "order": 2,
+  "slug": "tensorflow-osdi2016",
+  "short_title": "TensorFlow",
+  "title": "TensorFlow: A System for Large-Scale Machine Learning",
+  "authors": "Martín Abadi, Paul Barham, Jianmin Chen, Zhifeng Chen, Andy Davis, Jeffrey Dean, Sanjay Ghemawat, et al. (Google Brain)",
+  "venue": "OSDI '16",
+  "bucket": "Classic",
+  "nature": "Fundamental",
+  "tags": ["Systems", "ML Systems", "Dataflow"],
+  "paper_id": "OSDI16-tensorflow",
+  "pdf_url": "https://www.usenix.org/system/files/conference/osdi16/osdi16-abadi.pdf",
+  "source_url": "https://www.usenix.org/conference/osdi16/technical-sessions/presentation/abadi",
+  "local_pdf": "papers/2026-12-30/02_tensorflow_osdi2016.pdf",
+  "read_scope": "Full text (21p, Sec 1–7)",
+  "one_liner": "TensorFlow 把可变状态、动态控制流和算子级自动微分统一进一张跨异构设备的分布式数据流图，用通用原语吞并了参数服务器，重塑了现代 AI 系统软件栈。"
+}

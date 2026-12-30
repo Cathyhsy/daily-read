@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SCNN — daily-paper-read</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+(function () {
+  var saved = localStorage.getItem('dpr-theme');
+  if (saved === 'light' || saved === 'dark') {
+    document.documentElement.setAttribute('data-theme', saved);
+  }
+})();
+function toggleTheme() {
+  var cur = document.documentElement.getAttribute('data-theme');
+  var isDark = cur ? cur === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+  var next = isDark ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  localStorage.setItem('dpr-theme', next);
+}
+</script>
+</head>
+<body>
+  <div class="wrap wrap-article">
+    
+<header class="topbar">
+  <a class="site-title" href="../../index.html">daily-paper-read</a>
+  <nav class="nav-right">
+    <span>2026-12-30</span>
+    <button class="theme-btn" onclick="toggleTheme()" aria-label="Theme">◐</button>
+  </nav>
+</header>
+<article>
+  <div class="article-header">
+    <div class="card-meta"><span class="badge">ISCA &#x27;17</span><span class="badge">Classic</span><span class="badge badge-fundamental">Fundamental</span><span class="badge">Architecture</span><span class="badge">Sparsity</span><span class="badge">CNN Accelerator</span></div>
+    <h1 class="article-title">SCNN: An Accelerator for Compressed-sparse Convolutional Neural Networks</h1>
+    <p class="article-sub">Angshuman Parashar, Minsoo Rhu, Anurag Mukkara, Antonio Puglielli, Rangharajan Venkatesan, Brucek Khailany, Joel Emer, Stephen W. Keckler, William J. Dally (NVIDIA / MIT / UC Berkeley / Stanford) · Full text (12p, Sec I–VIII)</p>
+    <div class="article-links"><a href="https://arxiv.org/pdf/1708.04485" target="_blank" rel="noopener">PDF</a><a href="https://arxiv.org/abs/1708.04485" target="_blank" rel="noopener">Source</a><span class="article-local">papers/2026-12-30/01_scnn_isca2017.pdf</span></div>
+  </div>
+  <div class="tldr-box"><strong>一句话：</strong>SCNN 用输入驻留的笛卡尔积稀疏数据流和全流程游程压缩编码，在跳过双边零值乘加的同时打通了稀疏卷积的硬件映射（并首次引出了 TimeLoop 建模工具）。</div>
+  <div class="article-body">
+    <h2>解决了什么问题</h2>
+<p>本文面向卷积神经网络（CNN）推理中的双边稀疏性（权重的剪枝稀疏与激活值的 ReLU 稀疏），提出了 Sparse CNN（SCNN）加速器架构。其核心贡献体现在三个层面：第一，设计了 PlanarTiled-InputStationary-CartesianProduct-sparse（<code>PT-IS-CP-sparse</code>）稀疏数据流，首次将卷积运算重构为非零权重向量与非零输入激活向量之间的笛卡尔积计算，从而在不做零值乘加、也不向乘法器阵列投喂任何零操作数的前提下保持极高的操作数复用；第二，让权重和激活值从 DRAM 到片上 SRAM（IARAM/OARAM）再到计算单元前始终保持压缩编码，彻底省去片上解压/重压缩开销并显著放大片上有效容量；第三，构建了配合该数据流的微架构（含坐标计算单元、仲裁交叉开关 scatter crossbar、多 bank 累加缓冲与后处理单元 PPU）并完成 16nm HLS 综合评估，同时开发了分析建模工具 TimeLoop（即后来体系结构领域广泛使用的 Timeloop 原型）。在 AlexNet、GoogLeNet 与 VGGNet 上，SCNN 相比同等算力配置的稠密加速器（DCNN）实现了平均 2.7× 的性能加速与 2.3× 的能效提升。</p>
+<h2>为什么会发现这样的问题</h2>
+<p>作者在实证统计中发现，经过训练期剪枝（如 Han 等人的两阶段剪枝重训练）后，AlexNet、GoogLeNet、VGGNet 各卷积层的权重稀疏度可达 20%–80%（部分层非零密度低至 30%）；而在推理期，由于 ReLU 将所有负值激活截断为零，输入激活的非零密度也普遍只有 30%–50%。两者叠加意味着理论上非零有效乘加（MAC）数量可削减至稠密模型的 1/4 甚至 1/10。</p>
+<p>然而，审视同时期的相关工作可以发现明显的架构缺口。Eyeriss 仅在片外 DRAM 传输时做游程压缩，进片上后即展开存储，且只对零激活做乘法器门控——这只省功耗而不省周期；Cnvlutin 跳过了零激活但未压缩也不跳过零权重；Cambricon-X 压缩并跳过了零权重，但激活值在片内仍以稠密形式存放；EIE 虽然实现了双边压缩并跳过双边零操作数，但专攻全连接层（FC）的矩阵向量乘，无法直接映射占据 CNN 绝大部分算力的 7 维滑动窗口卷积（且早期卷积层特征图远大于全连接权重）。要在卷积层同时吃满双边稀疏红利，关键难点在于：传统内积（dot-product）数据流要求权重与激活按相同空间/通道坐标对齐才能相乘，一旦两边同时稀疏压缩，对齐索引的匹配逻辑会变得极其复杂且吞吐骤降。因此，这是一个既有现实能效刚需、又直击稀疏硬件映射本质的体系结构问题。</p>
+<h2>问题的具体定义</h2>
+<p>本文聚焦移动端及嵌入式高能效视觉推理场景下的批大小 <code>N = 1</code> 稠密-剪枝后 CNN 卷积层前向推理（主要覆盖 1×1、3×3、5×5 卷积核及常见输入尺寸如 224×224）。单层卷积逻辑上是跨越 7 个循环维度 <code>(N, K, C, W, H, R, S)</code> 的嵌套循环，在给定乘法器总数（1,024 个 16-bit 乘法器 + 24-bit 累加器）与片上 SRAM 容量约束下，架构需以压缩格式完成特征图与权重加载、非零乘加、部分和跨通道及跨滤波器累加、以及边界 halo 交互、ReLU 激活与下一层重压缩输出。</p>
+<p>优化目标是在与稠密基线（DCNN 及其带 DRAM 压缩+零值门控的改进版 DCNN-opt）保持相同乘法器阵列规模（64 PE × 16 乘法器）的前提下，最大化端到端推理吞吐（加速比）与能量效率（能耗降低倍数），同时通过综合后的面积（mm²）和跨网络/跨密度灵敏度曲线刻画稀疏控制逻辑引入的硬件代价与盈亏平衡点。</p>
+<h2>采用了什么方法</h2>
+<p>SCNN 的点睛之笔在于用<strong>笛卡尔积（Cartesian Product）替代内积</strong>来规避双边稀疏索引对齐难题：在同一个输入通道 <code>c</code> 内，只要输入激活与滤波器权重处于相同的 <code>(c)</code> 切片中，任意一个非零输入激活 <code>in[c][w][h]</code> 都必然对输出通道组 <code>Kc</code> 内的若干非零权重 <code>filter[k][c][r][s]</code> 产生有效贡献。因此，只要先把输入激活按 <code>(W_t × H_t)</code> 切片、权重按 <code>(Kc × R × S)</code> 压缩，硬件便可独立从两条稀疏流中连续抓取 <code>I</code> 个非零激活和 <code>F</code> 个非零权重，让它们在 <code>F × I</code> 乘法器阵列中做全笛卡尔积——<strong>每一次乘法都必然双边非零且对应一个真实有效的输出部分和</strong>，只不过输出坐标不再连续，必须交给后端的坐标计算与分散累加网络处理。</p>
+<div class="diagram"><pre>  Weight FIFO (F non-zero + idx) ──┐
+                                   ├──&gt; [ Coordinate Comp. ] ──(k,x,y)──┐
+  IARAM (I non-zero + idx) ────────┤                                    v
+                                   └──&gt; [ F×I Multiplier ] ──&gt; [ F×I→A Scatter Xbar ]
+                                                                        |
+  OARAM &lt;── [ PPU: Halo / ReLU / RLE Compress ] &lt;── [ A=32 Accumulator Banks (double-buf) ]</pre></div>
+<p><strong>分层数据流（PT-IS-CP-sparse）</strong>：为了适配片上有限存储并最大化输入驻留复用，SCNN 将循环重排并分块为 <code>K/Kc → C → W_t → H_t → Kc → R → S</code>。全芯片划分 8×8 共 64 个 PE，每个 PE 独占激活平面上一个不重叠的 <code>W_t × H_t</code> 空间分块（跨全输入通道 <code>C</code>），权重则由层控制器广播至各 PE。由于卷积滑窗会在分块边缘产生跨 PE 依赖，SCNN 选用<strong>输出 halo</strong> 方案：每个 PE 在本 <code>Kc</code> 输出通道组算完后，由后处理单元将边界外溢的不完整部分和发送给邻近 PE 累加。在单个 PE 内部，先将 <code>I</code> 个非零激活驻留，再流式送入多批 <code>F</code> 个非零权重向量（每个输出通道组大小 <code>Kc × R × S</code>），从而将昂贵的输入激活读开销摊薄在多个权重向量上。</p>
+<p><strong>全链路稀疏编码与 PE 微架构</strong>：SCNN 采用紧凑的 4-bit 游程编码（Run-Length Encoding），每个索引向量用 4 bit 记录到下一个非零元素之间的零个数（间距超过 15 则插入一个零值占位符），按平均约 10-bit 索引元数据开销附着于 16-bit 数据之后。每个 PE 内置 10 KB IARAM 与 10 KB OARAM（层间通过逻辑指针交换复用，避免写回 DRAM）、50 项 500 B 的 Weight FIFO、4×4 乘法器阵列（<code>F=4, I=4</code>）、16×32 仲裁交叉开关（scatter crossbar）以及 <code>A = 32</code> 个双缓冲累加缓冲 bank（总计 6 KB）。之所以必须设 <code>A = 2 × F × I = 32</code>，是因为作者发现即便权重和激活都很稀疏，经笛卡尔积膨胀并跨输入通道累加后，ReLU 之前的部分和在统计上仍高度稠密，必须以稠密 banked SRAM 承接随机分散写入；双倍 bank 数可将多乘积哈希到同一 bank 造成的停顿压到最低，而双缓冲则让 PPU 可以在不阻塞下一组 <code>Kc</code> 计算的同时完成 Halo 交换、ReLU 截断与游程重压缩。</p>
+<h2>优点和缺点</h2>
+<p><strong>优点与关键实验结论</strong>：在综合面积与性能上，基于 SystemC + Catapult HLS 在 TSMC 16nm 下的综合结果显示，64-PE SCNN 主频略超 1 GHz、峰值 2 TOPS，总面积 <code>7.9 mm²</code>（略大于配备 2 MB SRAM 的 DCNN 的 <code>5.9 mm²</code>）。在 100% 稠密极限下 SCNN 仅能发挥 DCNN 79% 的性能，但当权重与激活密度同时低于约 85% 时即反超 DCNN，在 10%/10% 极稀疏点上达到 24×；能效则在密度低于 83% 时超越 DCNN、低于 60% 时超越带 DRAM 压缩与零门控的 DCNN-opt。在真实剪枝网络上，SCNN 相对 DCNN 取得 <strong>2.7×</strong> 平均加速（AlexNet 2.37×、GoogLeNet 2.19×、VGGNet 3.52×）与 <strong>2.3×</strong> 能效提升（DCNN-opt 为 2.0×）。更重要的是，本文建立的 <strong>TimeLoop</strong> 分析模型与稀疏数据流范式深刻影响了后续十年整个稀疏张量加速器方向，属于当之无愧的 <strong>Fundamental</strong> 开山工作。</p>
+<p><strong>缺点与局限</strong>：首先，作者的微架构开销分析暴露了存储墙转移——在 SCNN 单个 PE（<code>0.123 mm²</code>）中，存储结构（IARAM/OARAM 与 32-bank 累加缓冲）占了 57% 面积，16×32 交叉开关又占 21%，而真正干活的 16 个乘法器仅占 6%；这导致在没有稀疏性的第一层（如 <code>conv1</code> 激活密度 100%），SCNN 能效反而不及 DCNN（0.89×）和 DCNN-opt（0.76×）。其次，越往网络深层走，<code>1×1</code> 卷积和小特征图导致单个 PE 分到的工作集过小，GoogLeNet 后两个 Inception 模块（如 <code>IC_5a</code>/<code>IC_5b</code>，<code>Kc=8</code>）出现严重的 PE 内乘法器碎片化，阵列利用率跌破 20%，叠加跨 PE 全局同步栅栏等待形成了明显长尾（消融表明 64 PE 靠更小分块将平均算力利用率维持在 59%，好于 4 PE 的 35%，但仍远低于理论 oracle）。第三，面对 VGGNet 等超大激活模型，1 MB 片上激活 SRAM 装不下全部特征图（评估的 72 层中有 9 层必须分块回写 DRAM），带来平均 18%（最高 62%）的额外能耗惩罚。最后，该设计专门针对 <code>batch = 1</code> 的 2D CNN 卷积层，不涵盖全连接层与高批处理场景。</p>
+  </div>
+  <footer class="article-footer">
+    <div></div>
+    <div><a href="tensorflow-osdi2016.html">TensorFlow →</a></div>
+  </footer>
+</article>
+
+  </div>
+  
+</body>
+</html>

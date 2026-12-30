@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-30",
+  "order": 1,
+  "slug": "scnn-isca2017",
+  "short_title": "SCNN",
+  "title": "SCNN: An Accelerator for Compressed-sparse Convolutional Neural Networks",
+  "authors": "Angshuman Parashar, Minsoo Rhu, Anurag Mukkara, Antonio Puglielli, Rangharajan Venkatesan, Brucek Khailany, Joel Emer, Stephen W. Keckler, William J. Dally (NVIDIA / MIT / UC Berkeley / Stanford)",
+  "venue": "ISCA '17",
+  "bucket": "Classic",
+  "nature": "Fundamental",
+  "tags": ["Architecture", "Sparsity", "CNN Accelerator"],
+  "paper_id": "arXiv:1708.04485",
+  "pdf_url": "https://arxiv.org/pdf/1708.04485",
+  "source_url": "https://arxiv.org/abs/1708.04485",
+  "local_pdf": "papers/2026-12-30/01_scnn_isca2017.pdf",
+  "read_scope": "Full text (12p, Sec I–VIII)",
+  "one_liner": "SCNN 用输入驻留的笛卡尔积稀疏数据流和全流程游程压缩编码，在跳过双边零值乘加的同时打通了稀疏卷积的硬件映射（并首次引出了 TimeLoop 建模工具）。"
+}

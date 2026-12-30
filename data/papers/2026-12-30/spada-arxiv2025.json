@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-30",
+  "order": 6,
+  "slug": "spada-arxiv2025",
+  "short_title": "SpaDA",
+  "title": "SpaDA: A Spatial Dataflow Architecture Programming Language",
+  "authors": "Lukas Gianinazzi, Tal Ben-Nun, Torsten Hoefler (Noéda Research / LLNL / ETH Zurich)",
+  "venue": "arXiv '25",
+  "bucket": "Frontier · Spatial",
+  "nature": "Fundamental",
+  "tags": ["Spatial Dataflow", "Compiler", "Wafer-Scale"],
+  "paper_id": "arXiv:2511.09447",
+  "pdf_url": "https://arxiv.org/pdf/2511.09447",
+  "source_url": "https://arxiv.org/abs/2511.09447",
+  "local_pdf": "papers/2026-12-30/06_spada_arxiv2025.pdf",
+  "read_scope": "Full text (12p, Sec I–VIII)",
+  "one_liner": "面向百万核级晶圆空间数据流架构（Cerebras WSE-2）设计 `place`/`dataflow`/`compute` 分离式语言与无冲突棋盘路由+任务回收编译栈，代码量最高压缩数百倍且单卡模板算力突破 260 TFLOP/s。"
+}

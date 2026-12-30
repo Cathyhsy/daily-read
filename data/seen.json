@@ -292,5 +292,47 @@
     "title": "Real-Time AI Acceleration on a 2D Spatial Dataflow Architecture",
     "venue": "arXiv '26",
     "id": "arXiv:2611.31556"
+  },
+  {
+    "date": "2026-12-30",
+    "slug": "scnn-isca2017",
+    "title": "SCNN: An Accelerator for Compressed-sparse Convolutional Neural Networks",
+    "venue": "ISCA '17",
+    "id": "arXiv:1708.04485"
+  },
+  {
+    "date": "2026-12-30",
+    "slug": "tensorflow-osdi2016",
+    "title": "TensorFlow: A System for Large-Scale Machine Learning",
+    "venue": "OSDI '16",
+    "id": "OSDI16-tensorflow"
+  },
+  {
+    "date": "2026-12-30",
+    "slug": "precise-exceptions-isca2025",
+    "title": "Precise exceptions in relaxed architectures",
+    "venue": "ISCA '25",
+    "id": "ISCA25-precise-exceptions"
+  },
+  {
+    "date": "2026-12-30",
+    "slug": "mlir-transform-cgo2025",
+    "title": "The MLIR Transform Dialect: Your compiler is more powerful than you think",
+    "venue": "CGO '25",
+    "id": "arXiv:2409.03864"
+  },
+  {
+    "date": "2026-12-30",
+    "slug": "valscope-osdi2026",
+    "title": "ValScope: Value-Semantics-Aware Metamorphic Testing for Detecting Logical Bugs in DBMSs",
+    "venue": "OSDI '26",
+    "id": "OSDI26-valscope"
+  },
+  {
+    "date": "2026-12-30",
+    "slug": "spada-arxiv2025",
+    "title": "SpaDA: A Spatial Dataflow Architecture Programming Language",
+    "venue": "arXiv '25",
+    "id": "arXiv:2511.09447"
   }
 ]
