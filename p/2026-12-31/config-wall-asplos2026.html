@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Configuration Wall — daily-paper-read</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+(function () {
+  var saved = localStorage.getItem('dpr-theme');
+  if (saved === 'light' || saved === 'dark') {
+    document.documentElement.setAttribute('data-theme', saved);
+  }
+})();
+function toggleTheme() {
+  var cur = document.documentElement.getAttribute('data-theme');
+  var isDark = cur ? cur === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+  var next = isDark ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  localStorage.setItem('dpr-theme', next);
+}
+</script>
+</head>
+<body>
+  <div class="wrap wrap-article">
+    
+<header class="topbar">
+  <a class="site-title" href="../../index.html">daily-paper-read</a>
+  <nav class="nav-right">
+    <span>2026-12-31</span>
+    <button class="theme-btn" onclick="toggleTheme()" aria-label="Theme">◐</button>
+  </nav>
+</header>
+<article>
+  <div class="article-header">
+    <div class="card-meta"><span class="badge">ASPLOS &#x27;26</span><span class="badge">Architecture · ASPLOS &#x27;26</span><span class="badge badge-fundamental">Fundamental</span><span class="badge">Architecture</span><span class="badge">Compiler</span><span class="badge">MLIR</span><span class="badge">Roofline</span></div>
+    <h1 class="article-title">The Configuration Wall: Characterization and Elimination of Accelerator Configuration Overhead</h1>
+    <p class="article-sub">Josse Van Delm, Anton Lydike, Joren Dumoulin, Jonas Crols, Xiaoling Yi, Ryan Antonio, Jackson Woodruff, Tobias Grosser, Marian Verhelst (KU Leuven / Univ. of Edinburgh / Univ. of Cambridge) · Full text (16p, Sec 1–8 + App A)</p>
+    <div class="article-links"><a href="https://arxiv.org/pdf/2511.10397" target="_blank" rel="noopener">PDF</a><a href="https://arxiv.org/abs/2511.10397" target="_blank" rel="noopener">Source</a><span class="article-local">papers/2026-12-31/03_config_wall_asplos2026.pdf</span></div>
+  </div>
+  <div class="tldr-box"><strong>一句话：</strong>把加速器配置与同步开销抽象为与访存正交的“配置屋顶线”第三维，并用平台无关的 MLIR <code>accfg</code> 方言完成配置去重与核间重叠流水化，在 OpenGeMM 上拿到平均 2× 加速。</div>
+  <div class="article-body">
+    <h2>解决了什么问题</h2>
+<p>本文针对现代高通量、可重构硬件加速器在执行宏操作（macro-operations）时，因宿主机 CPU 频繁计算并写入配置寄存器与等待同步而引发的严重利用率塌陷——作者将其命名为 <strong>Configuration Wall（配置墙）</strong>——提出了系统的定量分析模型与平台无关编译消除框架。其核心 contribution 包括三方面：第一，提出 <strong>Configuration Roofline Model（配置屋顶线模型）</strong>，分别建立面向顺序配置与并发配置架构的性能上界公式，引入“有效配置带宽”以量化参数位打包开销，并将其与经典处理器屋顶线融合为三维“Roofsurface”；第二，在 MLIR 中设计了目标无关的配置管理方言 <strong><code>accfg</code></strong>，支持跨直线代码、分支与循环的静态状态追踪、配置去重（含循环不变字段外提）及并发配置重叠软件流水化；第三，在 Gemmini（顺序配置）与 OpenGeMM（并发配置）两类加速器上进行了端到端验证，分别实现几何平均 11% 与 2×（最高 2.71×）的加速。</p>
+<h2>为什么会发现这样的问题</h2>
+<p>硬件加速器通常以粗粒度宏操作工作：宿主机写入一组描述数据流、循环边界与地址步长的配置寄存器，随即发射运行指令并等待完成。然而近年来存在两条相向挤压的趋势：一方面加速器为追求泛化能力而愈发复杂，单次配置比特数与参数计算量不断膨胀；另一方面加速器峰值算力持续翻倍，单次计算耗时越来越短，导致“算得越快，配置占比越高”。一旦落入配置墙区间，继续堆砌乘加阵列规模只会得到零收益，可重构性反而变成性能负资产。</p>
+<p>检视 related works 可发现两大断层。在分析模型侧，经典的处理器 Roofline 及其缓存、GPU、TPU 扩展均只关注计算峰值与片外内存带宽，但作者明确证明<strong>数据搬运与配置开销是彼此正交的两个维度</strong>——即使在内存上完全计算受限的负载，仍可能死锁在配置墙下；现有看侧（lookaside）加速器通信模型则往往把数据传输与控制配置混为一谈。在工程方案侧，前人要么用专用 ISA 扩展或共享内存队列绕过 MMIO 驱动，要么靠手写特定后端 pass（如 <code>tpp-mlir</code> 仅针对 Intel AMX）外提循环配置，缺乏统一的可复用 IR 抽象。更棘手的是，标准 C/LLVM 编译器根本无法优化配置代码：定制指令常封装在 <code>asm volatile</code> 内联汇编中，且写入末字段往往隐含“发射启动”语义，编译器不敢重排、不敢做公共子表达式消除（CSE）或循环不变外提（LICM），只能原封不动执行全部冗余配置与位打包。这一问题在各类带轻量化控制核的 NPU/脉动阵列/CGRA 系统中极为普遍且真实。</p>
+<h2>问题的具体定义</h2>
+<p>研究限定于<strong>裸机（bare-metal）、无操作系统介入、由单宿主机核心通过寄存器紧耦合控制加速器</strong>的系统，涵盖两类硬件范式：顺序配置（如 Gemmini、Intel AMX，发射后宿主机阻塞至计算结束）与并发配置（如 OpenGeMM、NVDLA、Hopper H100，配备影子/暂存寄存器与异步 <code>await</code> 屏障）。配置墙的严格定义为：系统处于 <code>BW_Config × I_OC &lt; P_Peak</code> 区间，其中 <code>P_Peak</code> 为加速器的峰值吞吐（ops/cycle），<code>I_OC</code>（Operation-to-configuration intensity）为每字节配置参数撬动的加速器操作数（ops/byte），<code>BW_Config</code> 为宿主机写入配置寄存器的硬件带宽（bytes/cycle）。</p>
+<p>为刻画参数计算本身的 CPU 代价，作者进一步定义有效配置带宽 <code>BW_Config,Eff = N_config_bytes / (T_calc_bytes + T_set_bytes)</code>。编译器前端输入为带目标加速原语调用的高层 MLIR 计算图（评估负载为多种尺寸的分块矩阵乘：Gemmini 评测 32–512，OpenGeMM 评测 16–512），输出为经去重、外提与流水重叠后的 RISC-V 宿主机内联汇编代码。评价目标是在不改变数值语义与合法发射顺序的前提下，最大化 <code>I_OC</code>、隐藏配置周期并推动实测性能贴近并发屋顶线上界。</p>
+<h2>采用了什么方法</h2>
+<p>方法由定量模型与基于 xDSL/MLIR 的五步 <code>accfg</code> 编译流两大部分构成。在屋顶线理论层面，并发架构满足 <code>P_Conc = min(P_Peak, BW_Config × I_OC)</code>，在拐点处配置与计算耗时恰好相等；而顺序架构因无法隐藏配置周期，其可达性能受调和平均支配：<code>P_Seq = 1 / (1/P_Peak + 1/(BW_Config × I_OC))</code>，在拐点处理论最高利用率被锁死在 <strong>50%</strong>，从而把“去重提高 <code>I_OC</code>（向右移）”与“硬件并发+软件流水重叠（向上逼近斜线）”明确解耦。</p>
+<div class="diagram"><pre>  Input MLIR (Target clusters)
+       |
+       v
+  [Step 1] Target Lowering ---&gt; disjunct accfg.setup / launch / await
+       |
+       v
+  [Step 2] State Tracing   ---&gt; 类 Memory SSA 跨越分支与循环串联 !accfg.state 链
+       |
+       v
+  [Step 3] CF &amp; Dedup      ---&gt; setup 移入分支 / 循环不变字段外提 / 沿 state 链删冗余写
+       |                        (解锁标准 MLIR CSE / LICM / 常量折叠 / 合并空 setup)
+       v
+  [Step 4] Config Overlap  ---&gt; (并发平台) 纯配置算子软件流水提前 1 轮次 &amp; 提前至 await 前
+       |
+       v
+  [Step 5] Target Lowering ---&gt; RISC-V 定制 RoCC / CSR 内联汇编</pre></div>
+<p><strong><code>accfg</code> 核心抽象（Step 1）</strong>：方言仅引入两个类型与三个核心算子：<code>!accfg.state&lt;&quot;name&quot;&gt;</code> 显式代表加速器配置寄存器组的抽象状态（同一时刻每个加速器至多有一个活跃状态变量），<code>!accfg.token&lt;&quot;name&quot;&gt;</code> 代表在途计算句柄；<code>accfg.setup</code> 接受可选前置状态并生成新状态，声明“写入部分寄存器增量”且无其他全局副作用；<code>accfg.launch</code> 消费状态并可携带发射触发字段，返回 token；<code>accfg.await</code> 阻塞等待 token（顺序硬件下为空操作）。外部函数通过 <code>#accfg.effects&lt;all/none&gt;</code> 声明是否破坏配置状态，一举摆脱 <code>asm volatile</code> 对优化器的全面封锁。</p>
+<p><strong>状态追踪与跨控制流去重（Step 2–3）</strong>：受 Memory SSA 启发，State Tracing 沿直线块、<code>if/else</code> 与 <code>for</code> 循环（通过 <code>iter_args</code> 与 <code>scf.yield</code>）将零散配置点串成全局 <code>!accfg.state</code> def-use 链。随后两项控制流前置变换接管常规优化难点：其一将分支前的 <code>setup</code> 复制下沉至各分支，恢复线性可分析状态链；其二按字段粒度检查循环体内所有 <code>setup</code>，将全循环周期内恒定不变的字段外提至循环外新建 <code>setup</code>。在此基础上，去重 pass 只需沿 state 链回溯比对 SSA 值等价性——若某寄存器当前已持有相同 SSA 值则直接抹除写入——配合标准 MLIR CSE、LICM 与常量折叠（例如把原本反复执行的位打包移位计算直接删空）及连续 <code>setup</code> 合并，大幅抬高 <code>I_OC</code>。</p>
+<p><strong>并发配置重叠（Step 4）</strong>：针对并发硬件，Overlap pass 先检查 <code>setup</code> 及其依赖的地址/步长计算是否纯无副作用（无读后写冒险），随后通过循环软件流水化将下一次迭代的 <code>setup</code>（改用 <code>%i_next</code>）提前至上一轮 <code>launch</code> 与 <code>await</code> 之间（循环前额外补一次首轮配置）；块级重写则直接把后续依赖当前 token 的下一轮 <code>setup</code> 挪至 <code>await</code> 之前，把串行等待彻底转化为软硬件并发重叠。</p>
+<h2>优点和缺点</h2>
+<p><strong>优点（定性对比与核心结果）</strong>：与既有各自为战的硬件定制或单平台 MLIR 补丁不同，本文首次将配置管理抽象为独立的编译器一等状态与屋顶线第三维度，并用实验直接印证了理论曲线的预测能力。在 64×64 输出驻留 Gemmini 案例分析中，模型揭示计入参数位打包（935 条指令中 775 条在做参数算术）会使有效配置带宽从 1.77 跌至 0.913 bytes/cycle，实际理论上限仅剩峰值的 <strong>26.78%</strong>。在编译优化实测中，Gemmini（Spike 指令追踪代入模型）在 32–512 权重驻留矩阵乘上取得几何平均 <strong>11%</strong> 加速（128×128 处达约 15%，从 419 升至 482 ops/cycle），既来自配置去重，也得益于剥离 <code>volatile</code> 后恢复的常量折叠与展开。在 Verilator 周期精确仿真的 OpenGeMM（<code>P_Peak = 1024</code> ops/cycle）上，综合优化相对基础 MLIR 取得几何平均 <strong>2×</strong>（最高 <strong>2.71×</strong>，32 与 64 规模）加速；消融曲线清晰证明：单独去重将工作点向右上方推离配置受限区，单独重叠则在不改变 <code>I_OC</code> 的前提下把性能垂直拉升至并发屋顶线，两者叠加恰好逼近理论天花板。考虑到其提出通用分析第三维度（Configuration Roofline）与硬件无关编译器 IR 范式的原创性与清晰度，本文将工程问题提升到了理论与抽象层面，可归为 <strong>Fundamental</strong> 贡献（其中具体的状态追踪与 LICM/软件流水化 pass 则属于扎实的工程迁移）。</p>
+<p><strong>缺点与局限</strong>：首先，实验验证范围存在明显偏窄与人为剥离痕迹：全篇仅评测了“方形分块矩阵乘”单一算子（甚至未评测第 4.6 节重点剖析的 Gemmini 输出驻留模式），且 OpenGeMM 的 Verilator 仿真<strong>刻意关闭了内部 scratchpad 内存拷贝</strong>以孤立观察配置开销，真实端到端访存与计算交织场景下的净加速幅度尚未证实。其次，评测基线存在不对等与近似依赖：Gemmini 未使用周期精确 RTL 仿真，而是以 Spike 指令计数乘以固定 3 cycles/inst 近似推算，且基线用 GCC 13.2.0 <code>-O2</code> 对比 <code>accfg</code> 的 MLIR → LLVM → Clang <code>-O2</code> 工具链，编译器差异会混入部分非配置收益。第三，全文完全未报告并发配置硬件（影子寄存器、屏障逻辑）的芯片面积、功耗或能耗对比。第四，方法本身有较强边界限制：仅覆盖裸机单核寄存器接口，未覆盖 OS/MMIO 驱动、流式 FIFO 队列或多核去中心化系统；当循环内包含多个赋予不同循环不变量的配置发射时循环外提会失效，且若 <code>setup</code> 前缀混杂非纯指令则无法执行部分软件流水化。</p>
+  </div>
+  <footer class="article-footer">
+    <div><a href="llvm-cgo2004.html">← LLVM</a></div>
+    <div><a href="neptune-pldi2026.html">Neptune →</a></div>
+  </footer>
+</article>
+
+  </div>
+  
+</body>
+</html>

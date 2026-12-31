@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-31",
+  "order": 4,
+  "slug": "neptune-pldi2026",
+  "short_title": "Neptune",
+  "title": "Neptune: Advanced ML Operator Fusion for Locality and Parallelism on GPUs",
+  "authors": "Yifan Zhao, Egan Johnson, Prasanth Chatarasi, Vikram S. Adve, Sasa Misailovic (UIUC / IBM Research)",
+  "venue": "PLDI '26",
+  "bucket": "Compiler · PLDI '26",
+  "nature": "Fundamental",
+  "tags": ["Compiler", "Operator Fusion", "GPU", "Tensor Compiler"],
+  "paper_id": "arXiv:2510.08726",
+  "pdf_url": "https://arxiv.org/pdf/2510.08726",
+  "source_url": "https://arxiv.org/abs/2510.08726",
+  "local_pdf": "papers/2026-12-31/04_neptune_pldi2026.pdf",
+  "read_scope": "Full text (37p, Sec 1–10 + App A–F)",
+  "one_liner": "通过“先破坏循环依赖再自动求解代数修复项”的编译原语（Rolling Update 与 Split-K Update）并衔接 Loop-to-Tile 降维，让通用张量编译器直接从朴素代码长出 FlashAttention 与 FlashDecoding。"
+}

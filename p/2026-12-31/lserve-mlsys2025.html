@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LServe — daily-paper-read</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+(function () {
+  var saved = localStorage.getItem('dpr-theme');
+  if (saved === 'light' || saved === 'dark') {
+    document.documentElement.setAttribute('data-theme', saved);
+  }
+})();
+function toggleTheme() {
+  var cur = document.documentElement.getAttribute('data-theme');
+  var isDark = cur ? cur === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+  var next = isDark ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  localStorage.setItem('dpr-theme', next);
+}
+</script>
+</head>
+<body>
+  <div class="wrap wrap-article">
+    
+<header class="topbar">
+  <a class="site-title" href="../../index.html">daily-paper-read</a>
+  <nav class="nav-right">
+    <span>2026-12-31</span>
+    <button class="theme-btn" onclick="toggleTheme()" aria-label="Theme">◐</button>
+  </nav>
+</header>
+<article>
+  <div class="article-header">
+    <div class="card-meta"><span class="badge">MLSys &#x27;25</span><span class="badge">Outstanding Paper · MLSys &#x27;25</span><span class="badge badge-fundamental">Fundamental</span><span class="badge">Systems</span><span class="badge">LLM Serving</span><span class="badge">Sparse Attention</span></div>
+    <h1 class="article-title">LServe: Efficient Long-Sequence LLM Serving with Unified Sparse Attention</h1>
+    <p class="article-sub">Shang Yang, Junxian Guo, Haotian Tang, Qinghao Hu, Guangxuan Xiao, Jiaming Tang, Yujun Lin, Zhijian Liu, Yao Lu, Song Han (MIT / SJTU / NVIDIA) · Full text (16p, Sec 1–7 + App A)</p>
+    <div class="article-links"><a href="https://arxiv.org/pdf/2502.14866" target="_blank" rel="noopener">PDF</a><a href="https://arxiv.org/abs/2502.14866" target="_blank" rel="noopener">Source</a><span class="article-local">papers/2026-12-31/05_lserve_mlsys2025.pdf</span></div>
+  </div>
+  <div class="tldr-box"><strong>一句话：</strong>通过“静态流式头 + 查询驱动动态页选择 + W4A8KV4 量化”的三重正交协同与分层分页索引，在单个融合 GPU 内核中同时打通了长序列预填充与推理生成的双重加速。</div>
+  <div class="article-body">
+    <h2>解决了什么问题</h2>
+<p>本文针对超长上下文与长链推理大模型在端到端服务中同时受制于预填充（prefilling）二次方计算复杂度与解码（decoding）阶段巨额 KV Cache 访存带宽瓶颈的难题，提出了统一稀疏注意力推理系统 <strong>LServe</strong>。其核心 contribution 在于四点：第一，提出统一的块稀疏注意力（Unified Block-Sparse Attention）执行框架，在预填充与解码双阶段将离线静态流式头稀疏、在线动态查询相关页裁剪以及 4-bit KV Cache 量化正交融合进同一套 GPU 算子；第二，设计<strong>分层分页（Hierarchical Paging）</strong>与两级物理/逻辑页表索引，破解“KV 量化需要大物理页保障带宽、动态选页需要小逻辑页保障精度”的页大小两难冲突；第三，利用相邻解码步的局部性设计<strong>可复用页选择器（Reusable Page Selector）</strong>，将线性增长的选页开销再压低 4×；第四，在 Llama-3-8B、Minitron-4B、Llama-2-7B 及推理模型 DeepSeek-R1-Distill-Llama-8B 上实现最高 2.9× 预填充加速与 1.3–2.1× 解码加速，且保持长文本与数学推理精度基本无损。</p>
+<h2>为什么会发现这样的问题</h2>
+<p>长文本推理的真实痛点正在从单一“读长文（预填充）”向“长输入 + 超长思维链输出（双阶段重负载）”迁移。论文实测表明，在 TensorRT-LLM 上用 Llama-3-8B 处理 256K 输入与 20K 输出（模拟 OpenAI o1 级推理轨迹）时，预填充耗时 116 秒，而解码阶段竟高达 <strong>540 秒（接近预填充的 5 倍）</strong>；当上下文升至 128K 时，注意力算子在预填充与解码中均占单步总耗时的 <strong>75%</strong>。更关键的是，GPU Warp 锁步执行决定了解码与预填充都无法从零散的 token 级细粒度稀疏中获益，必须通过<strong>整块（blockwise）跳过 KV 循环迭代</strong>才能把理论 FLOPs/访存缩减兑现为真实时钟速度。</p>
+<p>审视既有 related works，所有主流方案均处于“顾此失彼”的碎片化状态。以 QServe、KIVI 为代表的 KV 量化虽然缩减了单次访存比特数，却并未减少注意力主循环的迭代步数；StreamingLLM、H2O 等静态驱逐在全局检索任务上精度坍塌且造成不规则内存布局；DuoAttention 用静态流式头裁剪了半数注意力头，但剩余检索头在解码期仍需线性全量扫描；MInference 仅优化预填充动态稀疏，既不省 KV 显存也不加速解码；而 Quest 仅加速解码动态稀疏，不仅缺席预填充加速、不支持分组查询注意力（GQA），且一旦物理页大小超过 16 精度便急剧下滑，根本无法兼容 4-bit 量化内核所需的大物理页（64–128）。这种双阶段、跨优化维度的结构性冲突，正是值得系统级协同设计的真问题。</p>
+<h2>问题的具体定义</h2>
+<p>给定长序列请求（评估上下文扩展至 256K–512K tokens）与带 GQA（<code>H = n × H_hat</code>）或 MHA 结构的 LLM，系统需在 <strong>W4A8KV4</strong>（4-bit 权重与 KV、8-bit 激活）服务栈下，同时优化预填充阶段的 TTFT（Time-to-First-Token）与解码阶段的单 token 延迟。约束条件包括：不能牺牲长上下文检索（NIAH、RULER 32K–256K）、长文理解（LongBench）及复杂推理（AIME2024、MATH500）精度；必须兼容 GQA；且内核实现不得引入破坏 GPU 内存合并访存与 Warp 并行度的动态分支。</p>
+<p>核心设计参数为：静态流式头比例（默认通过 DuoAttention 离线标定 50% 头为仅保留 Sink + Local 页的流式头）、动态检索预算（默认恒定 <code>4096</code> 或 <code>8192</code> tokens，与总上下文长度解耦）、逻辑页大小 <code>N_L</code>（默认 16）与物理页大小 <code>N_P = g × N_L</code>（默认 64，即 <code>g = 4</code>），以及页选择器复用步长 <code>C</code>（默认 4）。</p>
+<h2>采用了什么方法</h2>
+<p>LServe 的架构核心是“<strong>异构数据分流存储 + 统一块跳过内核执行</strong>”。系统将 KV Cache 物理拆分为两套独立页表，但在计算层通过统一稀疏掩码循环完成处理：</p>
+<div class="diagram"><pre>  [输入 Query q]
+       |
+       +---&gt; 静态流式头 (50% Heads) ---&gt; 流式 KV 页表 (仅存 Sink + Local 页)
+       |                                        \
+       +---&gt; 检索/稠密头 (50% Heads)              +--&gt; [统一块稀疏注意力内核]
+                  |                             /     (Prefill: 迭代器跳过零块;
+                  v                            /       Decode : 两级映射表仅读选中页)
+         [每 C=4 步触发 Page Selector] --------
+           1. 读取物理页尾 N_L=16 逻辑页 K_max/K_min
+           2. 算逻辑页上界得分 S_j -&gt; 取 max 得物理页分
+           3. Top-K 选固定预算 (如 4096 tokens) 输出短页表</pre></div>
+<p><strong>预填充阶段（迭代器驱动的统一融合内核）</strong>：经离线优化标定后，半数注意力头被设为仅关注初始 Sink 块与局部窗口块的流式头（128K 以上上下文时，检索头还会联动启用 MInference 预填充动态块稀疏）。为了不让 GPU Warp 内因为判断“该块是否跳过”产生控制流分歧与冗余地址计算，LServe 为每条计算线程块抽象出轻量级块<strong>迭代器（iterator）</strong>：<code>offset = iter(i+1) - iter(i)</code>。流式头可直接一步从 Sink 块跳转至首个 Local 块，两类头完全合并进同一融合稀疏预填充内核执行，写回阶段顺带用不足 1 ms（对比 128K 预填充约 17 s）的代价完成关键统计量 <code>K_stats</code> 的 min-max 池化。</p>
+<p><strong>解码阶段的分层分页（Hierarchical Paging）</strong>：实验显示，在 QServe W4A8KV4 上把物理页从 64 硬降到 16 会令内存吞吐暴跌（8192 长度下延迟从 50.6 ms 恶化至 77.1 ms，慢 1.52×）；而按 Quest 的做法把统计页放宽到 64 却会稀释关键 token 信号导致检索掉点。LServe 的解法是将物理布局与统计粒度解耦：物理页仍维持宽大连续的 <code>N_P = 64</code>（确保 4-bit KV 与 scale/zero-point 的合并访存），但逻辑上将其切分为 4 个 <code>N_L = 16</code> 的逻辑页，并在物理页末尾紧凑附加每个逻辑页的通道级 <code>k_max</code> 与 <code>k_min</code>。打分时先算单个逻辑页最大可能注意力上界 <code>S_j = Σ max(q[i]·k_max^j[i], q[i]·k_min^j[i])</code>，再对物理页内各逻辑页得分<strong>取最大值</strong>作为该物理页得分并选出 Top-K。自然语言关键 token 的空间局部聚集性保证相同 token 预算下精度几乎与细粒度选页齐平。</p>
+<p><strong>可复用页选择器与两级索引内核</strong>：由于动态选页本身需扫描全部历史物理页统计值，在 128K 上下文中选页本身耗时达 0.24 ms，竟是后续稀疏注意力内核（0.12 ms）的 2 倍。利用解码相邻步骤查询向量的高度时间局部性，LServe 仅在每组 <code>C = 4</code> 个连续 token 的首步运行选页器并缓存缩减后的短页表，将选页耗时直接削减 4×。最终解码内核只需读取“两级页表索引”（物理线程步长 → 逻辑页地址），流式头则直接填入只含 Sink+Local 页的静态索引表，实现完全统一的执行路径。</p>
+<h2>优点和缺点</h2>
+<p><strong>优点（定性对比与核心结果）</strong>：与单一优化维度的现有引擎相比，LServe 证明了静态头稀疏、动态页稀疏与低比特 KV 量化三者的加速收益可以近乎<strong>相乘叠加</strong>。在精度上，50% 流式头 + 4096 预算配置在 LongBench 上平均分几乎持平稠密基线（Llama-3-8B 为 38.6 vs 38.9；Llama-2-7B 为 39.4 vs 39.5），NIAH 保持至 256K 无损；在 DeepSeek-R1-Distill-Llama-8B 推理任务上，AIME2024 与 MATH500 分别达到 43.3（持平稠密 43.3）与 85.4（稠密 84.2）。在效率上，相比 vLLM，LServe 预填充最高加速 <strong>2.9×</strong>（Llama-2-7B 平均 1.8×，单内核跨 40%–90% 稀疏度比 MInference 快 1.3×），解码在 A100 与 L40S 上平均取得 <strong>1.3×–2.1×</strong> 加速（Llama-3-8B 320K 延迟从 27.45 ms 降至 15.10 ms，1.82×；相比 Quest 在 Llama-2-7B 4K–32K 预填充快 1.5×–2.1× 且解码快 1.3×–1.5×，而 Quest 在 64K 即 OOM）。端到端消融（Llama-3-8B, BS=1, 256K）显示：静态稀疏单独贡献最高 1.7×，动态稀疏单独贡献 4.5×，两者协同将整网相对同量化稠密基线推升至 <strong>7.7×</strong>（注意力层从 3,492 µs 降至 82 µs，达 42.6×）。尽管静态头标定、min-max 页评分与 W4A8KV4 均承袭自既有工作，但将其融合进双阶段统一内核并以分层分页与复用选页器解决系统级硬冲突，使本文属于一项高水准的 <strong>Fundamental</strong> 系统协同设计。</p>
+<p><strong>缺点与局限</strong>：第一，<strong>显存节省并不彻底</strong>：流式头确实丢弃了中间 KV，但另一半检索头仍必须在 GPU 显存中保留完整的历史 KV Cache 并额外存储 <code>K_stats</code> 元数据，动态选页节约的是解码带宽与计算而非峰值显存容量。第二，<strong>对比基线存在量化维度混杂</strong>：LServe 建立在 QServe <code>W4A8KV4</code> 之上，而对比的 vLLM、DuoAttention、MInference、Quest 运行在 FP16 或 W8A8 下，端到端加速与抗 OOM 收益包含了“4-bit 量化 + 稀疏”的双重红利，仅第 5.5 节对 QServe 稠密基线的消融才纯粹隔离出稀疏净贡献。第三，<strong>长窗口与复杂多跳检索仍有退化</strong>：在 RULER 192K–256K 上，<code>LServe-4096</code> 较稠密基线下降 3.5–3.7 分（256K 时 75.7 vs 79.4），需将预算翻倍至 8192（带来约 6% 延迟回升）方能追平；LongBench 中的 Qasper 子集也有 2.4–3.1 分落差。第四，<strong>批处理扩展与推理延迟实测缺失</strong>：端到端耗时拆解主要在 <code>batch_size = 1</code> 下完成，多并发动态批处理时各请求命中不同稀疏页表的调度与显存压力未作评测；同时 DeepSeek-R1 推理测试仅汇报了准确率，未验证 20K 长输出下复用步长 <code>C=4</code> 的真实加速比与误差累积。</p>
+  </div>
+  <footer class="article-footer">
+    <div><a href="neptune-pldi2026.html">← Neptune</a></div>
+    <div><a href="mlir-cgra-cf-arxiv2025.html">MLIR-CGRA CF →</a></div>
+  </footer>
+</article>
+
+  </div>
+  
+</body>
+</html>

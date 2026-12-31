@@ -36,6 +36,53 @@ function toggleTheme() {
 <main>
   
 <section class="day-group">
+  <h2 class="day-label">2026-12-31</h2>
+  <div class="card-list">
+<a class="card" data-kind="paper" href="p/2026-12-31/roofline-cacm2009.html">
+  <div class="card-meta"><span class="badge">CACM &#x27;09 / UCB EECS-2008-134</span><span class="badge">Classic</span><span class="badge badge-fundamental">Fundamental</span></div>
+  <div class="card-title">Roofline: An Insightful Visual Performance Model for Floating-Point Programs and Multicore Architectures</div>
+  <p class="card-summary">用操作强度（Flops/DRAM byte）、可持久内存带宽与峰值算力在双对数图上画出一道“屋顶线”并叠加分层优化天花板，把杂乱的多核性能调优变成了可量化的瓶颈诊断。</p>
+</a>
+
+<a class="card" data-kind="paper" href="p/2026-12-31/llvm-cgo2004.html">
+  <div class="card-meta"><span class="badge">CGO &#x27;04</span><span class="badge">Classic</span><span class="badge badge-fundamental">Fundamental</span></div>
+  <div class="card-title">LLVM: A Compilation Framework for Lifelong Program Analysis &amp; Transformation</div>
+  <p class="card-summary">用一套语言无关、不绑定特定运行时的低级类型化 SSA 虚拟指令集，打通了编译期、链接期、安装期到运行时的全生命周期程序分析与优化闭环。</p>
+</a>
+
+<a class="card" data-kind="paper" href="p/2026-12-31/config-wall-asplos2026.html">
+  <div class="card-meta"><span class="badge">ASPLOS &#x27;26</span><span class="badge">Architecture · ASPLOS &#x27;26</span><span class="badge badge-fundamental">Fundamental</span></div>
+  <div class="card-title">The Configuration Wall: Characterization and Elimination of Accelerator Configuration Overhead</div>
+  <p class="card-summary">把加速器配置与同步开销抽象为与访存正交的“配置屋顶线”第三维，并用平台无关的 MLIR `accfg` 方言完成配置去重与核间重叠流水化，在 OpenGeMM 上拿到平均 2× 加速。</p>
+</a>
+
+<a class="card" data-kind="paper" href="p/2026-12-31/neptune-pldi2026.html">
+  <div class="card-meta"><span class="badge">PLDI &#x27;26</span><span class="badge">Compiler · PLDI &#x27;26</span><span class="badge badge-fundamental">Fundamental</span></div>
+  <div class="card-title">Neptune: Advanced ML Operator Fusion for Locality and Parallelism on GPUs</div>
+  <p class="card-summary">通过“先破坏循环依赖再自动求解代数修复项”的编译原语（Rolling Update 与 Split-K Update）并衔接 Loop-to-Tile 降维，让通用张量编译器直接从朴素代码长出 FlashAttention 与 FlashDecoding。</p>
+</a>
+
+<a class="card" data-kind="paper" href="p/2026-12-31/lserve-mlsys2025.html">
+  <div class="card-meta"><span class="badge">MLSys &#x27;25</span><span class="badge">Outstanding Paper · MLSys &#x27;25</span><span class="badge badge-fundamental">Fundamental</span></div>
+  <div class="card-title">LServe: Efficient Long-Sequence LLM Serving with Unified Sparse Attention</div>
+  <p class="card-summary">通过“静态流式头 + 查询驱动动态页选择 + W4A8KV4 量化”的三重正交协同与分层分页索引，在单个融合 GPU 内核中同时打通了长序列预填充与推理生成的双重加速。</p>
+</a>
+
+<a class="card" data-kind="paper" href="p/2026-12-31/mlir-cgra-cf-arxiv2025.html">
+  <div class="card-meta"><span class="badge">arXiv &#x27;26 (v3)</span><span class="badge">Frontier · Spatial</span><span class="badge badge-fundamental">Fundamental</span></div>
+  <div class="card-title">An MLIR-Based Compilation Framework for Control Flow Management on Coarse Grained Reconfigurable Arrays</div>
+  <p class="card-summary">完全依靠 MLIR 编译栈（`cgra` 方言、跨块活跃度拆解 ILP、零回溯修复与序言/尾声 CFG 变形）把任意控制流与模调度一起映射到无专用硬件的全局 PC 同构 CGRA 上。</p>
+</a>
+
+<a class="card card-news" data-kind="news" href="n/2026-12-31.html">
+  <div class="card-meta"><span class="badge badge-news">News</span><span class="badge">3 items</span></div>
+  <div class="card-title">2026-12-31 领域动态</div>
+  <p class="card-summary">ODNI/NSA/CISA/NIST 发布 PQC 跟进联合声明点名加速淘汰 DSA 与非 P-384/P-521 曲线；Broadcom 被曝向 Oracle 提供最高 157 亿美元贷款融资采购 OpenAI Jalapeño 芯片；智元发布 103 自由度超拟人机器人 NORA。</p>
+</a>
+</div>
+</section>
+
+<section class="day-group">
   <h2 class="day-label">2026-12-30</h2>
   <div class="card-list">
 <a class="card" data-kind="paper" href="p/2026-12-30/scnn-isca2017.html">

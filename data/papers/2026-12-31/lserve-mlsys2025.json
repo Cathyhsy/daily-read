@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-31",
+  "order": 5,
+  "slug": "lserve-mlsys2025",
+  "short_title": "LServe",
+  "title": "LServe: Efficient Long-Sequence LLM Serving with Unified Sparse Attention",
+  "authors": "Shang Yang, Junxian Guo, Haotian Tang, Qinghao Hu, Guangxuan Xiao, Jiaming Tang, Yujun Lin, Zhijian Liu, Yao Lu, Song Han (MIT / SJTU / NVIDIA)",
+  "venue": "MLSys '25",
+  "bucket": "Outstanding Paper · MLSys '25",
+  "nature": "Fundamental",
+  "tags": ["Systems", "LLM Serving", "Sparse Attention"],
+  "paper_id": "arXiv:2502.14866",
+  "pdf_url": "https://arxiv.org/pdf/2502.14866",
+  "source_url": "https://arxiv.org/abs/2502.14866",
+  "local_pdf": "papers/2026-12-31/05_lserve_mlsys2025.pdf",
+  "read_scope": "Full text (16p, Sec 1–7 + App A)",
+  "one_liner": "通过“静态流式头 + 查询驱动动态页选择 + W4A8KV4 量化”的三重正交协同与分层分页索引，在单个融合 GPU 内核中同时打通了长序列预填充与推理生成的双重加速。"
+}

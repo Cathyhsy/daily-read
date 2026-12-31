@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>News 2026-12-31 — daily-paper-read</title>
+  <link rel="stylesheet" href="../assets/style.css">
+  <script>
+(function () {
+  var saved = localStorage.getItem('dpr-theme');
+  if (saved === 'light' || saved === 'dark') {
+    document.documentElement.setAttribute('data-theme', saved);
+  }
+})();
+function toggleTheme() {
+  var cur = document.documentElement.getAttribute('data-theme');
+  var isDark = cur ? cur === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+  var next = isDark ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  localStorage.setItem('dpr-theme', next);
+}
+</script>
+</head>
+<body>
+  <div class="wrap wrap-article">
+    
+<header class="topbar">
+  <a class="site-title" href="../index.html">daily-paper-read</a>
+  <nav class="nav-right">
+    <span>2026-12-31</span>
+    <button class="theme-btn" onclick="toggleTheme()" aria-label="Theme">◐</button>
+  </nav>
+</header>
+<article>
+  <div class="article-header">
+    <div class="card-meta"><span class="badge badge-news">News</span><span class="badge">3 items</span></div>
+    <h1 class="article-title">2026-12-31 领域动态</h1>
+  </div>
+  <div class="article-body">
+    
+<section class="news-item">
+  <div class="news-meta"><span class="badge">Crypto</span><span class="badge">PQC</span><span class="badge">Security</span><span>2026-12-30</span><a href="https://www.cisa.gov/news-events/news/usg-follow-joint-statement-post-quantum-cryptography" target="_blank" rel="noopener">CISA / ODNI / NSA / NIST</a></div>
+  <h3>美国五部门发布《后量子密码跟进联合声明》：点名加速淘汰 DSA、配对密码及 P-256 / Ed25519 等曲线</h3>
+  <p>12 月 30 日，美国国家情报总监办公室（ODNI）、国家网络总监办公室（ONCD）、NSA、CISA 与 NIST 联合发布跟进声明，进一步细化 12 月 2 日针对前沿 AI（SI）实验室密码学新发现的应对清单，明确要求私营部门按优先分级加速向 NIST PQC 标准迁移：其中 DSA、已废弃 Diffie-Hellman 组（如 IKE 22/23/24 组）以及椭圆曲线配对密码（pairing-based cryptography）被列为“最脆弱、须立即缓解”；而 P-384 与 P-521 之外的素数域椭圆曲线（明确点名 EC DH P-256、EC DSA P-256 与 Ed25519）则须尽快转向 PQC，或先以 NIST 修订指南中的 P-384/P-521 及 CNSA 2.0 作为过渡。</p>
+  <p><strong>要点 / 判断：</strong>热度与恐慌情绪都偏高，但对照 CISA 原文措辞能看出真实尺度：声明首段明确重申“核心安全评估并未改变”，并非现网 TLS/SSH 一夜失守，而是将此前模糊的合规呼吁落地为可审计的算法优先级清单。不过，直接将业界最常用的 P-256 与 Ed25519 划出短期安全基线、把过渡窗口锚定到 P-384/P-521 与 CNSA 2.0，势必在 2027 年倒逼云厂商、CA 与操作系统加密库提前重写默认密码套件。</p>
+</section>
+
+<section class="news-item">
+  <div class="news-meta"><span class="badge">Chips</span><span class="badge">Systems</span><span class="badge">AI Infra</span><span>2026-12-30</span><a href="https://www.sec.gov/edgar/browse/?CIK=0001730168" target="_blank" rel="noopener">SEC EDGAR / The Information</a></div>
+  <h3>Broadcom 被曝向 Oracle 提供最高 157 亿美元设备贷款，用于采购 OpenAI 定制推理芯片 Jalapeño 并回租算力</h3>
+  <p>据《The Information》结合 Broadcom（Form 10-K/10-Q）与 Oracle 监管文件披露，Broadcom 已同意向 Oracle 提供最高 157 亿美元的延迟提款担保定期贷款额度（固定年利率 5.50%，2029 年 3 月前可分批提取，每笔按 5 年 20 个季度等额偿还，以所购数据中心机柜资产提供第一顺位担保），用于采购由 OpenAI 与 Broadcom 联合定制的推理处理器 Jalapeño，随后由 Oracle 持有硬件并将算力回租给 OpenAI。</p>
+  <p><strong>要点 / 判断：</strong>热度很高且资本工程意味浓厚：一边是 OpenAI 试图借定制 ASIC Jalapeño 压低长期推理成本并降低对 NVIDIA 单一供应链依赖，另一边却需要芯片合作方 Broadcom 亲自向云厂商 Oracle 放贷兜底资产负债表——虽然监管文件证实了 157 亿美元 AI 机柜卖方信贷的存在，但具体投产良率、端到端推理能效以及如此高杠杆的“芯片商借钱给云商买自家合作芯片”循环融资在 2027–2029 年的现金流闭环能力，仍有待实战检验。</p>
+</section>
+
+<section class="news-item">
+  <div class="news-meta"><span class="badge">Embodied AI</span><span class="badge">Robotics</span><span class="badge">Hardware</span><span>2026-12-29</span><a href="https://www.agibot.com/news/newsroom/agibot-unveils-nora-an-advanced-ai-powered-hyper-vb4epx" target="_blank" rel="noopener">AGIBOT Official Newsroom</a></div>
+  <h3>智元机器人（AGIBOT）发布超拟人机器人 NORA：103 自由度搭配 WITA-Omni 模型，瞄准文娱零售而非工厂</h3>
+  <p>12 月 29 日，智元机器人（AGIBOT）正式发布自称“全球首个具身智能偶像”的超拟人机器人 NORA。整机高 1.74 米、重 49 公斤，全身配置多达 103 个自由度，可完成芭蕾、弹钢琴、唱歌及武术等动作并输出超过 30 种细腻面部微表情；智能交互侧搭载 WITA-Omni 多模态模型，支持语音、眼神、手势与面部表情协同及跨轮次记忆，目前已作为概念验证机开放品牌合作，商业量产版本预计 2027 年落地文旅与零售展厅场景。</p>
+  <p><strong>要点 / 判断：</strong>热度主要来自“具身偶像”的传播包装与 103 自由度的机械堆料，但从工程视角看需分清演示与量产的界线：目前官方明确表态本次亮相的是概念样机（concept model），商业版本推至 2027 年，且现场并未披露多自由度肌腱/面部驱动机构在连续高负荷运行下的热耗、故障率与单机 BOM 成本——把舞台表演与固定交互脚本包装为通用具身智能突破，仍需警惕预期透支。</p>
+</section>
+
+  </div>
+</article>
+
+  </div>
+  
+</body>
+</html>

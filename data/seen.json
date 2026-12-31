@@ -334,5 +334,47 @@
     "title": "SpaDA: A Spatial Dataflow Architecture Programming Language",
     "venue": "arXiv '25",
     "id": "arXiv:2511.09447"
+  },
+  {
+    "date": "2026-12-31",
+    "slug": "roofline-cacm2009",
+    "title": "Roofline: An Insightful Visual Performance Model for Floating-Point Programs and Multicore Architectures",
+    "venue": "CACM '09 / UCB EECS-2008-134",
+    "id": "UCB-EECS-2008-134"
+  },
+  {
+    "date": "2026-12-31",
+    "slug": "llvm-cgo2004",
+    "title": "LLVM: A Compilation Framework for Lifelong Program Analysis & Transformation",
+    "venue": "CGO '04",
+    "id": "CGO04-llvm"
+  },
+  {
+    "date": "2026-12-31",
+    "slug": "config-wall-asplos2026",
+    "title": "The Configuration Wall: Characterization and Elimination of Accelerator Configuration Overhead",
+    "venue": "ASPLOS '26",
+    "id": "arXiv:2511.10397"
+  },
+  {
+    "date": "2026-12-31",
+    "slug": "neptune-pldi2026",
+    "title": "Neptune: Advanced ML Operator Fusion for Locality and Parallelism on GPUs",
+    "venue": "PLDI '26",
+    "id": "arXiv:2510.08726"
+  },
+  {
+    "date": "2026-12-31",
+    "slug": "lserve-mlsys2025",
+    "title": "LServe: Efficient Long-Sequence LLM Serving with Unified Sparse Attention",
+    "venue": "MLSys '25",
+    "id": "arXiv:2502.14866"
+  },
+  {
+    "date": "2026-12-31",
+    "slug": "mlir-cgra-cf-arxiv2025",
+    "title": "An MLIR-Based Compilation Framework for Control Flow Management on Coarse Grained Reconfigurable Arrays",
+    "venue": "arXiv '26 (v3)",
+    "id": "arXiv:2508.02167"
   }
 ]

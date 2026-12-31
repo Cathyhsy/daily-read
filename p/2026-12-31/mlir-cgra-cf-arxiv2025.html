@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MLIR-CGRA CF — daily-paper-read</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+(function () {
+  var saved = localStorage.getItem('dpr-theme');
+  if (saved === 'light' || saved === 'dark') {
+    document.documentElement.setAttribute('data-theme', saved);
+  }
+})();
+function toggleTheme() {
+  var cur = document.documentElement.getAttribute('data-theme');
+  var isDark = cur ? cur === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+  var next = isDark ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  localStorage.setItem('dpr-theme', next);
+}
+</script>
+</head>
+<body>
+  <div class="wrap wrap-article">
+    
+<header class="topbar">
+  <a class="site-title" href="../../index.html">daily-paper-read</a>
+  <nav class="nav-right">
+    <span>2026-12-31</span>
+    <button class="theme-btn" onclick="toggleTheme()" aria-label="Theme">◐</button>
+  </nav>
+</header>
+<article>
+  <div class="article-header">
+    <div class="card-meta"><span class="badge">arXiv &#x27;26 (v3)</span><span class="badge">Frontier · Spatial</span><span class="badge badge-fundamental">Fundamental</span><span class="badge">CGRA</span><span class="badge">Compiler</span><span class="badge">MLIR</span><span class="badge">Spatial Dataflow</span></div>
+    <h1 class="article-title">An MLIR-Based Compilation Framework for Control Flow Management on Coarse Grained Reconfigurable Arrays</h1>
+    <p class="article-sub">Yuxuan Wang, Cristian Tirelli, Giovanni Ansaloni, Laura Pozzi, David Atienza (EPFL / USI) · Full text (27p, Sec 1–10)</p>
+    <div class="article-links"><a href="https://arxiv.org/pdf/2508.02167" target="_blank" rel="noopener">PDF</a><a href="https://arxiv.org/abs/2508.02167" target="_blank" rel="noopener">Source</a><span class="article-local">papers/2026-12-31/06_mlir_cgra_cf_arxiv2025.pdf</span></div>
+  </div>
+  <div class="tldr-box"><strong>一句话：</strong>完全依靠 MLIR 编译栈（<code>cgra</code> 方言、跨块活跃度拆解 ILP、零回溯修复与序言/尾声 CFG 变形）把任意控制流与模调度一起映射到无专用硬件的全局 PC 同构 CGRA 上。</div>
+  <div class="article-body">
+    <h2>解决了什么问题</h2>
+<p>本文针对粗粒度可重构阵列（CGRA）编译器长期只能处理单一数据流图（DFG）、一旦遇到分支、嵌套循环或可变边界就必须回退给宿主机 CPU 或依赖昂贵专用控制流硬件的问题，提出了一套基于 MLIR 的全控制流编译与映射框架（开源实现 <code>Compigra</code>）。其核心 contribution 在于：第一，构建涵盖硬件无关 CFG 化简与目标专属 <code>cgra</code> 方言转换的端到端编译流水线，支持将任意 C/C++ 控制流图（CDFG）映射至仅受全局程序计数器（PC）控制、无任何专用控制流硬件的同构 CGRA 网格；第二，提出基于全局活跃变量分析的 CDFG 拆解与逐基本块整数线性规划（ILP）映射方法，并设计了一套可证明不破坏已调度块合法性的后置修复机制（移动指令插桩与访存溢出拆解），彻底消除传统启发式的跨块回溯；第三，提出将循环模调度（Modulo Scheduling）解重构为非重叠“序言—稳定核（长度 <code>L&#x27; = II</code>）—尾声”CFG 结构的变换算法，使硬件在不做运行时重配置的前提下同时兼容可变循环次数与循环级指令并行；第四，在 <code>3×3</code> 与 <code>4×4</code> OpenEdge CGRA 上相比 EffiMap、SAT-MapIt 与 Marionette 分别取得平均 2.12×、1.48× 与 1.20× 的加速。</p>
+<h2>为什么会发现这样的问题</h2>
+<p>CGRA 通过网状互联的运算单元（PE）网格和逐周期切换的局部指令存储，在保持近 ASIC 能效的同时获得比 FPGA 更快更轻的重配置能力，但其大规模落地的最大障碍一直是编译映射——实测 11 个典型内核中，传统最内层无控制流循环仅覆盖算子的 52%–77.6%（带内层写分支的 <code>fir</code> 甚至为 0%）。</p>
+<p>现有 related works 对这一瓶颈分成两条均有缺陷的路线。第一条路线以 SAT-MapIt、AA-ILP、MLIR-CGRA 等 DFG 映射器为代表，利用模调度将单层循环压缩至最小启动间隔 <code>II</code>，但把外层循环、顺序多循环和分支切换统统甩回宿主机 CPU；每次核切换都要经历指令加载与数据搬运，成为嵌套循环的巨大负担。第二条路线转向多基本块 CDFG 映射，但多依赖重配置硬件（如 Marionette 的重配置单元与自主 CFG 控制网、4D-CGRA 的分支预测器），每次基本块跳转都要付出配置与数据传播双重停顿代价；少数基于全局 PC 免重配置的方案（如 EffiMap）则又要求额外的双向跳转控制逻辑与常量寄存器文件，且采用按顺序基本块调度+失败回溯的启发式方法（编译耗时剧增）并完全放弃循环模调度（迭代串行执行、PE 利用率低）。因此，“如何在零额外控制硬件的极简 PC-CGRA 上同时拿下任意 CFG 与模调度并行”，是一个直击 CGRA 编译器根本矛盾的真问题。</p>
+<h2>问题的具体定义</h2>
+<p>输入为包含多层嵌套循环、顺序多循环、条件分支与数据相关循环边界的完整 C/C++ 计算核（评测覆盖深度学习 <code>conv1d/2d/3d</code>、PolyBench <code>bicg/gemm/symm/2mm/3mm</code> 与 MiBench <code>fir/gsm/sha_transform</code> 共 11 个基准）；输出为面向同构 <code>R×C</code> 最近邻网格 CGRA（实测 <code>3×3</code> 与 <code>4×4</code> 65nm 250MHz OpenEdge template）的可执行汇编与二进制代码。</p>
+<p>目标架构施加强硬的极简约束：所有 PE 受单一<strong>全局 PC</strong> 同步控制，无重配置单元、无 CFG 硬件网络、无双向跳转且无专用常量寄存器文件；每个 PE 仅含 ALU、有限容量局部寄存器堆 <code>N_r</code>（私有 <code>&#x27;I&#x27;</code> 存储）、对上下左右及自身可读的阻塞式输出寄存器 <code>R_out</code>（<code>&#x27;E&#x27;</code> 存储，消费未完成前阻塞生产 PE），以及容纳整个核各基本块的局部多上下文指令存储，且与宿主机共享内存空间。受全局 PC 模型制约，不同基本块不得时间重叠执行，所有跳转/分支只能位于基本块末尾（仅 1 种无条件跳转与 4 种基于前导指令零/符号标志的条件分支）。优化目标是在有限 PE、寄存器与指令位宽限制下保证 100% 可行映射并最小化整体运行周期。</p>
+<h2>采用了什么方法</h2>
+<p>框架利用 MLIR 的多层抽象隔离关注点，在中间层完成控制流规整与硬件语义对齐，在后端通过“全局活跃度定约 + 分块 ILP + 零回溯局部修复 + 模调度 CFG 变形”闭环求解：</p>
+<div class="diagram"><pre>  [C/C++ Kernel] -&gt; [MLIR Front-End]
+                          |
+                          v
+  Middle-End: (1) CFG 化简 (无写水平合并+select / 垂直合并 / 循环头尾融合)
+              (2) memref 转显式基址偏移 + cgra.lwi (cgra 方言)
+              (3) 硬件适配 (compare/select转标志跳转, 单向分支+无条件跳, 长立即数拆分)
+                          |
+                          v
+  MS + CFG 变形: SATMapIt 求单循环 II -&gt; 拆成序言 B_1..B_k -&gt; 稳态核 (L&#x27;=II) -&gt; 尾声 B*_k
+                          |
+                          v
+  Back-End Mapping: 全局活跃表 (长路径转&#x27;I&#x27;, 短路径用&#x27;E&#x27;) -&gt; 逐 BB ILP (min 块时长)
+                          |  [若因路由或寄存器溢出无解]
+                          +--&gt; 局部修复 (插&lt;=D-1条move; 仍败则回滚并拆 store-load)
+                          v
+                    图着色局部 RF 分配 &amp; 冗余相邻跳转消除 -&gt; CGRA 二进制</pre></div>
+<p><strong>中端 CFG 化简与 <code>cgra</code> 方言降维</strong>：为减少不必要的跨块跳转移并尽量暴露模调度机会，中端迭代运行三类原子变换：无写副作用对称分支的水平合并（插入 <code>select %cond</code>）、无条件直连块的垂直合并，以及把前端“先判条件再进循环体”结构重排为“体末判退出的循环头尾融合”（例如将 <code>gsm</code> 的 5 个基本块直接压缩成 1 个自循环块）。随后将数组 <code>memref</code> 访存降低为显式乘法/加法地址计算与 <code>cgra.lwi</code> 指令，把 <code>compare</code>/<code>select</code> 转为依赖标志位的单向条件分支加无条件补跳，并将超出 12-bit 限制的立即数拆分为算术指令序列。</p>
+<p><strong>模调度与全局 PC 的兼容性改造（Algorithm 1）</strong>：因为全局 PC 不允许不同基本块交叠运行，直接按原块无法重叠循环迭代。为此，编译器先调用 SATMapIt 为可模调度循环求得调度长度 <code>L</code> 与启动间隔 <code>II</code>，随后将循环静态改写为 <code>⌈L/II⌉</code> 个依次串联的序言块 <code>B_1..B_k</code>、在最末块自旋的稳定核（新块长严格等于 <code>L&#x27; = II</code>，每轮同时推进 <code>⌈L/II⌉</code> 个迭代），以及对应每一级序言提前退出路径的尾声块 <code>B*_l</code>。如此一来，即使循环边界在运行期动态决定，也能在不引入硬件重配置的前提下跑满模调度吞吐。</p>
+<p><strong>活跃度拆解、混合寄存器分配与零回溯修复</strong>：面对完整 CDFG 全局 ILP 呈指数爆炸的困境，后端先在反序 CFG 上做全局活跃变量分析，构建记录跨块生产/消费 PE 与存储类型（<code>&#x27;E&#x27;</code> 或 <code>&#x27;I&#x27;</code>）的全局活跃表。作者设计传播路径长度启发式：仅当跨块最短跳数 <code>L ≤ θ</code> 时分配邻居共享的阻塞式 <code>&#x27;E&#x27;</code> 寄存器，长距存活变量则强制压入私有 <code>&#x27;I&#x27;</code> 寄存器堆以避免锁死生产 PE；<code>φ</code> 节点则直接通过约束各前驱定义必须落在同一物理 PE/寄存器而“零指令消去”。接着<strong>逐基本块独立求解 ILP</strong>，并将已解块的 PE 锚点锁回全局表供后继块遵循（模调度块优先锁定）。一旦某个块的 ILP 因网格路由受限或寄存器溢出无解，修复器先尝试插入至多 <code>D-1</code> 条空加 <code>move</code> 指令接力路由；若仍无解则回滚并用 <code>store-load</code> 溢出拆解当前块。作者证明，无论是 <code>move</code> 还是紧随生产者的 <code>store-load</code> 插入都严格保持全局 <code>use[b]</code> 与已有块的约束兼容，从而以零跨块回溯保证整体编译可行性。</p>
+<h2>优点和缺点</h2>
+<p><strong>优点（定性对比与核心结果）</strong>：本文最大价值在于打破了“支持任意控制流就必须堆叠专门重配置/跳转硬件，或者放弃循环模调度”的长期两难。IR 覆盖度分析显示，在 11 个测试核中，仅能映射内层无分支循环的传统 DFG 工具最高只覆盖 77.6% 算子（<code>fir</code> 为 0%），而 <code>Compigra</code> 在单次静态配置下实现了 <strong>100%</strong> 全核编译。消融实验（Section 9.3）清晰拆解了各级贡献：在 <code>4×4</code> 阵列上，基于路径长度的 <code>&#x27;I&#x27;/&#x27;E&#x27;</code> 放置带来 6.6% 卷积平均加速；CFG 化简在 <code>gsm</code> 上提速 26.4%（<code>4×4</code>），综合基础优化最高在 <code>conv1d</code>（<code>4×4</code>）达 48%；叠加模调度后（<code>L&#x27; = II ≈ 0.5 L</code>），跨全基准在 <code>3×3</code> 和 <code>4×4</code> 阵列分别取得 <strong>197%（约 1.96×）</strong> 与 <strong>223%（2.23×）</strong> 平均提速（<code>gsm</code> 与 <code>gemm</code> 高达 316% 与 255%）。在 <code>4×4</code> 同平台横向对比中，本框架相比 EffiMap、SAT-MapIt 与 Marionette 分别取得 <strong>2.12×</strong>、<strong>1.48×</strong> 与 <strong>1.20×</strong> 平均加速——即使后者在 <code>conv2d</code>/<code>conv3d</code> 的纯内核计算部分因无需承担跨块 <code>&#x27;E&#x27;</code> 阻塞约束而略快，但高昂的块切换重配置或 CPU 交互开销（例如 <code>conv3d</code> 的五重循环边界重配置）使全局胜负迅速逆转。在 CGRA 编译方向，本文以极简硬件假设和完备的 MLIR + 零回溯 ILP + 模调度 CFG 变形打通了控制流与数据流并行，具备明显的 <strong>Fundamental</strong> 意义。</p>
+<p><strong>缺点与局限</strong>：首先，在工作负载与评估规模上偏保守：实验均为周期级软件仿真且输入矩阵尺寸很小（如 <code>8×8</code> 到 <code>12×12</code> 的 <code>2mm/3mm/gemm</code>、<code>3×15×15</code> 的 <code>conv3d</code>），尚未检验现代大张量或复杂多核异构片上系统下的扩展性；对比 SAT-MapIt 时对其宿主机非 CGRA 部分采用 <code>IPC = 1</code> 的理想解析估算，可能存在轻度基线口径差异。其次，<strong>物理与存储代价未被定量揭示</strong>：为了免除运行时重配置并把模调度展开为 <code>⌈L/II⌉</code> 个序言与尾声块，所有指令必须同时驻留在各 PE 有限的局部指令存储器中，但全文既没有汇报各基准所需的上下文指令条数与指令存储面积开销，也未给出具体 <code>II</code>、PE 利用率及绝对运行周期表格（结果图仅以归一化对数或柱状图展示）。第三，算法存在特定结构盲区：水平块合并严格要求分支<strong>无内存写操作</strong>，导致内层循环分支含写指令的 <code>fir</code> 既无法合并也无法模调度，总性能反而落后于 EffiMap；跨块 <code>&#x27;E&#x27;</code> 寄存器阻塞语义也在深层嵌套卷积内部计算阶段拖慢了并行度；此外，中端多变换的组合策略尚未自动化，单块超过 25 条算子的大型基本块（如 <code>sha</code>）仍会触发单块 ILP 编译时间呈指数膨胀。</p>
+  </div>
+  <footer class="article-footer">
+    <div><a href="lserve-mlsys2025.html">← LServe</a></div>
+    <div></div>
+  </footer>
+</article>
+
+  </div>
+  
+</body>
+</html>

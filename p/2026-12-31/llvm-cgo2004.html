@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LLVM — daily-paper-read</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+(function () {
+  var saved = localStorage.getItem('dpr-theme');
+  if (saved === 'light' || saved === 'dark') {
+    document.documentElement.setAttribute('data-theme', saved);
+  }
+})();
+function toggleTheme() {
+  var cur = document.documentElement.getAttribute('data-theme');
+  var isDark = cur ? cur === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+  var next = isDark ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  localStorage.setItem('dpr-theme', next);
+}
+</script>
+</head>
+<body>
+  <div class="wrap wrap-article">
+    
+<header class="topbar">
+  <a class="site-title" href="../../index.html">daily-paper-read</a>
+  <nav class="nav-right">
+    <span>2026-12-31</span>
+    <button class="theme-btn" onclick="toggleTheme()" aria-label="Theme">◐</button>
+  </nav>
+</header>
+<article>
+  <div class="article-header">
+    <div class="card-meta"><span class="badge">CGO &#x27;04</span><span class="badge">Classic</span><span class="badge badge-fundamental">Fundamental</span><span class="badge">Compiler</span><span class="badge">IR</span><span class="badge">Lifelong Optimization</span></div>
+    <h1 class="article-title">LLVM: A Compilation Framework for Lifelong Program Analysis &amp; Transformation</h1>
+    <p class="article-sub">Chris Lattner, Vikram Adve (UIUC) · Full text (12p, Sec 1–7)</p>
+    <div class="article-links"><a href="https://llvm.org/pubs/2004-01-30-CGO-LLVM.pdf" target="_blank" rel="noopener">PDF</a><a href="https://llvm.org/pubs/2004-01-30-CGO-LLVM.html" target="_blank" rel="noopener">Source</a><span class="article-local">papers/2026-12-31/02_llvm_cgo2004.pdf</span></div>
+  </div>
+  <div class="tldr-box"><strong>一句话：</strong>用一套语言无关、不绑定特定运行时的低级类型化 SSA 虚拟指令集，打通了编译期、链接期、安装期到运行时的全生命周期程序分析与优化闭环。</div>
+  <div class="article-body">
+    <h2>解决了什么问题</h2>
+<p>本文针对现代软件规模膨胀、运行行为随输入与阶段动态变化以及跨语言混合部署环境下传统编译器难以持续优化的问题，提出了 <strong>LLVM（Low Level Virtual Machine）</strong> 编译框架。其核心 contribution 在于提出并实现了一种支持<strong>全生命周期（lifelong）程序分析与变换</strong>的基础设施：一方面设计了一套贴近 RISC 硬件、同时保留显式控制流图（CFG）、无限类型化静态单赋值（SSA）虚拟寄存器、轻量级类型系统与显式异常控制流的语言无关中间表示（LLVM IR）；另一方面构建了贯穿静态编译期、链接期全程序过程间优化（IPO）、安装/离线（或 JIT）本地代码生成、运行时路径剖析与重优化乃至运行间隙离线再优化的多阶段编译器架构，并在不强制特定语言运行时或对象模型的前提下，实现了面向 C/C++ 等非类型安全语言的紧凑表示、快速全程序优化及安全子集/新型虚指令集支撑。</p>
+<h2>为什么会发现这样的问题</h2>
+<p>作者敏锐地指出，现代应用程序不仅代码体量巨大、大量逻辑来自跨模块与第三方库，且执行热点往往均匀分布而非集中于少数循环，同时行为会在不同用户和生命阶段发生漂移。要在这种条件下充分发挥全程序优化、静态内存查错与结构重排的威力，编译系统必须同时具备五项能力：持久化程序信息、支持离线高代价代码生成、利用真实终端用户画像、保持透明的运行时模型、以及跨模块统一编译。</p>
+<p>对照当时的 related works，没有任何已有范式能同时满足这五点。传统静态编译器只见单编译单元，一旦生成本地机器码便丢弃了类型、SSA 与 CFG；即便开启静态 PGO，也因构建流程繁琐及训练负载失真而极少被真实开发者使用。链接期优化器（如 Spike、Alto）与动态二进制优化器（如 Dynamo、Transmeta）虽能跨文件或在线工作，但只能面对缺乏高层语义的裸机器码，难以做激进的过程间指针与结构优化。另一端的 Java JVM、Microsoft CLI 等高级语言虚拟机虽然保留了字节码与类型，却强行绑定固定的对象模型、垃圾回收与异常机制，使得 C/C++ 或操作系统内核只能退回非托管本地代码，彻底脱离虚拟机优化视野。而早期的通用 AST 级 IR（如 UNCOL、ANDF）则因试图囊括所有高级语言特性而过于臃肿且不切实际。这一五重缺口的精准剖析，决定了 LLVM 架构的历史地位。</p>
+<h2>问题的具体定义</h2>
+<p>LLVM 的设计目标是：在不限制源语言特性、不强加任何运行时对象模型或内存管理器（透明运行时模型）的前提下，向全生命周期的各优化阶段持续提供高精度程序信息。具体输入为任意源语言（经各自前端降至 LLVM IR，并允许前端先做语言专属高层优化）与程序所依赖的库；输出为各阶段可无损转换的文本/二进制字节码/内存三态统一 IR，并最终经 X86 或 Sparc V9 后端生成本地机器码或交由 JIT/解释器执行。</p>
+<p>边界上，作者明确划定了两项 <strong>Non-goals</strong>：LLVM 不是“通用前端 IR”，它不直接表达语言特定构造（如类、虚函数或高级循环语义），而是描述这些特性在低级实现上的结果；同时 LLVM 本身也不承诺内存安全、类型安全或二进制级跨语言互操作（安全属性需由上层如 SAFECode 另行强化）。评价维度聚焦于类型信息保留率（经指针分析后仍可证明强类型的访存比例）、字节码紧凑度、全程序过程间 pass 编译耗时以及系统级应用的可支撑性。</p>
+<h2>采用了什么方法</h2>
+<p>LLVM 的核心思路是将中间表示锚定在<strong>“低级但类型化”</strong>的黄金交界点：运算粒度与 RISC 指令集相当，却保留足够的聚合类型、内存分配与控制流结构供全生命周期分析使用。</p>
+<div class="diagram"><pre>  [C/C++ 前端 (GCC AST)] ---&gt; 静态优化 + LLVM IR (.o 字节码)
+                                    |
+                                    v
+  [LLVM Linker] -------------&gt; 全程序 IPO (DSA 指针分析 / 内联 / DGE / DAE / Pool Alloc)
+                                    |
+          +-------------------------+-------------------------+
+          v                                                   v
+  [离线/安装期代码生成] (X86/Sparc V9)                [JIT 执行引擎 / 解释器]
+          |   (可选嵌入字节码 + 轻量路径插桩)
+          v
+  [运行时路径剖析 &amp; Trace Cache] ---&gt; [运行间隙离线 PGO 重优化 (设计规划)]</pre></div>
+<p><strong>低级类型化 SSA 指令集与内存模型</strong>：LLVM 指令集仅含 <strong>31 个极简操作码</strong>（如 <code>xor</code>/<code>sub</code> 兼顾按位取反与取负，且按操作数类型重载 <code>add</code>），采用三地址形式配合无限数量的<strong>类型化 SSA 虚拟寄存器</strong>。与寄存器不同，内存位置不处于 SSA 形式，一切可寻址变量均通过 <code>malloc</code>/<code>free</code>（堆）或 <code>alloca</code>（在当前栈帧分配并随返回自动释放）显式分配，全局符号与函数直接求值为指针，彻底省去取址运算符。前段无需自行构造复杂 SSA，只需将局部变量生成为 <code>alloca</code> 栈槽，再由 LLVM 提供的标量扩展与栈提升 pass 自动将其转化为纯 SSA 寄存器与显式 <code>phi</code> 节点。</p>
+<p><strong>轻量级类型系统、<code>getelementptr</code> 与 <code>cast</code></strong>：语言无关类型系统仅包含基本定长标量（<code>void</code>/<code>bool</code>/8–64 位整型/单双精度浮点）与指针、数组、结构体、函数四类衍生类型。其中最关键的两条指令是 <code>getelementptr</code> 与 <code>cast</code>：<code>getelementptr</code> 以硬件无关且保留类型的方式完成结构体字段与数组下标指针偏移计算（把 <code>.</code> 与 <code>[]</code> 合二为一），让地址算术暴露给公共子表达式消除与重结合优化，同时保持 <code>load</code>/<code>store</code> 仅接收纯指针；而所有强制类型转换与非安全重解释均归口于唯一的 <code>cast</code> 指令——由于允许不安全 <code>cast</code>，LLVM IR 中的声明类型仅被视为<strong>推测性（speculative）线索</strong>，必须经由后续指针分析验证后才可信赖。</p>
+<p><strong>统一异常语义与五阶段生命周期</strong>：每个基本块以显式指名后继的终结指令结尾，函数调用拆分为普通 <code>call</code> 与带展开分支目标的 <code>invoke</code>，配合 <code>unwind</code> 指令即可统一实现 C++ <code>try/catch</code>/析构语义与 C <code>setjmp</code>/<code>longjmp</code>。异常控制流边直接暴露在 CFG 中，内联后甚至可将局部栈展开折叠为普通直接跳转。在框架层，静态链接器汇聚模块字节码执行流不敏感、上下文与域敏感的 Data Structure Analysis（DSA）及自动池分配（Automatic Pool Allocation）等全程序过程间优化；随后由离线/JIT 后端降维至目标 ISA，并可在可执行文件中嵌入字节码以支撑运行时热路径追踪 cache 与离线空闲期重优化。</p>
+<h2>优点和缺点</h2>
+<p><strong>优点（定性对比与核心结果）</strong>：与剥离类型的原生编译器及强绑定运行时的高级语言虚拟机相比，LLVM 证明了在不牺牲低级硬件透明性的前提下依然能长期保留丰富的结构语义。在 <strong>SPEC CPU2000 C 基准测试</strong>上，借助将前端从 GCC RTL 切换至 GCC AST 以及 DSA 指针分析，LLVM 平均能为 <strong>68.04%</strong> 的静态 <code>load</code>/<code>store</code> 指令证明严格类型信息（<code>179.art</code> 与 <code>181.mcf</code> 达 100%，Olden 与 Ptrdist 接近 100%）。在表示紧凑度上，包含完整 SSA 与类型信息的 LLVM 字节码体积与原生 X86 机器码相当，平均比 32 位 SPARC 代码缩小约 <strong>25%</strong>（经 <code>bzip2</code> 压缩后可再减半）。全程序过程间优化展现出极高吞吐：在 3.06 GHz Xeon 上对 <code>176.gcc</code> 运行全程序死全局消除（DGE）、死参数消除（DAE，删去 103 个参数与 96 个返回值）及内联（内联 1,368 个函数并删除 438 个）分别仅耗时 <code>0.0496 s</code>、<code>0.1058 s</code> 与 <code>0.6455 s</code>，远低于 GCC 3.3 <code>-O3</code> 编译本身的 <code>55.436 s</code>。此外，LLVM 成功支撑了 DSA/自动池分配、无 GC 内存安全系统 SAFECode 与协同设计虚指令集 LLVA。无论从 IR 设计哲学还是对过去二十余年工业界与学术界编译基础设施的重塑而言，本文都是毫无争议的 <strong>Fundamental</strong> 奠基之作。</p>
+<p><strong>缺点与局限</strong>：首先，在实验与完成度层面，论文存在明显“前瞻多于闭环”的留白——全生命周期中最具雄心的第 5 阶段<strong>“空闲期离线用户画像重优化”在发表时尚未实现</strong>（脚注明确标注），第 4 阶段<strong>运行时轨迹重优化</strong>的性能与开销未在本论文评测范围内，且全文<strong>完全未汇报生成本地机器码的最终运行期加速比</strong>（仅报告字节码大小、类型恢复率与编译本身耗时），甚至引言中提及的自动池分配加速比也仅靠引文带过。其次，在表示层存在架构性张力：前端在生成 LLVM IR 前就必须决定目标位宽、结构体对齐、位域布局、<code>varargs</code> 及 C++ ABI 细节，导致所谓的“持久化硬件无关 IR”实际上隐含了目标 ABI 与指针宽度假设；同时 <code>cast</code> 指令与定制内存分配器（如 <code>177.mesa</code> 仅 12.5%、<code>254.gap</code> 仅 29.8%、<code>253.perlbmk</code> 仅 30.3% 的访存可证明类型）会迅速击穿静态类型保障。最后，本文仅完成了 C/C++ 前端，对 JVM/CLI 等托管语言虚拟机场景是否真正适用的核心问题在当时仍被作者坦承为“悬而未决”。</p>
+  </div>
+  <footer class="article-footer">
+    <div><a href="roofline-cacm2009.html">← Roofline</a></div>
+    <div><a href="config-wall-asplos2026.html">Configuration Wall →</a></div>
+  </footer>
+</article>
+
+  </div>
+  
+</body>
+</html>

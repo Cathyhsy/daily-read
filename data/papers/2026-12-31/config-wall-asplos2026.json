@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-31",
+  "order": 3,
+  "slug": "config-wall-asplos2026",
+  "short_title": "Configuration Wall",
+  "title": "The Configuration Wall: Characterization and Elimination of Accelerator Configuration Overhead",
+  "authors": "Josse Van Delm, Anton Lydike, Joren Dumoulin, Jonas Crols, Xiaoling Yi, Ryan Antonio, Jackson Woodruff, Tobias Grosser, Marian Verhelst (KU Leuven / Univ. of Edinburgh / Univ. of Cambridge)",
+  "venue": "ASPLOS '26",
+  "bucket": "Architecture · ASPLOS '26",
+  "nature": "Fundamental",
+  "tags": ["Architecture", "Compiler", "MLIR", "Roofline"],
+  "paper_id": "arXiv:2511.10397",
+  "pdf_url": "https://arxiv.org/pdf/2511.10397",
+  "source_url": "https://arxiv.org/abs/2511.10397",
+  "local_pdf": "papers/2026-12-31/03_config_wall_asplos2026.pdf",
+  "read_scope": "Full text (16p, Sec 1–8 + App A)",
+  "one_liner": "把加速器配置与同步开销抽象为与访存正交的“配置屋顶线”第三维，并用平台无关的 MLIR `accfg` 方言完成配置去重与核间重叠流水化，在 OpenGeMM 上拿到平均 2× 加速。"
+}

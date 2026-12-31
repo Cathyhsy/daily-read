@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-31",
+  "order": 6,
+  "slug": "mlir-cgra-cf-arxiv2025",
+  "short_title": "MLIR-CGRA CF",
+  "title": "An MLIR-Based Compilation Framework for Control Flow Management on Coarse Grained Reconfigurable Arrays",
+  "authors": "Yuxuan Wang, Cristian Tirelli, Giovanni Ansaloni, Laura Pozzi, David Atienza (EPFL / USI)",
+  "venue": "arXiv '26 (v3)",
+  "bucket": "Frontier · Spatial",
+  "nature": "Fundamental",
+  "tags": ["CGRA", "Compiler", "MLIR", "Spatial Dataflow"],
+  "paper_id": "arXiv:2508.02167",
+  "pdf_url": "https://arxiv.org/pdf/2508.02167",
+  "source_url": "https://arxiv.org/abs/2508.02167",
+  "local_pdf": "papers/2026-12-31/06_mlir_cgra_cf_arxiv2025.pdf",
+  "read_scope": "Full text (27p, Sec 1–10)",
+  "one_liner": "完全依靠 MLIR 编译栈（`cgra` 方言、跨块活跃度拆解 ILP、零回溯修复与序言/尾声 CFG 变形）把任意控制流与模调度一起映射到无专用硬件的全局 PC 同构 CGRA 上。"
+}

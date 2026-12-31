@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-31",
+  "order": 1,
+  "slug": "roofline-cacm2009",
+  "short_title": "Roofline",
+  "title": "Roofline: An Insightful Visual Performance Model for Floating-Point Programs and Multicore Architectures",
+  "authors": "Samuel Williams, Andrew Waterman, David A. Patterson (UC Berkeley)",
+  "venue": "CACM '09 / UCB EECS-2008-134",
+  "bucket": "Classic",
+  "nature": "Fundamental",
+  "tags": ["Architecture", "Performance Model", "Multicore"],
+  "paper_id": "UCB-EECS-2008-134",
+  "pdf_url": "https://www2.eecs.berkeley.edu/Pubs/TechRpts/2008/Archive/EECS-2008-134.pdf",
+  "source_url": "https://www2.eecs.berkeley.edu/Pubs/TechRpts/2008/EECS-2008-134.html",
+  "local_pdf": "papers/2026-12-31/01_roofline_cacm2009.pdf",
+  "read_scope": "Full text (16p, Sec 1–10 + App A)",
+  "one_liner": "用操作强度（Flops/DRAM byte）、可持久内存带宽与峰值算力在双对数图上画出一道“屋顶线”并叠加分层优化天花板，把杂乱的多核性能调优变成了可量化的瓶颈诊断。"
+}

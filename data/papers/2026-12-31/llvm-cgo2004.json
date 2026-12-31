@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-31",
+  "order": 2,
+  "slug": "llvm-cgo2004",
+  "short_title": "LLVM",
+  "title": "LLVM: A Compilation Framework for Lifelong Program Analysis & Transformation",
+  "authors": "Chris Lattner, Vikram Adve (UIUC)",
+  "venue": "CGO '04",
+  "bucket": "Classic",
+  "nature": "Fundamental",
+  "tags": ["Compiler", "IR", "Lifelong Optimization"],
+  "paper_id": "CGO04-llvm",
+  "pdf_url": "https://llvm.org/pubs/2004-01-30-CGO-LLVM.pdf",
+  "source_url": "https://llvm.org/pubs/2004-01-30-CGO-LLVM.html",
+  "local_pdf": "papers/2026-12-31/02_llvm_cgo2004.pdf",
+  "read_scope": "Full text (12p, Sec 1–7)",
+  "one_liner": "用一套语言无关、不绑定特定运行时的低级类型化 SSA 虚拟指令集，打通了编译期、链接期、安装期到运行时的全生命周期程序分析与优化闭环。"
+}
