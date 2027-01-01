@@ -1,0 +1,18 @@
+{
+  "date": "2027-01-01",
+  "order": 1,
+  "slug": "interstellar-asplos2020",
+  "short_title": "Interstellar",
+  "title": "Interstellar: Using Halide's Scheduling Language to Analyze DNN Accelerators",
+  "authors": "Xuan Yang, Mingyu Gao, Qiaoyi Liu, Jeff Setter, Jing Pu, Ankita Nayak, Steven Bell, Kaidi Cao, Heonjae Ha, Priyanka Raina, Christos Kozyrakis, Mark Horowitz (Stanford, Tsinghua, Google)",
+  "venue": "ASPLOS '20",
+  "bucket": "Classic · Arch",
+  "nature": "Fundamental",
+  "tags": ["Architecture", "Dataflow", "Halide", "DNN Accelerator"],
+  "paper_id": "arXiv:1809.04070",
+  "pdf_url": "https://arxiv.org/pdf/1809.04070",
+  "source_url": "https://arxiv.org/abs/1809.04070",
+  "local_pdf": "papers/2027-01-01/01_interstellar_asplos2020.pdf",
+  "read_scope": "Full text (15p, Sec 1–7)",
+  "one_liner": "用 Halide 的循环变换原语（扩展 `systolic` 等少量指令）把看似五花八门的 DNN 加速器统一进三维设计空间，证明“选对循环分块与多级存储配比远比选哪一种数据流重要”。"
+}

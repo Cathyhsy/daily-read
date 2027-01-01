@@ -1,0 +1,18 @@
+{
+  "date": "2027-01-01",
+  "order": 5,
+  "slug": "catwild-mlsys2026",
+  "short_title": "CATWILD",
+  "title": "CATWILD: Compiler Autotuning for TPU Workloads in the Wild",
+  "authors": "Ignacio Cano, Yu Emma Wang, Mike Burrows, et al. (Google, NVIDIA, Amazon, Meta, OpenAI)",
+  "venue": "MLSys '26",
+  "bucket": "Systems · MLSys '26",
+  "nature": "Fundamental",
+  "tags": ["Systems", "Compiler", "Autotuning", "TPU", "XLA"],
+  "paper_id": "arXiv:2612.31406",
+  "pdf_url": "https://arxiv.org/pdf/2612.31406",
+  "source_url": "https://arxiv.org/abs/2612.31406",
+  "local_pdf": "papers/2027-01-01/05_catwild_mlsys2026.pdf",
+  "read_scope": "Full text (18p, Sec 1–8)",
+  "one_liner": "首次完整披露 Google 机群级 TPU 编译器（XLA）离线自动调优系统五年实战架构：用单芯片 IR 桩+ML 通信建模替代昂贵全规模实测，以 8:1–30:1 ROI 覆盖全网约 70% 训练芯片时，并坦承远程配置与浮点数值放大的真实陷阱。"
+}

@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Triton Diagnosis — daily-paper-read</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+(function () {
+  var saved = localStorage.getItem('dpr-theme');
+  if (saved === 'light' || saved === 'dark') {
+    document.documentElement.setAttribute('data-theme', saved);
+  }
+})();
+function toggleTheme() {
+  var cur = document.documentElement.getAttribute('data-theme');
+  var isDark = cur ? cur === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+  var next = isDark ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  localStorage.setItem('dpr-theme', next);
+}
+</script>
+</head>
+<body>
+  <div class="wrap wrap-article">
+    
+<header class="topbar">
+  <a class="site-title" href="../../index.html">daily-paper-read</a>
+  <nav class="nav-right">
+    <span>2027-01-01</span>
+    <button class="theme-btn" onclick="toggleTheme()" aria-label="Theme">◐</button>
+  </nav>
+</header>
+<article>
+  <div class="article-header">
+    <div class="card-meta"><span class="badge">arXiv &#x27;26</span><span class="badge">Frontier · Agentic Opt</span><span class="badge badge-incremental">Incremental</span><span class="badge">LLM Agent</span><span class="badge">Compiler</span><span class="badge">Triton</span><span class="badge">Ascend NPU</span></div>
+    <h1 class="article-title">Compiler-Grounded Hierarchical Diagnosis for LLM-Based Triton Kernel Optimization</h1>
+    <p class="article-sub">Dongjie Chen, Ping Zhao, Bohua Zhan, Yulong Wang, Shushu Chen, Liangjun Feng, Hao Zhou, Min Shen, Linmu Wang, Weijia Sheng, Xiangyu Wei, Weijie Ding, Jianhui Huang, Yaoqing Gao (Huawei Technologies) · Full text (11p, Sec 1–9)</p>
+    <div class="article-links"><a href="https://arxiv.org/pdf/2607.23089" target="_blank" rel="noopener">PDF</a><a href="https://arxiv.org/abs/2607.23089" target="_blank" rel="noopener">Source</a><span class="article-local">papers/2027-01-01/06_triton_diag_arxiv2026.pdf</span></div>
+  </div>
+  <div class="tldr-box"><strong>一句话：</strong>针对 Ascend NPU 上 Triton 算子优化只看编译报错与表层 profiling 无法定位后端降维失败的痛点，提出 L1 模式初筛→L2 Profiling→L3 IR 归因→L4 编译器源码追溯的按需渐进诊断工作流，在 37 个 NPUKernelBench 算子上拿到 4.35× 几何平均加速。</div>
+  <div class="article-body">
+    <h2>解决了什么问题</h2>
+<p>本文针对大模型（LLM）代码智能体在异构加速器（尤其是生态相对封闭、后端降维逻辑不透明的昇腾 Ascend NPU）上自动优化 Triton 算子时，普遍停留在“源码试错 + 表层性能剖析”而难以诊断编译器后端为何优化失败的痛点，提出了一套<strong>编译器接地气的四层渐进诊断优化工作流</strong>（开源集成于 <code>cannbot-skills</code>）。核心 contribution 包括：第一，将 Agent 算子优化重新建模为<strong>“性能症状 → 中间表示（IR）归因 → 编译器 pass 约束还原 → 有据可查的源码改写”</strong>跨层诊断问题，仅在浅层低成本证据不足时才按需触发深层 IR 与编译器源码检查；第二，在代码智能体（OpenCode + DeepSeek V4 Pro）与 Triton-Ascend 之间构建状态机驱动的轻量级执行底座（harness），配合跨算子事后经验综合（retrospective synthesis）持续刷新浅层模式卡片库；第三，在源自 KernelBench 移植的 Ascend 950（A5 配置）37 个可用算子（185 个基准用例）上，取得相对初始 Triton 实现 <strong>4.35×</strong> 几何平均加速（中位数 <strong>2.73×</strong>，22/37 超 2×，13/37 超 5×），并在另一套含 1,678 用例的对比中相对 Torch NPU 基线取得 2.60× 几何平均加速（中位数 1.46×）。</p>
+<h2>为什么会发现这样的问题</h2>
+<p>以 SparseRL、Kevin、CUDA-L1、KernelEvolve 为代表的早期 LLM 算子生成系统多采用“源码变异 + 编译/执行奖励”的黑盒循环；较新的 TritonForge、PRAGMA、Astra、KForge 虽引入了热点剖析（profiling）和硬件计数器汇总，但仍停留在<strong>执行现象层</strong>。作者通过一个极具说服力的 MoE group-score（从 32 个专家分数中求最大两个分数之和）Triton 算子案例揭示了症结所在：</p>
+<p>Profiling 显示该算子 71% 为向量活动、26% 为标量活动。若只看表面症状，Agent 极易猜出两条看似合理的错误改写路径——强行切换为标量主导的 SIMT 执行模式（导致向量通道坍塌、性能暴跌）或用基于值相等的掩码替代 <code>tl.argmax</code>（在低精度并列最大值 tie 场景下直接算错）。唯有深入下层 IR 归因，才发现早期降维阶段凭空冒出了 <strong>26 条同步指令</strong>；进一步追查编译器源码才定位到根因：Ascend 后端原生支持纯向量最大值归约，但 <code>tl.argmax</code> 会强制触发带同步开销的标量索引追踪阶段。这一机制直接排除了调启动参数等无效尝试，精确导出了代数等价重构 <code>max_{i≠j}(v_i + v_j)</code>（通过 50 个正确性用例验证并提速 1.42×）。这一“表层症状同源但后端降维分叉”的现象在 GPU 之外的新兴 NPU 栈上尤为突出。</p>
+<h2>问题的具体定义</h2>
+<p>系统输入为待优化的 Triton-Ascend 算子源码及对应的 PyTorch 参考实现与固定采样输入集（主实验从 NPUKernelBench 剔除 Torch→Triton 转换失败算子后剩余 37 个算子，每个算子采样 5 个输入共 185 用例；目标硬件为 Ascend 950 A5 配置；每个算子给定 15 轮优化预算）。输出为通过全部功能正确性校验（与参考实现比对）且经统一基准测试验证性能最优的改写后 Triton 源码。</p>
+<p>工程与方法约束包括：源码改写限定在单个已转换 Triton 算子内做结构化源码转换（不改编译器本身、不做多核联合重写）；每一轮必须经由状态机钩子（hook）校验“证据深度声明、产物文件与性能/正确性验证记录”互相一致，若深层分析仍无定论则记为 <code>inconclusive</code> 而非强行盲改。核心评价指标为初始 Triton 到优化后 Triton 的几何平均与中位数加速比、完整收益分布（≥1×/2×/5× 算子数）、最佳验证轮次分布与四层证据触发频次（RQ1–RQ3），以及独立的事后 Torch NPU 对比加速比（覆盖 35 个有效报告算子的 1,678 个用例）。</p>
+<h2>采用了什么方法</h2>
+<p>该系统由<strong>轻量级状态机执行底座（Harness）</strong>、<strong>四级渐进诊断技能（Skills）</strong>与<strong>跨算子事后知识综合循环</strong>三部分组成，核心理念是把昂贵的编译器级推理变成受控的“按需升级阶梯”：</p>
+<div class="diagram"><pre>  输入 Triton 算子 ──► 建立已验证基线 (Round 0)
+                            │
+        ┌───────────────────▼──────────────────────────────────────────────────┐
+        │ 逐轮按需升级诊断 (15 轮预算, Hook 校验每轮证据与验证契约):            │
+        │   L1 Pattern Triage      ── 查可复用模式索引/启发式模板              │
+        │     │ (若热点未定位 / 存在多解释竞争 / 涉降维规则 -&gt; 升级)            │
+        │   L2 Profiling Diagnosis ── 提取耗时、搬运压力、AIV/AIC 占用与重叠率  │
+        │     │ (若无法区分源码问题与后端 artifact -&gt; 升级)                    │
+        │   L3 IR Attribution      ── dump &amp; 解析多层 MLIR 轨迹与 Pass 增量    │
+        │     │ (若阻断机制仍不明确 -&gt; 升级)                                   │
+        │   L4 Compiler-Source     ── 查编译器 pass 不变量或局部源码定位合法性约束│
+        └───────────────────┬──────────────────────────────────────────────────┘
+                            ▼
+        提出有据可查的源码改写 ──► 编译运行 + 正确性/性能门控 ──► 批后回溯综合刷新 L1 索引</pre></div>
+<p><strong>L1–L4 四级渐进升级判据（§4.1）</strong>：每轮默认从 <strong>L1（模式初筛）</strong>起步，查阅由公开 Triton 惯用法、Ascend 调优范例与历史沉淀卡片组成的紧凑索引（每次只加载 1–2 张匹配卡片防止上下文过载）。升级至更深层级受三条明确测试约束：当前层级未能定位主导热点、存在两个以上互斥假设未收敛、或关键疑问涉及降维行为/尾块处理/pass 合法性前置条件。一旦某层能给出有足够证据支撑的单一改写家族假设，即停止继续深挖。</p>
+<p><strong>Profiling-to-IR 映射与编译器源码追溯（§4.2–4.3）</strong>：<strong>L2（Profiling 诊断）</strong>将原始执行 trace 汇总为设备端计算（AIV 向量 / AIC 立方体利用率及重叠率）、搬运压力与 API 开销，锁定瓶颈大类；<strong>L3（IR 归因）</strong>则自动 dump 并解析跨 Triton 与下游后端（如 HIVM）的多阶段 MLIR 降维轨迹，构造相邻 Pass 的结构差分视图（例如捕捉非单位步长访存、融合失败或某 Pass 意外插入额外加载与同步操作）；<strong>L4（编译器知识与源码追溯）</strong>先检索从既往编译器源码分析中提炼的后端不变量（如 Ascend 向量化访存需对齐 2 的幂块宽及显式 <code>contiguity</code> 提示），仅当知识库仍无法解释当前 IR 异常时，才定向切入定位到的具体编译器子系统源码检索具体 Pass 的约束条件（如在 Hyena FFT-size padding 算子案例中，L2 测出标量占比 48.1%、向量仅 12.5%，L3 查出 <code>hivmave-scalar-broadcast-to-vload</code> Pass 新增了 20 次同步，L4 定位源码确认是“布尔 2D 广播掩码触发了 <code>brc_scalar_core_1d</code>”，从而直接否决各种无效展开改法，保留干净的 2D 分块加冗余 <code>tl.where</code> 消除，获得 2.08× 稳定加速）。</p>
+<p><strong>底座与跨算子事后综合（§3, §5）</strong>：状态机与 Agent Hook（支持复用至 Codex、OpenCode 等通用代理）将策略决定权留给模型，但强制每次迭代以结构化状态落盘（避免隐藏在长对话历史里失真）。每批基准测试结束后，离线回顾流程重读全量已验证轨迹，将新机制归类或抽象为新的 L1 模式卡，使系统后续运行在更低诊断层即可快速命中有效套路。</p>
+<h2>优点和缺点</h2>
+<p><strong>优点（定性对比与核心结果）</strong>：相比黑盒奖励搜索与纯 Profiling 代理，本文提出的“跨层渐进归因 + 事后经验反哺”非常精准地击中了新兴 NPU 编译器文档匮乏、降维语义黑盒的真实工程痛点，且没有把重型编译器源码一股脑塞进 Agent 上下文。实验报告也相当克制透明（明确区分主评估与 Torch NPU 独立对比）：37 个 Ascend 950 算子上，初始至优化后 Triton 几何平均加速 <strong>4.35×</strong>、中位数 <strong>2.73×</strong>（Level 1 的 19 个算子均值 7.29×、中位数 9.05×；Level 2 的 18 个算子均值 2.51×、中位数 1.58×）；完整轨迹追踪显示 <strong>22/37</strong> 算子在第 8 轮之后才首次达到最优（中位最佳轮次为第 10 轮），且 37 条轨迹中有 32 条触达 L2 Profiling、3 条触达 L3 IR 归因、4 条触达 L4 编译器源码追溯。虽然框架思路与运行机制工程完成度高，但核心范式仍属于面向现有代码智能体的诊断工作流整合且缺严谨对照实验，因此本文定位为 <strong>Incremental</strong> 工作。</p>
+<p><strong>缺点与局限</strong>：作者在 Abstract、Section 6 与 Section 8 中主动承认了多项关键方法论缺口，读时必须保持清醒：</p>
+<ol><li><strong>缺乏任何因果消融与受控基线对比（最核心硬伤）</strong>：虽然 37 个算子的最终获胜轮次统计（Figure 5b）显示 <strong>33 个由 L1 模式初筛直接归因、4 个由 L2 归因、0 个直接归因于 L3/L4</strong>（作者解释称 L3/L4 主要发挥“排除错误尝试与解释平台期”的诊断价值），但全文<strong>完全没有</strong>在同一冻结工具链下对比“仅 L1+L2（Profiling-only）”、“始终全开 L3/L4”、“纯黑盒反馈”以及“关闭事后知识综合”的对照消融实验，无法定量证明 L3/L4 层次升级究竟贡献了多少净加速。</li><li><strong>优化开销完全未汇报</strong>：全文未给出每个算子 15 轮迭代所需的 LLM Token 消耗、API 费用与墙钟调优总耗时。</li><li><strong>测试集幸存者偏差与单算子边界</strong>：主评估剔除了所有 Torch-to-Triton 自动转换失败的算子（仅剩 37 个可跑通基线的算子），且全部指标均为孤立算子微基准加速而非端到端模型推理延迟；在独立 Torch NPU 对比中（Table 2），Level 1 算子中位数加速仅 <strong>0.87×</strong>（35 个里仅 22 个不退化，即仍有 13 个跑不过原生 Torch NPU）。</li><li><strong>跨后端可迁移性未验证</strong>：实现深度绑定华为 Ascend 950 / Triton-Ascend 专有工具链（HIVM IR、<code>cannbot-skills</code>），在 CUDA/ROCm 或其他 NPU 上的效果尚属未知。</li></ol>
+  </div>
+  <footer class="article-footer">
+    <div><a href="catwild-mlsys2026.html">← CATWILD</a></div>
+    <div></div>
+  </footer>
+</article>
+
+  </div>
+  
+</body>
+</html>

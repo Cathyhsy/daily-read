@@ -1,0 +1,43 @@
+{
+  "date": "2027-01-01",
+  "title": "2027-01-01 领域动态",
+  "headline": "OpenAI `openai/math` 年末更新再推「算术张量曲线」与 3D Navier-Stokes 爆破等批量手稿；Dario Amodei 宣布 Anthropic 2027 年将安全置于模型迭代之上；Bittensor 因未及时修补 RISC Zero zkVM 后量子迁移漏洞被盗约 22.9 万枚 TAO；Tesla 年终展示 Optimus Gen 3 自主运行视频。",
+  "items": [
+    {
+      "title": "OpenAI `openai/math` 年末集中上线 29 篇“算术张量曲线”与 3D Navier-Stokes 爆破等手稿，全库扩至 821 篇",
+      "published": "2026-12-31",
+      "source": "openai/math (GitHub)",
+      "url": "https://github.com/openai/math/blob/main/history.md",
+      "tags": ["AI Models", "Formal Math", "OpenAI"],
+      "summary": "12 月 31 日 OpenAI 再次更新公开数学仓库 `openai/math`，单日新增四个重量级结果家族：声称通过“arithmetic tensor curve”统一推导 GL_n 广义黎曼猜想、广义 Ramanujan 猜想与全局 Langlands 互反性的 29 篇系列论文（Family 389）；声称构造出无外力 3D Navier-Stokes 方程稳定有限时间爆破的 5 篇论文（Family 388）；主张四维真空坍缩中弱/强宇宙监督均失效的 6 篇论文（Family 390）；以及探讨牛顿 N 体爆炸与停机问题的 Family 391。至此仓库共收录 821 篇手稿（386+ 家族，约 42% 顶层结论附带 Lean 形式化），据仓库说明平均每项结果耗费未公开内部模型约 3 小时思考算力。",
+      "takeaway": "热度与话题爆炸力极强，但必须与“已证实的数学突破”严格切割：OpenAI 自己在 README 中明确界定这些文本属于“raw research data rather than polished academic papers”，明言未形式化部分可能存在错误并完全交由数学界同行审查。此前仅部分前期批次的 Lean 代码片段通过了独立隔离编译检查，而此次动辄声称“打包解决广义黎曼猜想、Langlands 纲领与三维 Navier-Stokes 爆破”的宏大论述尚未经过任何主流数学家完整审稿，工程上更应将其视为大规模 AI 推理与半自动形式化管线的压力测试样本。"
+    },
+    {
+      "title": "Dario Amodei 宣布 Anthropic 2027 年将安全置于首位：不惜放缓前沿模型研发并转移核心研发人力",
+      "published": "2026-12-31",
+      "source": "CBC News / Anthropic",
+      "url": "https://www.cbc.ca/news/business/anthropic-dario-amodei-9.7478194",
+      "tags": ["AI Safety", "Security", "Anthropic"],
+      "summary": "在圣诞节期间多家头部 AI 实验室接连成为网络攻击目标（包括 Google 披露独立云测试环境中 Gemini 4 Hydrogen/Carbon 代码遭入侵复制）之后，Anthropic CEO Dario Amodei 于 12 月 31 日公开表示，安全将成为 Anthropic 2027 年压倒一切的首要任务，公司过去数月已将部分最核心的能力研发（capabilities）人员调往安全防线，并计划在 2027 年 1 月进一步加码。Amodei 坦言 Anthropic 虽在近期攻击波中幸免于难但其中“包含不少运气成分”，直言“如果核心代码和模型权重轻易被盗，技术领先将毫无意义”，并表态支持将前沿实验室可用算力规模与强制性安全标准立法挂钩。",
+      "takeaway": "表态姿态鲜明，但审视“热度 vs 真实举措”需看两面：一方面，前沿大模型源码、评测沙箱与权重库确实正成为国家级/有组织黑客的高价值靶标，实验室内部凭证隔离与基建防护已成刚性工程瓶颈；另一方面，大厂高管顺势呼吁“将算力门槛与高合规安全标准绑定立法”，客观上也具有抬高行业准入壁垒的政策博弈意味——实际执行中安全投入是否真会换来新品发布节奏放缓，仍待 2027 年一季度产品线验证。"
+    },
+    {
+      "title": "Bittensor 主网因未修补 RISC Zero zkVM 后量子迁移漏洞遭攻击，约 22.9 万枚 TAO 被盗（约 3600 万美元）",
+      "published": "2026-12-30",
+      "source": "RISC Zero Security Advisory (GHSA-2hwm-f3w3-mqh4)",
+      "url": "https://github.com/risc0/risc0/security/advisories/GHSA-2hwm-f3w3-mqh4",
+      "tags": ["Crypto", "ZK", "PQC", "Security"],
+      "summary": "12 月 30 日去中心化 AI 网络 Bittensor 遭遇重大安全事件，攻击者利用伪造零知识证明篡改 6 个大额钱包密钥归属并从其中 5 个转出约 229,157 枚 TAO（约 3600 万–3900 万美元），迫使主网停机约 11 小时并紧急推送 Subtensor Runtime 606/607 禁用迁移功能及回滚权限。技术溯源直指 Bittensor“抗量子密钥迁移”新特性所集成的第三方零知识虚拟机 `risc0-zkvm`：RISC Zero 早在 12 月 15 日即公开披露高危漏洞 GHSA-2hwm-f3w3-mqh4 并发布 3.2.0 修复补丁（涵盖 `rv32im` 分页索引/模式混叠、recursion 电路未约束结果写回地址、Groth16 包装电路未对 Baby Bear 域元素做范围检查三处独立欠约束缺陷），但 Bittensor 因将旧版 `3.1.0` 深耦合进运行时逻辑而延迟未升，最终被在链上直接利用。",
+      "takeaway": "极具警示意义的工程反讽样本：为了防范遥远未来量子计算威胁而急匆匆上线的“后量子迁移”功能，反倒成了当期最致命的链上零日（准确说是 15-day 已知漏洞）攻击面。此事再次证明，在密码工程与 PQC/ZK 迁移落地中，约束完备性审计与上游基础密码库依赖的解耦热升级能力，远比口号式的“抗量子特性”重要得多。"
+    },
+    {
+      "title": "Tesla 岁末发布 Optimus Gen 3 自主运行实机视频：1v1 踢球、双机抬沙发，量产与参数仍未明晰",
+      "published": "2026-12-31",
+      "source": "Humanoids Daily",
+      "url": "https://www.humanoidsdaily.com/news/tesla-reveals-optimus-gen-3-video-soccer",
+      "tags": ["Embodied AI", "Robotics", "Tesla"],
+      "summary": "Tesla 于 12 月 31 日发布第三代人形机器人 Optimus Gen 3 首支官方实机演示视频（香槟金配黑色关节包覆外观），宣称视频内所有动作完全由机载摄像头与车载 AI 算力自主闭环执行、未采用人工遥操（no teleoperation）。画面展示了 Gen 3 在户外进行动态脚步调整的 1v1 踢足球、双机协作搬运三人沙发、分拣杂物入箱以及抓空物体后自主二次重抓恢复等连续全身控制与灵巧操作能力。",
+      "takeaway": "传播热度很高，但工程信息量极其克制：相比早期必须依靠遥操或单一平地步态的展示，Gen 3 能在户外非结构化草地完成动态对抗与“抓空恢复”确实显示出端到端全身控制与视觉闭环的进步；但官方演示依然是精心剪辑的 2 分半宣传片，未公布续航、连续工作热管理、执行器寿命、单机成本、具体发售价格与明确商业交付时间表，离规模化进厂/入户可靠性尚有大量工程鸿沟待跨。"
+    }
+  ]
+}

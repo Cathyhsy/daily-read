@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NEURA — daily-paper-read</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+(function () {
+  var saved = localStorage.getItem('dpr-theme');
+  if (saved === 'light' || saved === 'dark') {
+    document.documentElement.setAttribute('data-theme', saved);
+  }
+})();
+function toggleTheme() {
+  var cur = document.documentElement.getAttribute('data-theme');
+  var isDark = cur ? cur === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+  var next = isDark ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  localStorage.setItem('dpr-theme', next);
+}
+</script>
+</head>
+<body>
+  <div class="wrap wrap-article">
+    
+<header class="topbar">
+  <a class="site-title" href="../../index.html">daily-paper-read</a>
+  <nav class="nav-right">
+    <span>2027-01-01</span>
+    <button class="theme-btn" onclick="toggleTheme()" aria-label="Theme">◐</button>
+  </nav>
+</header>
+<article>
+  <div class="article-header">
+    <div class="card-meta"><span class="badge">PLDI &#x27;26</span><span class="badge">Compiler · PLDI &#x27;26</span><span class="badge badge-fundamental">Fundamental</span><span class="badge">Compiler</span><span class="badge">CGRA</span><span class="badge">Dataflow</span><span class="badge">MLIR</span></div>
+    <h1 class="article-title">NEURA: A Unified and Retargetable Compilation Framework for Coarse-Grained Reconfigurable Architectures</h1>
+    <p class="article-sub">Shangkun Li, Jinming Ge, Diyuan Tao, Zeyu Li, Jiawei Liang, Linfeng Du, Jiang Xu, Wei Zhang, Cheng Tan (HKUST, HKUST(GZ), Google, ASU) · Full text (26p, Sec 1–10)</p>
+    <div class="article-links"><a href="https://arxiv.org/pdf/2604.04236" target="_blank" rel="noopener">PDF</a><a href="https://arxiv.org/abs/2604.04236" target="_blank" rel="noopener">Source</a><span class="article-local">papers/2027-01-01/04_neura_pldi2026.pdf</span></div>
+  </div>
+  <div class="tldr-box"><strong>一句话：</strong>把控制上下文作为谓词比特绑定进每个 SSA 值的类型系统 <code>&lt;τ, i1&gt;</code>，在 MLIR 中将嵌套循环与复杂分支彻底拍平为统一纯数据流图（仅 1.39%–1.89% 硬件面积开销），同时打通时空复用与纯空间两类 CGRA。</div>
+  <div class="article-body">
+    <h2>解决了什么问题</h2>
+<p>本文针对粗粒度可重构阵列（CGRA）中“计算核的顺序控制流（CFG）与硬件并行数据流（DFG）执行语义根本失配”的难题，提出基于 MLIR 的统一且可重定位（retargetable）编译框架 NEURA（已开源）。核心 contribution 有四项：第一，提出建立在<strong>谓词类型系统（predicated type system）</strong>与精简通用算子集之上的纯数据流中间表示 <strong>NEURA Dataflow IR</strong>，将控制上下文直接编码为每个数据的内禀谓词比特，从而原生支持多层嵌套循环与循环内分支等层次化控制依赖；第二，设计并形式化证明了一套基于 <code>live-in</code> 规范化与八类 CFG 边确定性重写的全自动降维流水线，可将任意传统 CDFG 无损拍平为单块纯 SSA 数据流图；第三，将硬件扩展开销压低至每功能单元增加约一个与门及三条控制原语（RTL 综合面积仅增 1.39%–1.89%），并据此同时支持高性能时空复用（spatio-temporal）与低功耗纯空间（spatial-only）两类 CGRA 模型；第四，在多组核基准与真实应用（2 层 GCN 与 LU 分解）上验证性能与可重定位性，时空模式下相对 SOTA 基线取得 <strong>2.20×</strong> 核级几何平均加速、最高 <strong>2.71×</strong> 应用级加速与最高 <strong>6.40×</strong> 性能面积比（Perf/Area）。</p>
+<h2>为什么会发现这样的问题</h2>
+<p>CGRA 兼具 ASIC 的能效与软件可编程性，但实际加速含复杂控制流的内核时常受困于“控制—数据流语义鸿沟”：每个基本块（BB）内部的数据依赖图可顺畅映射至片上 Tile 阵列并行执行，然而块间跳转、分支汇聚与嵌套循环却需要遵循顺序控制流语义。从 related works 看，已有三条技术路线均陷入了各自的结构性陷阱：</p>
+<ul><li><strong>CDFG 外部控制策略（Marionette、Plasticine 等）</strong>：由宿主 CPU 或专用控制器按 BB 或融合块粒度逐段下发配置与同步等待（Pitfall I），块间通信与重配置停顿严重扼杀了跨基本块指令级并行（ILP），同时专用硬件控制器带来高昂面积代价（Marionette 等片内控制硬件显著拉低 Perf/Area）。</li><li><strong>转向控制策略（RipTide、Ripple、WaveScalar 等）</strong>：通过 <code>ϕ⁻¹</code> 转向算子将 CFG 拍平为单张 DFG，由条件结果动态把数据令牌路由至不同物理路径（Pitfall II）。该方案虽适合纯空间映射，但在时空复用 CGRA 上却难以确定动态路由令牌的精确到达时序与周期级资源调度，且复杂控制容易拉长物理布线环路并抬高关键路径延迟。</li><li><strong>受限谓词化策略（TRIPS、SARA、ICED、Plaid 等）</strong>：仅能在单一循环或内层 <code>if-else</code> 分支上做谓词化（if-conversion），传统基于 LLVM IR 的 CDFG 缺乏跨基本块向下传递并组合“外层循环谓词 × 内层循环谓词 × 分支谓词”的语义（Pitfall III），遇到嵌套循环时不得不退回外部串行控制。</li></ul>
+<p>作者敏锐地指出：上述困境并非源于 CGRA 硬件本身做不到，而是编译器缺一层把<strong>层次化控制语义统一编码进数据值自身</strong>的纯数据流 IR 抽象。</p>
+<h2>问题的具体定义</h2>
+<p>输入为带 <code>{accelerator = &quot;CGRA&quot;}</code> 标注的 C/C++（经 Clang 或 Polygeist）或高阶 MLIR 方言（<code>linalg</code>、<code>tensor</code>、<code>memref</code>、<code>arith</code>、<code>llvm</code>）计算核，覆盖嵌套规则/不规则循环与多重分支（Table 4 列举机器学习、线性代数、信号处理、图算法共 14 个核心核及 2 层 GCN、LU 分解多核应用）。输出为纯 SSA 形式的 <code>NEURA Dataflow IR</code>，并可由面向 OpenCGRA 改造的启发式映射器在目标硬件规格（默认归一化为 6×6 King Mesh NoC 阵列、TSMC 22 nm ULL 工艺 @ 800 MHz）上求得最小启动间隔（II）的配置码流或交由周期精确仿真器与数据流解释器验证执行。</p>
+<p>关键形式化约束包括：图内无死代码（Theorem 1 前提）；所有控制逻辑必须完全消除显式分支并保持静态单赋值（SSA）有效；有状态操作（<code>load</code>/<code>store</code>/<code>return</code>）仅当全部输入谓词为真时才允许产生副作用。主要评价指标为相对加速比、有效指令吞吐（IPC）、性能面积比（Perf/Area）、总能耗、ISA 面积增幅与跨阵列规模（4×4 → 6×6）扩展性。</p>
+<h2>采用了什么方法</h2>
+<p>NEURA 基于 MLIR 构建（约 15K 行 C++），核心由两级方言（<code>NEURA CDFG IR</code> → <code>NEURA Dataflow IR</code>）、四步确定性转换流水线、双层优化 Pass 以及极简 ISA 契约组成：</p>
+<div class="diagram"><pre>  C/C++ (Clang/Polygeist) / MLIR (Linalg/Affine/Tensor)
+         │
+         ▼  Lowering (§5.1)
+  NEURA CDFG IR (保留显式 br/cond_br, 挂载常量属性)
+         │  Preprocessing (§5.2): 函数参数提升为常量 + 算法1不动点跨块活跃变量(live-in)显式传参
+         ▼  Data Predication (§5.3) &amp; Flattening (§5.4)
+  NEURA Dataflow IR (&lt;τ, i1&gt; 谓词类型系统 + 八类 CFG 边重写规则: phi/grant_once/grant_predicate/reserve/ctrl_mov)
+         │
+         ├──► 硬件无关优化 (§6.1): 数据位宽对齐 canonicalize-cast + 立即数常量折叠 fold-constant
+         └──► 硬件特定优化 (§6.2): 算子模式融合 (muladd/load_indexed) + 循环流融合 (loop_control)
+                   │
+                   ├──► Dataflow 解释器 (功能验证)
+                   └──► 映射器 -&gt; NEURA-ST (时空复用) / NEURA-SO (纯空间) / RipTide 转向控制后端</pre></div>
+<p><strong>谓词类型系统与极简 ISA 扩展（§4.2–4.3）</strong>：在 <code>NEURA Dataflow IR</code> 中，任意 SSA 值都被统一包装为二元组 <code>(d, p) : τ_p</code>（例如 <code>&lt;f32, i1&gt;</code>），其中布尔谓词 <code>p</code> 表示该数据在当前动态路径下是否有效。大步操作语义（Figure 7）规定：普通算术逻辑操作（<code>PredComp</code>）并行计算数据载荷与输入谓词的逻辑与 <code>p_res = p₁ ∧ p₂</code>；访存与返回（<code>Load</code>/<code>Store</code>/<code>Return</code>）仅在输入谓词为 <code>true</code> 时触发真实读写副作用；控制生成与合流完全由三条新原语承担：<code>grant_once</code>（在初始一次性赋予真谓词并在状态中标记 consumed）、<code>grant_predicate(val, cond)</code>（仅当条件载荷与条件谓词同为真时放行新谓词 <code>d_cond ∧ p_cond</code>）以及 <code>phi</code>（从多路互斥输入中唯一选出谓词为真的分支）。在硬件 ISA 上，现有算术/访存单元仅需增设约 1 个与门检查或传递谓词比特，外加上述 3 条控制原语，RTL 综合证实对 <code>NEURA-SO</code> 与 <code>NEURA-ST</code> 仅增加 <strong>1.89% 与 1.39%</strong> 芯片面积且零降频（稳定 800 MHz）。</p>
+<p><strong>无损拍平算法与 SSA 保型机制（§5）</strong>：由于传统 CDFG 中许多跨块活跃变量并不显式沿着 <code>br</code>/<code>cond_br</code> 边传递，直接谓词化会丢失外层循环控制上下文。Algorithm 1 通过两阶段不动点数据流分析把所有基本块的传递性 <code>live-in</code> 集合显式转化为基本块参数并重写前驱终结符（Theorem 1 证明对无死代码函数所有可达 CFG 边均可完全显式化），从而把全部 CFG 边归约为 4 类显式传值边（Type 5–8）。对于向后边（Type 7–8，即循环回边），直接连边会破坏 SSA“先定义后使用”的支配性要求，NEURA 引入一对<strong>非物化结构操作</strong>（无对应物理硬件）：先用 <code>neura.reserve</code> 声明前置占位符供 <code>neura.phi</code> 引用，再在循环体末尾用 <code>neura.ctrl_mov</code> 把下一轮迭代值反向回绑至该占位符，从而以纯粹的静态单赋值单块 DFG 表达任意深度的嵌套循环。</p>
+<p><strong>面向 CGRA 的两级编译优化（§6）</strong>：硬件无关层面，<code>canonicalize-cast</code> 消除抽象 <code>index</code> 类型、<code>fold-constant</code> 把标准 MLIR 中会白白占用一个物理计算 Tile 的常量节点折叠进指令立即数属性；硬件特定层面，通过 MLIR 模式重写把乘加或基址偏移访存融合为 <code>neura.muladd</code>/<code>neura.load_indexed</code>，并针对静态边界循环引入 <code>neura.loop_control</code>（Loop Streaming）替代 <code>phi + add + icmp</code> 环路，直接打断制约启动间隔 II 的跨迭代控制依赖瓶颈。</p>
+<h2>优点和缺点</h2>
+<p><strong>优点（定性对比与核心结果）</strong>：NEURA 难能可贵地把编译器理论的干净性（形式化类型系统、大步操作语义与不动点完备性证明）与微架构工程的可落地性结合在一起，还专门实现了向 RipTide 转向控制后端的转换 Pass 以证明 IR 解耦的真实性。定量对比上，在 6×6 阵列与统一 OpenCGRA 映射器下：</p>
+<ul><li><strong>时空架构（<code>NEURA-ST</code>）</strong>：14 个核平均超越 Marionette（2.20×）、ICED（2.24×）与 RipTide（2.42×）；在含多层嵌套控制的 7 个核上对只能谓词化内层分支的 ICED 扩大到 <strong>2.50×</strong> 加速，在长依赖图/FFT 核上对空间路由绕远的 RipTide 达到 <strong>3.59×</strong> 加速；几何平均 IPC 达 5.71（对比基线 1.42–2.43），Perf/Area 分别领先 Marionette、ICED、RipTide 达 <strong>6.40×、2.15×、1.79×</strong>；在 2 层 GCN 与 LU 分解完整应用上相对三类基线综合分别取得 <strong>2.57× 与 2.71×</strong> 加速。</li><li><strong>纯空间架构（<code>NEURA-SO</code>）与消融</strong>：仅凭通用 IR 就在性能、IPC 与 Perf/Area 上小幅反超高度特化的低功耗标杆 RipTide（1.10×、1.28×、1.12×），代价仅是几何平均能耗高 15%；优化消融（Figure 17）显示硬件无关优化（位宽对齐+常量折叠）贡献 <strong>1.69×</strong> 加速，叠加访存融合与循环流控制后累积达到 <strong>2.19×</strong>（其中 <code>jacobi</code> 高达 4.97×）；阵列从 4×4 扩至 6×6 可获 <strong>1.34×</strong> 加速验证可扩展性。 总体而言，这是一篇理论完备且生态贡献突出（开源 MLIR 方言与完整工具链）的 <strong>Fundamental</strong> 工作。</li></ul>
+<p><strong>缺点与局限</strong>：第一，<strong>卸载粒度选择仍靠离线枚举试错</strong>——将整个外层嵌套循环全量拍平到 CGRA 并不总是优于仅卸载内层循环（Section 8.1 坦言若外层迭代次数极少，初始化开销反而无法摊薄），作者目前通过遍历所有可能粒度模拟择优，尚未解决编译期自动卸载边界决策问题。第二，<strong>对比实验的工程前提偏理想化</strong>——RTL 评测虽用 Design Compiler 综合但整体系统延迟仍基于自建仿真器与固定统一映射器（未计入大规模片外访存突发争抢与动态功耗门控），且为了对齐架构把 RipTide 同样锁定在 800 MHz 与仅卸载最内层循环；此外作者在 <code>NEURA-SO</code> 对比中也承认，面对极度不规则访存（如 <code>spmv</code>）与多路分支选择合并时，通用 IR 在绝对能效上仍略逊于 RipTide 等专用指令集，必须依赖后续硬件特定重写 Pass 补齐。第三，前端暂不支持动态内存分配、函数递归或高度不规则的指针追逐图并发度挖掘（<code>phi</code> 语义仍要求各互斥分支在单轮激活中至多一条路径为真）。</p>
+  </div>
+  <footer class="article-footer">
+    <div><a href="neu10-micro2024.html">← Neu10</a></div>
+    <div><a href="catwild-mlsys2026.html">CATWILD →</a></div>
+  </footer>
+</article>
+
+  </div>
+  
+</body>
+</html>

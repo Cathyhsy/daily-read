@@ -1,0 +1,18 @@
+{
+  "date": "2027-01-01",
+  "order": 4,
+  "slug": "neura-pldi2026",
+  "short_title": "NEURA",
+  "title": "NEURA: A Unified and Retargetable Compilation Framework for Coarse-Grained Reconfigurable Architectures",
+  "authors": "Shangkun Li, Jinming Ge, Diyuan Tao, Zeyu Li, Jiawei Liang, Linfeng Du, Jiang Xu, Wei Zhang, Cheng Tan (HKUST, HKUST(GZ), Google, ASU)",
+  "venue": "PLDI '26",
+  "bucket": "Compiler · PLDI '26",
+  "nature": "Fundamental",
+  "tags": ["Compiler", "CGRA", "Dataflow", "MLIR"],
+  "paper_id": "arXiv:2604.04236",
+  "pdf_url": "https://arxiv.org/pdf/2604.04236",
+  "source_url": "https://arxiv.org/abs/2604.04236",
+  "local_pdf": "papers/2027-01-01/04_neura_pldi2026.pdf",
+  "read_scope": "Full text (26p, Sec 1–10)",
+  "one_liner": "把控制上下文作为谓词比特绑定进每个 SSA 值的类型系统 `<τ, i1>`，在 MLIR 中将嵌套循环与复杂分支彻底拍平为统一纯数据流图（仅 1.39%–1.89% 硬件面积开销），同时打通时空复用与纯空间两类 CGRA。"
+}

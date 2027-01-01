@@ -36,6 +36,53 @@ function toggleTheme() {
 <main>
   
 <section class="day-group">
+  <h2 class="day-label">2027-01-01</h2>
+  <div class="card-list">
+<a class="card" data-kind="paper" href="p/2027-01-01/interstellar-asplos2020.html">
+  <div class="card-meta"><span class="badge">ASPLOS &#x27;20</span><span class="badge">Classic · Arch</span><span class="badge badge-fundamental">Fundamental</span></div>
+  <div class="card-title">Interstellar: Using Halide&#x27;s Scheduling Language to Analyze DNN Accelerators</div>
+  <p class="card-summary">用 Halide 的循环变换原语（扩展 `systolic` 等少量指令）把看似五花八门的 DNN 加速器统一进三维设计空间，证明“选对循环分块与多级存储配比远比选哪一种数据流重要”。</p>
+</a>
+
+<a class="card" data-kind="paper" href="p/2027-01-01/ansor-osdi2020.html">
+  <div class="card-meta"><span class="badge">OSDI &#x27;20</span><span class="badge">Classic · Compiler</span><span class="badge badge-fundamental">Fundamental</span></div>
+  <div class="card-title">Ansor: Generating High-Performance Tensor Programs for Deep Learning</div>
+  <p class="card-summary">用“推导式 Sketch 枚举 + 完整程序随机采样”彻底取代手工调优模板，配合演化微调与梯度任务调度，把 TVM 推进到无模板自动生成（AutoScheduler）时代。</p>
+</a>
+
+<a class="card" data-kind="paper" href="p/2027-01-01/neu10-micro2024.html">
+  <div class="card-meta"><span class="badge">MICRO &#x27;24</span><span class="badge">Architecture · MICRO &#x27;24</span><span class="badge badge-fundamental">Fundamental</span></div>
+  <div class="card-title">Hardware-Assisted Virtualization of Neural Processing Units for Cloud Platforms</div>
+  <p class="card-summary">直面云端 TPU/NPU“VLIW 静态绑定执行单元与多租户动态负载不匹配”的根本矛盾，提出 `vNPU` 细粒度抽象与可独立抢占的 `μTOp` ISA 扩展（仅 0.04% 面积开销），实现跨租户算力收割与尾延迟隔离。</p>
+</a>
+
+<a class="card" data-kind="paper" href="p/2027-01-01/neura-pldi2026.html">
+  <div class="card-meta"><span class="badge">PLDI &#x27;26</span><span class="badge">Compiler · PLDI &#x27;26</span><span class="badge badge-fundamental">Fundamental</span></div>
+  <div class="card-title">NEURA: A Unified and Retargetable Compilation Framework for Coarse-Grained Reconfigurable Architectures</div>
+  <p class="card-summary">把控制上下文作为谓词比特绑定进每个 SSA 值的类型系统 `&lt;τ, i1&gt;`，在 MLIR 中将嵌套循环与复杂分支彻底拍平为统一纯数据流图（仅 1.39%–1.89% 硬件面积开销），同时打通时空复用与纯空间两类 CGRA。</p>
+</a>
+
+<a class="card" data-kind="paper" href="p/2027-01-01/catwild-mlsys2026.html">
+  <div class="card-meta"><span class="badge">MLSys &#x27;26</span><span class="badge">Systems · MLSys &#x27;26</span><span class="badge badge-fundamental">Fundamental</span></div>
+  <div class="card-title">CATWILD: Compiler Autotuning for TPU Workloads in the Wild</div>
+  <p class="card-summary">首次完整披露 Google 机群级 TPU 编译器（XLA）离线自动调优系统五年实战架构：用单芯片 IR 桩+ML 通信建模替代昂贵全规模实测，以 8:1–30:1 ROI 覆盖全网约 70% 训练芯片时，并坦承远程配置与浮点数值放大的真实陷阱。</p>
+</a>
+
+<a class="card" data-kind="paper" href="p/2027-01-01/compiler-diag-triton-arxiv2026.html">
+  <div class="card-meta"><span class="badge">arXiv &#x27;26</span><span class="badge">Frontier · Agentic Opt</span><span class="badge badge-incremental">Incremental</span></div>
+  <div class="card-title">Compiler-Grounded Hierarchical Diagnosis for LLM-Based Triton Kernel Optimization</div>
+  <p class="card-summary">针对 Ascend NPU 上 Triton 算子优化只看编译报错与表层 profiling 无法定位后端降维失败的痛点，提出 L1 模式初筛→L2 Profiling→L3 IR 归因→L4 编译器源码追溯的按需渐进诊断工作流，在 37 个 NPUKernelBench 算子上拿到 4.35× 几何平均加速。</p>
+</a>
+
+<a class="card card-news" data-kind="news" href="n/2027-01-01.html">
+  <div class="card-meta"><span class="badge badge-news">News</span><span class="badge">4 items</span></div>
+  <div class="card-title">2027-01-01 领域动态</div>
+  <p class="card-summary">OpenAI `openai/math` 年末更新再推「算术张量曲线」与 3D Navier-Stokes 爆破等批量手稿；Dario Amodei 宣布 Anthropic 2027 年将安全置于模型迭代之上；Bittensor 因未及时修补 RISC Zero zkVM 后量子迁移漏洞被盗约 22.9 万枚 TAO；Tesla 年终展示 Optimus Gen 3 自主运行视频。</p>
+</a>
+</div>
+</section>
+
+<section class="day-group">
   <h2 class="day-label">2026-12-31</h2>
   <div class="card-list">
 <a class="card" data-kind="paper" href="p/2026-12-31/roofline-cacm2009.html">

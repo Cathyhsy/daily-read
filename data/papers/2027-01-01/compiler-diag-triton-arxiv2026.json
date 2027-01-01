@@ -1,0 +1,18 @@
+{
+  "date": "2027-01-01",
+  "order": 6,
+  "slug": "compiler-diag-triton-arxiv2026",
+  "short_title": "Triton Diagnosis",
+  "title": "Compiler-Grounded Hierarchical Diagnosis for LLM-Based Triton Kernel Optimization",
+  "authors": "Dongjie Chen, Ping Zhao, Bohua Zhan, Yulong Wang, Shushu Chen, Liangjun Feng, Hao Zhou, Min Shen, Linmu Wang, Weijia Sheng, Xiangyu Wei, Weijie Ding, Jianhui Huang, Yaoqing Gao (Huawei Technologies)",
+  "venue": "arXiv '26",
+  "bucket": "Frontier · Agentic Opt",
+  "nature": "Incremental",
+  "tags": ["LLM Agent", "Compiler", "Triton", "Ascend NPU"],
+  "paper_id": "arXiv:2607.23089",
+  "pdf_url": "https://arxiv.org/pdf/2607.23089",
+  "source_url": "https://arxiv.org/abs/2607.23089",
+  "local_pdf": "papers/2027-01-01/06_triton_diag_arxiv2026.pdf",
+  "read_scope": "Full text (11p, Sec 1–9)",
+  "one_liner": "针对 Ascend NPU 上 Triton 算子优化只看编译报错与表层 profiling 无法定位后端降维失败的痛点，提出 L1 模式初筛→L2 Profiling→L3 IR 归因→L4 编译器源码追溯的按需渐进诊断工作流，在 37 个 NPUKernelBench 算子上拿到 4.35× 几何平均加速。"
+}

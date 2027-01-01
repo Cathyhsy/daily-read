@@ -1,0 +1,18 @@
+{
+  "date": "2027-01-01",
+  "order": 2,
+  "slug": "ansor-osdi2020",
+  "short_title": "Ansor",
+  "title": "Ansor: Generating High-Performance Tensor Programs for Deep Learning",
+  "authors": "Lianmin Zheng, Chengfan Jia, Minmin Sun, Zhao Wu, Cody Hao Yu, Ameer Haj-Ali, Yida Wang, Jun Yang, Danyang Zhuo, Koushik Sen, Joseph E. Gonzalez, Ion Stoica (UC Berkeley, Alibaba Group, AWS, Duke)",
+  "venue": "OSDI '20",
+  "bucket": "Classic · Compiler",
+  "nature": "Fundamental",
+  "tags": ["Compiler", "Autotuning", "TVM", "Tensor Program"],
+  "paper_id": "arXiv:2006.06762",
+  "pdf_url": "https://arxiv.org/pdf/2006.06762",
+  "source_url": "https://arxiv.org/abs/2006.06762",
+  "local_pdf": "papers/2027-01-01/02_ansor_osdi2020.pdf",
+  "read_scope": "Full text (19p, Sec 1–11 + App A–C)",
+  "one_liner": "用“推导式 Sketch 枚举 + 完整程序随机采样”彻底取代手工调优模板，配合演化微调与梯度任务调度，把 TVM 推进到无模板自动生成（AutoScheduler）时代。"
+}

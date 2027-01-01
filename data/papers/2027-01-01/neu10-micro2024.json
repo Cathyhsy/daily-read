@@ -1,0 +1,18 @@
+{
+  "date": "2027-01-01",
+  "order": 3,
+  "slug": "neu10-micro2024",
+  "short_title": "Neu10",
+  "title": "Hardware-Assisted Virtualization of Neural Processing Units for Cloud Platforms",
+  "authors": "Yuqi Xue, Yiqi Liu, Lifeng Nai, Jian Huang (UIUC & Google)",
+  "venue": "MICRO '24",
+  "bucket": "Architecture · MICRO '24",
+  "nature": "Fundamental",
+  "tags": ["Architecture", "NPU", "Virtualization", "Multi-Tenancy"],
+  "paper_id": "arXiv:2408.04104",
+  "pdf_url": "https://arxiv.org/pdf/2408.04104",
+  "source_url": "https://arxiv.org/abs/2408.04104",
+  "local_pdf": "papers/2027-01-01/03_neuv_micro2024.pdf",
+  "read_scope": "Full text (16p, Sec I–VII)",
+  "one_liner": "直面云端 TPU/NPU“VLIW 静态绑定执行单元与多租户动态负载不匹配”的根本矛盾，提出 `vNPU` 细粒度抽象与可独立抢占的 `μTOp` ISA 扩展（仅 0.04% 面积开销），实现跨租户算力收割与尾延迟隔离。"
+}

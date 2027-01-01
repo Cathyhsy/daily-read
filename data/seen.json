@@ -376,5 +376,47 @@
     "title": "An MLIR-Based Compilation Framework for Control Flow Management on Coarse Grained Reconfigurable Arrays",
     "venue": "arXiv '26 (v3)",
     "id": "arXiv:2508.02167"
+  },
+  {
+    "date": "2027-01-01",
+    "slug": "interstellar-asplos2020",
+    "title": "Interstellar: Using Halide's Scheduling Language to Analyze DNN Accelerators",
+    "venue": "ASPLOS '20",
+    "id": "arXiv:1809.04070"
+  },
+  {
+    "date": "2027-01-01",
+    "slug": "ansor-osdi2020",
+    "title": "Ansor: Generating High-Performance Tensor Programs for Deep Learning",
+    "venue": "OSDI '20",
+    "id": "arXiv:2006.06762"
+  },
+  {
+    "date": "2027-01-01",
+    "slug": "neu10-micro2024",
+    "title": "Hardware-Assisted Virtualization of Neural Processing Units for Cloud Platforms",
+    "venue": "MICRO '24",
+    "id": "arXiv:2408.04104"
+  },
+  {
+    "date": "2027-01-01",
+    "slug": "neura-pldi2026",
+    "title": "NEURA: A Unified and Retargetable Compilation Framework for Coarse-Grained Reconfigurable Architectures",
+    "venue": "PLDI '26",
+    "id": "arXiv:2604.04236"
+  },
+  {
+    "date": "2027-01-01",
+    "slug": "catwild-mlsys2026",
+    "title": "CATWILD: Compiler Autotuning for TPU Workloads in the Wild",
+    "venue": "MLSys '26",
+    "id": "arXiv:2612.31406"
+  },
+  {
+    "date": "2027-01-01",
+    "slug": "compiler-diag-triton-arxiv2026",
+    "title": "Compiler-Grounded Hierarchical Diagnosis for LLM-Based Triton Kernel Optimization",
+    "venue": "arXiv '26",
+    "id": "arXiv:2607.23089"
   }
 ]
