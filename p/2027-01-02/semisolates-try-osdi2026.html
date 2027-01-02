@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Semisolates &amp; Try — daily-paper-read</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+(function () {
+  var saved = localStorage.getItem('dpr-theme');
+  if (saved === 'light' || saved === 'dark') {
+    document.documentElement.setAttribute('data-theme', saved);
+  }
+})();
+function toggleTheme() {
+  var cur = document.documentElement.getAttribute('data-theme');
+  var isDark = cur ? cur === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+  var next = isDark ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  localStorage.setItem('dpr-theme', next);
+}
+</script>
+</head>
+<body>
+  <div class="wrap wrap-article">
+    
+<header class="topbar">
+  <a class="site-title" href="../../index.html">daily-paper-read</a>
+  <nav class="nav-right">
+    <span>2027-01-02</span>
+    <button class="theme-btn" onclick="toggleTheme()" aria-label="Theme">◐</button>
+  </nav>
+</header>
+<article>
+  <div class="article-header">
+    <div class="card-meta"><span class="badge">OSDI &#x27;26</span><span class="badge">Systems · OSDI &#x27;26</span><span class="badge badge-fundamental">Fundamental</span><span class="badge">Systems</span><span class="badge">OS</span><span class="badge">Isolation</span><span class="badge">Agent</span></div>
+    <h1 class="article-title">Controlling Opaque-Component Effects with Semisolates and Try</h1>
+    <p class="article-sub">Evangelos Lamprou, Tianyu (Ezri) Zhu, Di Jin, Grigoris Ntousakis, Georgios Liargkovas, Calvin Eng, Konstantinos Kallas, Michael Greenberg, Nikos Vasilakis (Brown, Stevens, Columbia, UCLA) · Full text (20p, Sec 1–8 + App A–C)</p>
+    <div class="article-links"><a href="https://www.usenix.org/system/files/osdi26-lamprou.pdf" target="_blank" rel="noopener">PDF</a><a href="https://www.usenix.org/conference/osdi26/presentation/lamprou" target="_blank" rel="noopener">Source</a><span class="article-local">papers/2027-01-02/05_semisolates_try_osdi2026.pdf</span></div>
+  </div>
+  <div class="tldr-box"><strong>一句话：</strong>提出无需 root 权限、语言无关的“半隔离体（semisolate）”抽象与命令行工具 try：在当前宿主环境中直接运行未修改程序，把文件系统等副作用暂存进轻量 OverlayFS 叠层，实现事后审查、选择性提交、回滚与跨调用叠加。</div>
+  <div class="article-body">
+    <h2>解决了什么问题</h2>
+<p>本文针对现代软件系统与 AI 智能体（如 Codex、Claude Code 等）在直接执行多语言“不透明组件（opaque components）”时，容易产生不可预知且不可逆的副作用（误删关键文件、第三方包安装污染系统目录、试运行模式缺失或失真）的问题，提出了名为 <strong>半隔离体（semisolate）</strong> 的操作系统效应控制抽象及面向 Linux 用户态的开源非特权实现 <strong><code>try</code></strong>（OSDI '26 Jay Lepreau 最佳论文奖 + 杰出制品奖）。文章的核心 contribution 在于：第一，从 LLM 高危脚本试跑、投机重排依赖追踪、第三方库风险隔离、通用 <code>--dry-run</code>、以及局部规范自动挖掘五类真实场景中抽象出效应控制的四大本质需求——同环境内省（I）、选择性提交或回滚（A）、未提交效应栈式叠加（S）、以及路径过滤/敏感路径隐藏等深度操纵（M）；第二，以纯用户态组合现有 Linux 原语（按顶层目录分片挂载 OverlayFS + 用户/PID/挂载/网络命名空间 + 仅截获路径打开类的 Seccomp-BPF <code>strace</code> 追踪 + 针对子挂载点的 <code>mergerfs</code> 扁平化桥接），打造出无需修改内核与被测二进制的极简命令前缀 <code>try</code>；第三，在 25 个真实工作负载与 3 个微基准上证明 <code>try</code> 能达到与原生执行 100% 一致的效果控制与行为等价性，同时相对 Docker 全隔离容器获得 <strong>1.1×–225.7×</strong> 加速（已有独立研究系统如 <code>hS</code>、<code>Incr</code> 与开发团队将其用于生产与投机加速）。</p>
+<h2>为什么会发现这样的问题</h2>
+<p>作者打了一个极精妙的 Unix 类比：<strong>Unix 哲学用管道和过滤器把标准流（函数的输入/输出）玩到了极致，却唯独缺少对“全局堆”（也就是共享文件系统状态）的轻量可逆控制手段</strong>。随着多语言脚手架、复杂包管理器以及自动生成并执行 shell 命令的 Coding Agent（如文献引用的 <code>rm -fr &quot;$(cd &quot;${0%/*}&quot; &amp;&amp; echo $PWD)&quot;/*</code> 经典路径展开灾难）普及，工程中迫切需要在“完全不隔离的裸跑”与“重型全隔离”之间找到第三条路。</p>
+<p>纵观既有相关工作（§7），均未能满足这五类场景的交集需求：</p>
+<ul><li><strong>全隔离容器与虚拟机（Docker / Podman / Bubblewrap / Xen）</strong>：思路是另起炉灶建一个与当前工作区彻底割裂的新环境。要在当前目录下试运行一条命令再把变更拿回来，必须经历“建容器 → 拷入输入 → 执行 → 拷出结果 → 拆容器”的繁重流程，既慢（文中 <code>archive</code> 等场景比 <code>try</code> 慢几十至两百倍）又无法在未提交状态间直接叠加或交互式挑选文件。</li><li><strong>系统调用拦截与访问拒绝（Landlock / Seccomp / MBOX / Sysfilter）</strong>：往往采取“越界即报错杀进程”的强硬策略，极易令依赖写入临时文件才能走完流程的正常程序直接崩溃，且同样不支持多层效应叠放与路径局部提交。</li><li><strong>语言级代理沙箱与事务文件系统（Shill / NodeSentry / Stasis）</strong>：前者强绑定特定语言运行时或要求改写程序，后者只提供全有或全无（all-or-nothing）的事务原子提交，缺乏细粒度路径审查、负依赖（访问不存在路径失败）记录与部分挑选（selective commit）能力。</li></ul>
+<h2>问题的具体定义</h2>
+<p>问题目标是在<strong>不修改目标组件二进制、不要求系统管理员（root/setuid）权限、且不脱离当前真实宿主工作目录</strong>的前提下，对任意多进程子树执行期间产生的外部可观测副作用进行捕获与代数式操纵。</p>
+<p>待控效应集重点覆盖文件系统写/删/改元数据操作、缺失路径探测的负依赖、进程间流与信号、以及可选的网络阻断（<code>-x</code>）；明确将“恶意 <code>try</code>-aware 逃逸对抗（complete mediation）”划出威胁模型之外——<code>try</code> 解决的是日常失误、第三方库意外副作用、LLM 幻觉命令与投机执行回滚，而非恶意内核级逃逸。系统通过 <code>try</code> 创建（<code>-L</code> 叠层、<code>-N</code> 命名暂存、<code>-i</code> 隐匿敏感路径）、执行（<code>-t</code> 顺序追踪、<code>-x</code> 断网）与结束（<code>-y</code>/<code>-n</code>/<code>-e</code>/<code>-I</code>/<code>-E</code>/<code>--diff</code>）三阶段参数配置行为；以<strong>完全控制覆盖度（IAM/IASM）</strong>、<strong>全目录树校验和等价性</strong>、以及相对<strong>原生执行（Vanilla）</strong>与 <strong>Docker v28.4.0</strong>（含建/拷/跑/拆全周期）的端到端延迟为核心评测指标，运行平台为 Linux 6.1（Debian 13）8 核 Xeon + 64 GB RAM。</p>
+<h2>采用了什么方法</h2>
+<p><code>try</code> 将“在真环境里跑、但不污染真环境”的语义拆解为<strong>创建—执行—提交</strong>三段式生命周期，巧妙绕开了 Linux OverlayFS 自身的若干内核限制：</p>
+<div class="diagram"><pre>  [Host Root: /bin, /usr, /home, /etc ...]
+         │
+         ├── (-i hide path π) ──► excldir (Overlay whiteout mask files)
+         ├── (-L prior env σ) ──► stacked lowerdir layers (uncommitted effects)
+         │                        [if submount inside dir -&gt; flatten via mergerfs]
+         ▼
+  [Per-Top-Dir OverlayFS Mounts inside unshared User/Mount/PID/Net Namespaces]
+         │   lowerdirs (ro) + upperdir (rw capture) + workdir -&gt; merged tmproot
+         ▼
+  [Target Component Process Tree (optional Seccomp-BPF filtered strace on open/path syscalls)]
+         │   Reads hit lowerdir/stacked layers; Writes/Deletes captured in upperdir (or whiteout)
+         ▼
+  [Semisolate Conclusion]
+     ├── -n: Discard upperdir (zero host effect)
+     ├── -N σ: Keep upperdir as named layer for future `-L σ` stacking
+     ├── -t: Output ordered read/write/negative-dep trace
+     └── -y / -e / -I,-E: Preorder walk upperdir -&gt; mv/rename/unlink to Host (or interactive select)</pre></div>
+<p><strong>绕开 OverlayFS 限制的工程巧技（§4.1）</strong>：直接拿宿主根目录 <code>/</code> 当 OverlayFS 的 <code>lowerdir</code> 把 <code>upperdir</code> 放进去会导致循环重叠报错；而若本身就在 Docker 容器的 OverlayFS 内部运行 <code>try</code>，OverlayFS 也不允许把自身作为 <code>upperdir</code> 底座。<code>try</code> 的解法非常漂亮：（1）一旦检测到落盘目录属于 OverlayFS，先就地挂载一层 <code>tmpfs</code> 隔离暂存区；（2）不挂载 <code>/</code>，而是枚举宿主所有顶层目录（<code>/bin</code>、<code>/etc</code>、<code>/home</code>、<code>/usr</code> 等）<strong>分别创建独立 OverlayFS 挂载</strong>汇总成 <code>tmproot</code>，再将 <code>/proc</code>、<code>/dev</code>、<code>pts</code> 与标准流 <code>fd/{0,1,2}</code> 符号链接接入；（3）面对某些目录内部已存在的子挂载点（submounts，非特权用户命名空间无法卸载，且 OverlayFS 会忽略子挂载暴露出底层被遮挡旧文件从而导致权限绕过），一旦 <code>mount -t overlay</code> 失败即自动降级先用 <code>mergerfs</code> 将整棵子树扁平化为单一视图后再挂 OverlayFS。</p>
+<p><strong>非特权命名空间与轻量追踪（§4.2）</strong>：通过 Linux <code>unshare</code> 连续切入 User、Mount、PID 与可选 Network 命名空间——这不仅在免 <code>setuid</code> 下赋予了当前用户内部“伪 root”的挂载权限，还能顺手通过 <code>-x</code> 一键断网、并把任何进程内 <code>kill</code> 等信号限制在半隔离体内部。为了支持“敏感路径隐藏（<code>-i</code>）”，<code>try</code> 无需复制数据，只需在中介层 <code>excldir</code> 放置字符设备号 <code>0/0</code> 的 whiteout 掩码文件，就能从合并视图中抹去 <code>/etc/passwd</code> 等路径。在需要记录读写先后顺序（<code>-t</code>，如为 PaSh/POSH 挖并行规范或做投机依赖追踪）时，<code>try</code> 利用 <strong>Seccomp-BPF 过滤规则仅拦截 <code>open</code>、路径类系统调用</strong>而非拦截高吞吐的 <code>read</code>/<code>write</code> 字节流，大幅压低 <code>strace</code> 拖慢，还能精确捕获访问不存在文件返回的错误码（<strong>负依赖</strong>，对动态库搜索路径与配置文件探测至关重要）。</p>
+<p><strong>层叠复用与前序提交（§4.3–4.4）</strong>：当以 <code>-N σ</code> 暂存一次运行的 <code>upperdir</code> 后，下一次通过 <code>-L σ</code> 就能把该 <code>upperdir</code> 串入新 OverlayFS 的 <code>lowerdirs</code> 栈中，让后续进程产生“前一命令已经落地”的错觉（比如投机平行编译链接中的 <code>c.o</code>），同时又绝不污染真盘。最终确认提交时，<code>try</code> 按目录先于子内容的前序遍历 <code>upperdir</code>，同文件系统直接 <code>rename</code> 零拷贝覆盖（跨盘调用 <code>mv</code>），遇 whiteout 文件则执行对应删除；并可通过 <code>-I</code>/<code>-E</code> 路径过滤实现局部提交，或借助外挂 <code>try-summarize</code> 调用 LLM 为普通用户将上百条文件改动翻成人话风险提示。</p>
+<h2>优点和缺点</h2>
+<p><strong>优点（定性对比与核心结果）</strong>：<code>try</code> 最大价值在于“精准命中痛点且工程落地极度克制”——没有发明任何需要重编内核的新系统调用，而是把 OverlayFS、User Namespace、Seccomp-BPF 与 <code>mergerfs</code> 拼出了全新的软件工程原语（难怪论文附录 B 收获社区一致盛赞、且已被 <code>hS</code> 投机重排获得 9.3× 加速与 <code>Incr</code> 增量系统获得 373.3× 加速采用）。在涵盖 ChatGPT/Codex/OpenClaw 生成脚本、Koala shell 依赖追踪、Git 恶意 <code>pre-commit</code> 钩子阻断、原生 <code>--dry-run</code> 对照及 1562 次配置规范挖掘共 25 个真实场景中，<code>try</code> 全部实现 <strong>100% 效应控制与全盘校验和等价</strong>（还顺带抓出了 <code>rsync --dry-run --log-file</code> 漏记日志的原生 bug！）。性能上相对全隔离 Docker 全胜，加速 <strong>1.1×–225.7×</strong>（其中 <code>find</code> 遍历十万文件 <code>archive</code> 达 225.7×、<code>logs</code> 58.2×、<code>unixfun</code> 18.7×），而在常规 LLM 脚本与第三方钩子场景下相对裸奔原生仅增加 <strong>1.0×–1.9×</strong> 开销（微基准分解指出 <code>echo</code> 基线 165 ms 固定底座中 <code>overlay</code> 占 25%、<code>mkdirs</code> 22%，多文件场景则受 <code>exit_ns</code> 清点 <code>upperdir</code> 主导）。这是一项具有显著概念创造力与生态影响力的 <strong>Fundamental</strong> 系统工作。</p>
+<p><strong>缺点与局限</strong>：作者在 §6 对局限性的剖析相当坦诚，但仍可看出几处硬边界与隐患：第一，<strong>OS 与内核强耦合且无法隔离跨网络/设备外泄</strong>：当前强依赖 Linux 特性（OverlayFS + 开启 <code>unprivileged_userns_clone</code> 的 User Namespace），macOS/Windows 原生不可用；若内核禁用非特权 userns（部分安全加固服务器默认关闭），工具即瘫痪；此外对于写后即焚以外的物理设备、伪文件系统及已放行联网进程的非本地副作用（发邮件/调外部 API）无法事后“回滚”，只能依赖 <code>-x</code> 一刀切禁网或事后阻断本地落地。第二，<strong>伪 UID 0 与多 GID 权限语义畸变</strong>：User Namespace 内把有效用户映射成 UID 0 后，容器内进程对本来不可写的文件会触发 Linux root 权限绕过语义，导致像 <code>npm</code> 这类检测“是否以 root 运行”或依赖权限位报错测试的程序出现异常行为；同时多附属组（GID）目录遍历会遇到 <code>EOVERFLOW</code>，虽可用外挂 <code>try-gidmapper</code> 绕过却会引入安全隐患。第三，<strong>部分场景开销与一致性风险仍较高</strong>：在类似纯内建 <code>git clean -n</code> / <code>patch --dry-run</code> 等本就跳过真实 IO 的命令对比时，因 <code>try -n</code> 仍须真跑完计算再丢弃导致慢 <strong>4.9×–82.6×</strong>（虽绝对时间仅 0.26 s vs 0.03 s）；文件数极多时（1 万小文件 <code>files</code> 基准）OverlayFS <code>upperdir</code> 扫盘 teardown 耗时飙升至 6.3 s；且用户用 <code>-I</code>/<code>-E</code> 手动挑拣效应子集提交时若破坏目录—文件生成偏序（如只提交文件不提交父目录），<code>try</code> 只能告警而不保证原子一致。</p>
+  </div>
+  <footer class="article-footer">
+    <div><a href="cypress-pldi2025.html">← Cypress</a></div>
+    <div><a href="flatattention-arxiv2026.html">FlatAttention →</a></div>
+  </footer>
+</article>
+
+  </div>
+  
+</body>
+</html>

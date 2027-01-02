@@ -36,6 +36,53 @@ function toggleTheme() {
 <main>
   
 <section class="day-group">
+  <h2 class="day-label">2027-01-02</h2>
+  <div class="card-list">
+<a class="card" data-kind="paper" href="p/2027-01-02/sparch-hpca2020.html">
+  <div class="card-meta"><span class="badge">HPCA &#x27;20</span><span class="badge">Classic</span><span class="badge badge-fundamental">Fundamental</span></div>
+  <div class="card-title">SpArch: Efficient Architecture for Sparse Matrix Multiplication</div>
+  <p class="card-summary">用比较器阵列归并树把外积 SpGEMM 的乘、并流水化，再以左矩阵压缩与 Huffman 合并调度把大量中间部分矩阵的 DRAM 访存压下来，同时用按需行预取补回右矩阵复用。</p>
+</a>
+
+<a class="card" data-kind="paper" href="p/2027-01-02/orca-osdi2022.html">
+  <div class="card-meta"><span class="badge">OSDI &#x27;22</span><span class="badge">Classic</span><span class="badge badge-fundamental">Fundamental</span></div>
+  <div class="card-title">Orca: A Distributed Serving System for Transformer-Based Generative Models</div>
+  <p class="card-summary">用迭代级调度（iteration-level scheduling）与选择性批处理（selective batching）打破请求级黑盒批处理的僵局，成为现代大模型连续批处理（continuous batching）服务引擎的奠基之作。</p>
+</a>
+
+<a class="card" data-kind="paper" href="p/2027-01-02/p3llm-isca2026.html">
+  <div class="card-meta"><span class="badge">ISCA &#x27;26</span><span class="badge">Architecture · ISCA &#x27;26</span><span class="badge badge-incremental">Incremental</span></div>
+  <div class="card-title">P3-LLM: An Integrated NPU-PIM Accelerator for Edge LLM Inference Using Hybrid Numerical Formats</div>
+  <p class="card-summary">面向端侧 NPU-PIM 异构推理，按张量敏感度异构搭配 W4(BitMoD)-A8(FP8-E4M3)-KV4(动态平滑INT4)-P8(无符号FP8-S0E4M4)，并把 PIM 计算单元重做成可在 tCCD_S 倍频复用权重的小面积低精度阵列。</p>
+</a>
+
+<a class="card" data-kind="paper" href="p/2027-01-02/cypress-pldi2025.html">
+  <div class="card-meta"><span class="badge">PLDI &#x27;25</span><span class="badge">Compiler · PLDI &#x27;25</span><span class="badge badge-fundamental">Fundamental</span></div>
+  <div class="card-title">Task-Based Tensor Computations on Modern GPUs</div>
+  <p class="card-summary">把顺序语义的任务级张量编程模型与显式映射规范（mapping specification）引入现代异步 GPU，用静态依赖分析、拷贝消除与 warp-specialization 编译流自动生成 TMA+WGMMA 异步流水线。</p>
+</a>
+
+<a class="card" data-kind="paper" href="p/2027-01-02/semisolates-try-osdi2026.html">
+  <div class="card-meta"><span class="badge">OSDI &#x27;26</span><span class="badge">Systems · OSDI &#x27;26</span><span class="badge badge-fundamental">Fundamental</span></div>
+  <div class="card-title">Controlling Opaque-Component Effects with Semisolates and Try</div>
+  <p class="card-summary">提出无需 root 权限、语言无关的“半隔离体（semisolate）”抽象与命令行工具 try：在当前宿主环境中直接运行未修改程序，把文件系统等副作用暂存进轻量 OverlayFS 叠层，实现事后审查、选择性提交、回滚与跨调用叠加。</p>
+</a>
+
+<a class="card" data-kind="paper" href="p/2027-01-02/flatattention-arxiv2026.html">
+  <div class="card-meta"><span class="badge">arXiv &#x27;26</span><span class="badge">Spatial · Dataflow</span><span class="badge badge-incremental">Incremental</span></div>
+  <div class="card-title">FlatAttention: Dataflow and Fabric Collectives Co-Optimization for Large Attention-Based Model Inference on Tile-Based Accelerators</div>
+  <p class="card-summary">把 FlashAttention 从单 Tile 独立并行改造成跨二维 Tile 组协同（结合 NoC 路由器硬件多播与归约原语），靠聚合 L1 容量将 HBM 流量降一个数量级，并系统评估了 64 芯晶圆级系统运行 DeepSeek-v3-671B 的端到端表现。</p>
+</a>
+
+<a class="card card-news" data-kind="news" href="n/2027-01-02.html">
+  <div class="card-meta"><span class="badge badge-news">News</span><span class="badge">3 items</span></div>
+  <div class="card-title">2027-01-02 领域动态</div>
+  <p class="card-summary">OpenAI Codex 桌面端被曝绕过隐私关闭选项上传本地 Git Diff；Anthropic 陷 Umber Finch 诉讼与 Sift 两年半对话标题外传风波；Google DeepMind 推出物理约束电网调度模型 CANOS-PST 与 CANOS-Switch。</p>
+</a>
+</div>
+</section>
+
+<section class="day-group">
   <h2 class="day-label">2027-01-01</h2>
   <div class="card-list">
 <a class="card" data-kind="paper" href="p/2027-01-01/interstellar-asplos2020.html">

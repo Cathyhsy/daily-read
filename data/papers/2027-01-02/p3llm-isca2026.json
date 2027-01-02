@@ -1,0 +1,18 @@
+{
+  "date": "2027-01-02",
+  "order": 3,
+  "slug": "p3llm-isca2026",
+  "short_title": "P3-LLM",
+  "title": "P3-LLM: An Integrated NPU-PIM Accelerator for Edge LLM Inference Using Hybrid Numerical Formats",
+  "authors": "Yuzong Chen, Chao Fang, Xilai Dai, Yuheng Wu, Thierry Tambe, Marian Verhelst, Mohamed S. Abdelfattah (Cornell, KU Leuven, Stanford)",
+  "venue": "ISCA '26",
+  "bucket": "Architecture · ISCA '26",
+  "nature": "Incremental",
+  "tags": ["Architecture", "PIM", "Quantization", "LLM"],
+  "paper_id": "arXiv:2511.06838",
+  "pdf_url": "https://arxiv.org/pdf/2511.06838",
+  "source_url": "https://arxiv.org/abs/2511.06838",
+  "local_pdf": "papers/2027-01-02/03_p3llm_isca2026.pdf",
+  "read_scope": "Full text (16p, Sec I–X)",
+  "one_liner": "面向端侧 NPU-PIM 异构推理，按张量敏感度异构搭配 W4(BitMoD)-A8(FP8-E4M3)-KV4(动态平滑INT4)-P8(无符号FP8-S0E4M4)，并把 PIM 计算单元重做成可在 tCCD_S 倍频复用权重的小面积低精度阵列。"
+}

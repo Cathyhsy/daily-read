@@ -1,0 +1,18 @@
+{
+  "date": "2027-01-02",
+  "order": 2,
+  "slug": "orca-osdi2022",
+  "short_title": "Orca",
+  "title": "Orca: A Distributed Serving System for Transformer-Based Generative Models",
+  "authors": "Gyeong-In Yu, Joo Seong Jeong, Geon-Woo Kim, Soojeong Kim, Byung-Gon Chun (SNU, FriendliAI)",
+  "venue": "OSDI '22",
+  "bucket": "Classic",
+  "nature": "Fundamental",
+  "tags": ["Systems", "LLM Serving", "Scheduling"],
+  "paper_id": "OSDI22-orca",
+  "pdf_url": "https://www.usenix.org/system/files/osdi22-yu.pdf",
+  "source_url": "https://www.usenix.org/conference/osdi22/presentation/yu",
+  "local_pdf": "papers/2027-01-02/02_orca_osdi2022.pdf",
+  "read_scope": "Full text (19p, Sec 1–8)",
+  "one_liner": "用迭代级调度（iteration-level scheduling）与选择性批处理（selective batching）打破请求级黑盒批处理的僵局，成为现代大模型连续批处理（continuous batching）服务引擎的奠基之作。"
+}

@@ -418,5 +418,47 @@
     "title": "Compiler-Grounded Hierarchical Diagnosis for LLM-Based Triton Kernel Optimization",
     "venue": "arXiv '26",
     "id": "arXiv:2607.23089"
+  },
+  {
+    "date": "2027-01-02",
+    "slug": "sparch-hpca2020",
+    "title": "SpArch: Efficient Architecture for Sparse Matrix Multiplication",
+    "venue": "HPCA '20",
+    "id": "arXiv:2002.08947"
+  },
+  {
+    "date": "2027-01-02",
+    "slug": "orca-osdi2022",
+    "title": "Orca: A Distributed Serving System for Transformer-Based Generative Models",
+    "venue": "OSDI '22",
+    "id": "OSDI22-orca"
+  },
+  {
+    "date": "2027-01-02",
+    "slug": "p3llm-isca2026",
+    "title": "P3-LLM: An Integrated NPU-PIM Accelerator for Edge LLM Inference Using Hybrid Numerical Formats",
+    "venue": "ISCA '26",
+    "id": "arXiv:2511.06838"
+  },
+  {
+    "date": "2027-01-02",
+    "slug": "cypress-pldi2025",
+    "title": "Task-Based Tensor Computations on Modern GPUs",
+    "venue": "PLDI '25",
+    "id": "arXiv:2504.07004"
+  },
+  {
+    "date": "2027-01-02",
+    "slug": "semisolates-try-osdi2026",
+    "title": "Controlling Opaque-Component Effects with Semisolates and Try",
+    "venue": "OSDI '26",
+    "id": "OSDI26-semisolates-try"
+  },
+  {
+    "date": "2027-01-02",
+    "slug": "flatattention-arxiv2026",
+    "title": "FlatAttention: Dataflow and Fabric Collectives Co-Optimization for Large Attention-Based Model Inference on Tile-Based Accelerators",
+    "venue": "arXiv '26",
+    "id": "arXiv:2604.02110"
   }
 ]

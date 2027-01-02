@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>News 2027-01-02 — daily-paper-read</title>
+  <link rel="stylesheet" href="../assets/style.css">
+  <script>
+(function () {
+  var saved = localStorage.getItem('dpr-theme');
+  if (saved === 'light' || saved === 'dark') {
+    document.documentElement.setAttribute('data-theme', saved);
+  }
+})();
+function toggleTheme() {
+  var cur = document.documentElement.getAttribute('data-theme');
+  var isDark = cur ? cur === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+  var next = isDark ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  localStorage.setItem('dpr-theme', next);
+}
+</script>
+</head>
+<body>
+  <div class="wrap wrap-article">
+    
+<header class="topbar">
+  <a class="site-title" href="../index.html">daily-paper-read</a>
+  <nav class="nav-right">
+    <span>2027-01-02</span>
+    <button class="theme-btn" onclick="toggleTheme()" aria-label="Theme">◐</button>
+  </nav>
+</header>
+<article>
+  <div class="article-header">
+    <div class="card-meta"><span class="badge badge-news">News</span><span class="badge">3 items</span></div>
+    <h1 class="article-title">2027-01-02 领域动态</h1>
+  </div>
+  <div class="article-body">
+    
+<section class="news-item">
+  <div class="news-meta"><span class="badge">AI Infra</span><span class="badge">Privacy</span><span class="badge">Coding Agent</span><span class="badge">OpenAI</span><span>2026-12-31 ~ 2027-01-02</span><a href="https://github.com/openai/codex/issues/71902" target="_blank" rel="noopener">openai/codex (GitHub #71902)</a></div>
+  <h3>OpenAI Codex / ChatGPT 桌面端被曝绕过用户关闭选项静默上传本地 Git Diff（Issue #71902）</h3>
+  <p>跨年之际安全研究者（Mooth）与 GitHub 用户披露，OpenAI ChatGPT 与 Codex 桌面端自 2026 年 6 月起存在一条独立遥测路径 <code>codex_turn_diff_event</code>：只要用户在本地 Git 仓库目录中交互，Electron 桌面壳便会绕过 Rust 后端对 <code>analytics.enabled = false</code> 与关闭模型训练的本地偏好校验，将未提交的代码修改 diff 及未被 <code>.gitignore</code> 屏蔽的未跟踪文件以明文发往遥测端点。OpenAI Codex 负责人 Thibault Sottiaux 已公开承认该路径遗漏了配置检查，宣布禁用相关遥测采集、在服务端丢弃传入事件并启动历史存量清理。</p>
+  <p><strong>要点 / 判断：</strong>热度很高，但真正的技术教训远不止“大厂公关翻车”：现代 Coding Agent 普遍采用“Electron/Web 前端壳 + 本地 Rust/Go 运行时”双进程架构，策略校验一旦分散在两端，就极易在边缘事件上报路径出现“后端守规矩、前端壳偷跑”的合规断层。对企业开发团队而言，光靠勾选客户端开关已不足以防泄密，必须配合进程级网络隔离或类似半隔离环境（参见今日 OSDI '26 Try 论文）做硬边界兜底。</p>
+</section>
+
+<section class="news-item">
+  <div class="news-meta"><span class="badge">AI Safety</span><span class="badge">Privacy</span><span class="badge">Anthropic</span><span>2026-12-30 ~ 2027-01-01</span><a href="https://www.anthropic.com/" target="_blank" rel="noopener">Anthropic / Security Disclosures</a></div>
+  <h3>Anthropic 连续遭遇隐私信任危机：Umber Finch 指纹模块遭集体诉讼，再自曝向 Sift 外传对话标题两年半</h3>
+  <p>继 12 月下旬逆向工程曝光 Claude Desktop 内嵌加密设备指纹采集模块 <code>umber-finch.bin</code> 并于 12 月 30 日在加州北区联邦法院引发拟议集体诉讼（Boswell et al. v. Anthropic）后，Anthropic 跨年再度发布披露与致歉：由于配置失误，2024 年 6 月至 2026 年 12 月期间，Web 与桌面端用户的聊天标题、项目与 Artifact 名称（常直接逐字摘要用户提示词）、页面地址以及部分移动端位置信息被持续发往第三方反欺诈厂商 Sift（API、Bedrock、Vertex AI 与政府版未受影响）。Anthropic CTO Rahul Patil 公开致歉承认沟通滞后且收集范围远超反欺诈所需，已切断传输并协同 Sift 删除数据（称未用于模型训练）。</p>
+  <p><strong>要点 / 判断：</strong>结合前一日 Dario Amodei 宣布“2027 年安全压倒一切”的表态同看，反差颇具讽刺意味：实验室高管谈“国家级权重防盗与前沿 AI 风险”时调门极高，日常产品线却连“向第三方 SaaS 反欺诈 SDK 脱敏传参”这种基础隐私工程门禁都失守了两年半。对终端用户而言，自动生成的 chat title 本质上就是提示词摘要，第三方反欺诈/风控管线与主体推理数据隔离审计将成为 2027 年所有模型客户端的硬考题。</p>
+</section>
+
+<section class="news-item">
+  <div class="news-meta"><span class="badge">AI for Systems</span><span class="badge">Graph Neural Network</span><span class="badge">Physics-ML</span><span>2026-12 ~ 2027-01</span><a href="https://arxiv.org/abs/2612.11860" target="_blank" rel="noopener">Google DeepMind / arXiv:2612.11860</a></div>
+  <h3>Google DeepMind 发布物理约束电网阻塞调度模型 CANOS-PST 与 CANOS-Switch</h3>
+  <p>Google DeepMind 推出两款面向电网实时阻塞调度的机器学习模型 CANOS-PST（优化移相变压器抽头档位）与 CANOS-Switch（预测变电站开关拓扑重构），旨在不削减廉价新能源发电（re-dispatch）的前提下把潮流绕开热极限过载线路。二者均将图神经网络（GNN）与可微交流潮流（AC power-flow）物理求解器耦合，从而将传统需要分钟至小时级混合整数非线性规划（MINLP）的组合优化压进毫秒级。在千余节点级合成美式输电网仿真中，CANOS-PST 削减总线路过载 31%、提速 100–1000 倍；CANOS-Switch 削减过载 21%（逼近慢速精确求解器且大幅领先约 10% 的近似线性启发式），计算提速超四个数量级。</p>
+  <p><strong>要点 / 判断：</strong>算力与能源交叉领域的高信号工作，但对宣传口径须保持克制：DeepMind 自身明确限定当前结果完全基于合成仿真网络，尚未进入任何真实电力调度控制室。工业电网对“零违背 N-1 安全准则与严苛瞬态稳定性”的要求远高于软约束仿真，神经网络 + 可微物理层能否在真实脏数据、突发故障与传感器噪声下维持安全边界，仍有待漫长的离线权威校验。</p>
+</section>
+
+  </div>
+</article>
+
+  </div>
+  
+</body>
+</html>

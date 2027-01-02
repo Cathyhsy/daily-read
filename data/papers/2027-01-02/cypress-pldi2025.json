@@ -1,0 +1,18 @@
+{
+  "date": "2027-01-02",
+  "order": 4,
+  "slug": "cypress-pldi2025",
+  "short_title": "Cypress",
+  "title": "Task-Based Tensor Computations on Modern GPUs",
+  "authors": "Rohan Yadav, Michael Garland, Alex Aiken, Michael Bauer (Stanford, NVIDIA)",
+  "venue": "PLDI '25",
+  "bucket": "Compiler · PLDI '25",
+  "nature": "Fundamental",
+  "tags": ["Compiler", "GPU", "DSL", "MLIR"],
+  "paper_id": "arXiv:2504.07004",
+  "pdf_url": "https://arxiv.org/pdf/2504.07004",
+  "source_url": "https://arxiv.org/abs/2504.07004",
+  "local_pdf": "papers/2027-01-02/04_cypress_pldi2025.pdf",
+  "read_scope": "Full text (25p, Sec 1–7)",
+  "one_liner": "把顺序语义的任务级张量编程模型与显式映射规范（mapping specification）引入现代异步 GPU，用静态依赖分析、拷贝消除与 warp-specialization 编译流自动生成 TMA+WGMMA 异步流水线。"
+}

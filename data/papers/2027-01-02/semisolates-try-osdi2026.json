@@ -1,0 +1,18 @@
+{
+  "date": "2027-01-02",
+  "order": 5,
+  "slug": "semisolates-try-osdi2026",
+  "short_title": "Semisolates & Try",
+  "title": "Controlling Opaque-Component Effects with Semisolates and Try",
+  "authors": "Evangelos Lamprou, Tianyu (Ezri) Zhu, Di Jin, Grigoris Ntousakis, Georgios Liargkovas, Calvin Eng, Konstantinos Kallas, Michael Greenberg, Nikos Vasilakis (Brown, Stevens, Columbia, UCLA)",
+  "venue": "OSDI '26",
+  "bucket": "Systems · OSDI '26",
+  "nature": "Fundamental",
+  "tags": ["Systems", "OS", "Isolation", "Agent"],
+  "paper_id": "OSDI26-semisolates-try",
+  "pdf_url": "https://www.usenix.org/system/files/osdi26-lamprou.pdf",
+  "source_url": "https://www.usenix.org/conference/osdi26/presentation/lamprou",
+  "local_pdf": "papers/2027-01-02/05_semisolates_try_osdi2026.pdf",
+  "read_scope": "Full text (20p, Sec 1–8 + App A–C)",
+  "one_liner": "提出无需 root 权限、语言无关的“半隔离体（semisolate）”抽象与命令行工具 try：在当前宿主环境中直接运行未修改程序，把文件系统等副作用暂存进轻量 OverlayFS 叠层，实现事后审查、选择性提交、回滚与跨调用叠加。"
+}

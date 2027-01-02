@@ -1,0 +1,18 @@
+{
+  "date": "2027-01-02",
+  "order": 1,
+  "slug": "sparch-hpca2020",
+  "short_title": "SpArch",
+  "title": "SpArch: Efficient Architecture for Sparse Matrix Multiplication",
+  "authors": "Zhekai Zhang, Hanrui Wang, Song Han, William J. Dally (MIT, Stanford / NVIDIA)",
+  "venue": "HPCA '20",
+  "bucket": "Classic",
+  "nature": "Fundamental",
+  "tags": ["Architecture", "SpGEMM", "Dataflow"],
+  "paper_id": "arXiv:2002.08947",
+  "pdf_url": "https://arxiv.org/pdf/2002.08947",
+  "source_url": "https://arxiv.org/abs/2002.08947",
+  "local_pdf": "papers/2027-01-02/01_sparch_hpca2020.pdf",
+  "read_scope": "Full text (15p, Sec I–V)",
+  "one_liner": "用比较器阵列归并树把外积 SpGEMM 的乘、并流水化，再以左矩阵压缩与 Huffman 合并调度把大量中间部分矩阵的 DRAM 访存压下来，同时用按需行预取补回右矩阵复用。"
+}

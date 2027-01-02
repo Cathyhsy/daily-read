@@ -1,0 +1,18 @@
+{
+  "date": "2027-01-02",
+  "order": 6,
+  "slug": "flatattention-arxiv2026",
+  "short_title": "FlatAttention",
+  "title": "FlatAttention: Dataflow and Fabric Collectives Co-Optimization for Large Attention-Based Model Inference on Tile-Based Accelerators",
+  "authors": "Chi Zhang, Luca Colagrande, Renzo Andri, Luca Benini (ETH Zurich, Huawei Zurich, Univ. of Bologna)",
+  "venue": "arXiv '26",
+  "bucket": "Spatial · Dataflow",
+  "nature": "Incremental",
+  "tags": ["Spatial", "Dataflow", "NoC", "Attention"],
+  "paper_id": "arXiv:2604.02110",
+  "pdf_url": "https://arxiv.org/pdf/2604.02110",
+  "source_url": "https://arxiv.org/abs/2604.02110",
+  "local_pdf": "papers/2027-01-02/06_flatattention_arxiv2026.pdf",
+  "read_scope": "Full text (14p, Sec I–VII)",
+  "one_liner": "把 FlashAttention 从单 Tile 独立并行改造成跨二维 Tile 组协同（结合 NoC 路由器硬件多播与归约原语），靠聚合 L1 容量将 HBM 流量降一个数量级，并系统评估了 64 芯晶圆级系统运行 DeepSeek-v3-671B 的端到端表现。"
+}
